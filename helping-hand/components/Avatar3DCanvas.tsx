@@ -131,7 +131,7 @@ export default function Avatar3DCanvas({
     keyLight.position.set(3, 4, 4);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x93c5fd, 1.8);
+    const rimLight = new THREE.DirectionalLight(0x22d3ee, 1.8);
     rimLight.position.set(-3, 3, -3);
     scene.add(rimLight);
 
@@ -273,7 +273,7 @@ export default function Avatar3DCanvas({
         minHeight: 300,
         borderRadius: 24,
         overflow: 'hidden',
-        background: 'radial-gradient(circle at 50% 40%, rgba(59, 130, 246, 0.12), transparent 70%), var(--surface)',
+        background: 'radial-gradient(circle at 50% 42%, rgba(6, 182, 212, 0.16), transparent 68%), radial-gradient(circle at 50% 100%, rgba(20, 184, 166, 0.1), transparent 60%), var(--surface)',
         border: '1px solid var(--line)',
         touchAction: 'none',
         userSelect: 'none',
@@ -303,14 +303,14 @@ export default function Avatar3DCanvas({
       >
         <span
           style={{
-            background: 'rgba(15, 23, 42, 0.75)',
+            background: 'rgba(7, 25, 34, 0.82)',
             backdropFilter: 'blur(8px)',
-            color: '#fff',
+            color: '#eaf6fa',
             fontSize: 11.5,
             fontWeight: 800,
             padding: '5px 11px',
             borderRadius: 20,
-            border: '1px solid rgba(255, 255, 255, 0.15)',
+            border: '1px solid rgba(34, 211, 238, 0.24)',
             letterSpacing: '0.04em',
           }}
         >
@@ -328,12 +328,12 @@ export default function Avatar3DCanvas({
           transform: 'translateX(-50%)',
           display: 'flex',
           gap: 10,
-          background: 'rgba(15, 23, 42, 0.75)',
+          background: 'rgba(7, 25, 34, 0.82)',
           backdropFilter: 'blur(10px)',
           padding: '6px 12px',
           borderRadius: 30,
-          border: '1px solid rgba(255, 255, 255, 0.15)',
-          boxShadow: '0 8px 24px rgba(0,0,0,0.3)',
+          border: '1px solid rgba(34, 211, 238, 0.22)',
+          boxShadow: '0 8px 24px rgba(2, 10, 14, 0.35)',
           pointerEvents: 'auto',
         }}
       >

@@ -125,7 +125,7 @@ export default function GoalJourneyPage() {
   return (
     <Suspense
       fallback={
-        <div style={{ minHeight: '100vh', background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--brand)' }}>
+        <div style={{ minHeight: '100vh', background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--brand)' }}>
           <p>Loading journey roadmap...</p>
         </div>
       }
@@ -484,7 +484,7 @@ function GoalJourneyContent() {
 
   if (loading) {
     return (
-      <div style={{ minHeight: '100vh', background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--brand)' }}>
+      <div style={{ minHeight: '100vh', background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--brand)' }}>
         <p>Loading journey...</p>
       </div>
     );
@@ -492,7 +492,7 @@ function GoalJourneyContent() {
 
   if (error || !goal) {
     return (
-      <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--ink)' }}>
+      <div style={{ minHeight: '100vh', background: 'transparent', color: 'var(--ink)' }}>
         <Navbar />
         <main style={{ maxWidth: 800, margin: '60px auto', textAlign: 'center', padding: '0 20px' }}>
           <h2 style={{ fontSize: 22, marginBottom: 12 }}>{error || 'Goal not found'}</h2>
@@ -610,7 +610,7 @@ function GoalJourneyContent() {
   const top3 = effectiveRankings.slice(0, 3);
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--ink)' }}>
+    <div style={{ minHeight: '100vh', background: 'transparent', color: 'var(--ink)' }}>
       <Navbar />
 
       <main
@@ -929,7 +929,7 @@ function GoalJourneyContent() {
                       fontWeight: 700,
                       padding: '3px 10px',
                       borderRadius: 20,
-                      background: goal.accessType === 'invite_only' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(59, 130, 246, 0.15)',
+                      background: goal.accessType === 'invite_only' ? 'rgba(239, 68, 68, 0.15)' : 'var(--brand-soft)',
                       color: goal.accessType === 'invite_only' ? '#f87171' : 'var(--brand)',
                       display: 'inline-flex',
                       alignItems: 'center',
@@ -957,9 +957,9 @@ function GoalJourneyContent() {
                       fontWeight: 700,
                       padding: '3px 10px',
                       borderRadius: 20,
-                      background: 'rgba(99, 102, 241, 0.15)',
-                      color: '#818cf8',
-                      border: '1px solid rgba(99, 102, 241, 0.3)',
+                      background: 'rgba(6, 182, 212, 0.14)',
+                      color: '#38bdf8',
+                      border: '1px solid rgba(56, 189, 248, 0.3)',
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: 4,
@@ -1054,7 +1054,7 @@ function GoalJourneyContent() {
                 <span>•</span>
                 <span>
                   {isGoalUpcoming ? (
-                    <>Starts in: <strong style={{ color: '#818cf8' }}>{daysUntilStart} {daysUntilStart === 1 ? 'day' : 'days'}</strong></>
+                    <>Starts in: <strong style={{ color: '#38bdf8' }}>{daysUntilStart} {daysUntilStart === 1 ? 'day' : 'days'}</strong></>
                   ) : isGoalEnded ? (
                     <>Duration: <strong style={{ color: 'var(--ink)' }}>Ended ({daysTotal} days total)</strong></>
                   ) : (
@@ -1121,7 +1121,7 @@ function GoalJourneyContent() {
               >
                 <div
                   style={{
-                    background: 'linear-gradient(90deg, var(--brand), #60a5fa)',
+                    background: 'var(--brand-gradient)',
                     width: `${pct}%`,
                     height: '100%',
                     borderRadius: 8,
@@ -1242,17 +1242,17 @@ function GoalJourneyContent() {
               ) : isGoalUpcoming ? (
                 <div
                   style={{
-                    background: 'rgba(99, 102, 241, 0.08)',
-                    border: '1.5px solid rgba(99, 102, 241, 0.3)',
+                    background: 'rgba(6, 182, 212, 0.08)',
+                    border: '1.5px solid var(--brand-border)',
                     borderRadius: 16,
                     padding: '24px 18px',
                     textAlign: 'center',
                   }}
                 >
-                  <FiClock style={{ fontSize: 32, color: '#818cf8', marginBottom: 10 }} />
+                  <FiClock style={{ fontSize: 32, color: '#38bdf8', marginBottom: 10 }} />
                   <h4 style={{ fontSize: 16, fontWeight: 800, color: 'var(--ink)' }}>Goal Starts on {formatDate(goal.startDate)}</h4>
                   <p style={{ color: 'var(--ink-muted)', fontSize: 13, marginTop: 6, lineHeight: 1.5 }}>
-                    This goal is scheduled to begin in <strong style={{ color: '#818cf8' }}>{daysUntilStart} {daysUntilStart === 1 ? 'day' : 'days'}</strong>.
+                    This goal is scheduled to begin in <strong style={{ color: '#38bdf8' }}>{daysUntilStart} {daysUntilStart === 1 ? 'day' : 'days'}</strong>.
                     Progress logging will unlock automatically as soon as the goal starts!
                   </p>
                 </div>
@@ -2008,7 +2008,7 @@ function GoalJourneyContent() {
             {myRankIndex !== -1 && (
               <div
                 style={{
-                  background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.12), rgba(139, 92, 246, 0.12))',
+                  background: 'linear-gradient(135deg, rgba(14, 165, 233, 0.12), rgba(20, 184, 166, 0.14))',
                   border: '1.5px solid var(--brand)',
                   borderRadius: 14,
                   padding: '12px 14px',

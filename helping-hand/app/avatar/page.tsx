@@ -86,8 +86,9 @@ const EYE_COLORS = [
 ];
 
 const AURA_TONES = [
-  { label: 'Sapphire Blue', color: '#3b82f6' },
-  { label: 'Mint Cyan', color: '#14b8a6' },
+  { label: 'Ocean Teal', color: '#06b6d4' },
+  { label: 'Seafoam Mint', color: '#14b8a6' },
+  { label: 'Sky Azure', color: '#0ea5e9' },
   { label: 'Emerald Jade', color: '#10b981' },
   { label: 'Sunset Coral', color: '#f43f5e' },
   { label: 'Cosmic Violet', color: '#8b5cf6' },
@@ -164,7 +165,7 @@ export default function CustomAvatarStudioPage() {
   // Active custom avatar configuration
   const [avatar, setAvatar] = useState<AvatarConfig>({
     name: 'My Custom Companion',
-    tone: '#3b82f6',
+    tone: '#06b6d4',
     skin: '#f0c4a0',
     hairStyle: 'short',
     hairColor: '#2b2118',
@@ -250,7 +251,7 @@ export default function CustomAvatarStudioPage() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--ink)' }}>
+    <div style={{ minHeight: '100vh', background: 'transparent', color: 'var(--ink)' }}>
       <Navbar />
 
       <main

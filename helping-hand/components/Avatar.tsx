@@ -53,7 +53,7 @@ export default function Avatar({
   glow = false,
 }: AvatarProps) {
   // Resolve configuration attributes with fallbacks
-  const activeTone = config?.tone || tone || '#3b82f6';
+  const activeTone = config?.tone || tone || '#06b6d4';
   const activeSkin = config?.skin || skin || '#f0c4a0';
   const activeHairStyle = config?.hairStyle || hairStyle || 'short';
   const activeHairColor = config?.hairColor || hairColor || '#2b2118';
@@ -159,10 +159,10 @@ export default function Avatar({
 
 // 6 Pre-made avatar companion presets
 export const AVATAR_CONFIGS: AvatarConfig[] = [
-  { name: 'Alex', tone: '#3b82f6', skin: '#f0c4a0', hairStyle: 'short', hairColor: '#2b2118' },
-  { name: 'Sam', tone: '#3cc7b4', skin: '#c98e66', hairStyle: 'long', hairColor: '#1b1410' },
-  { name: 'Jordan', tone: '#60a5fa', skin: '#8d5a3b', hairStyle: 'bun', hairColor: '#120d0a' },
+  { name: 'Alex', tone: '#06b6d4', skin: '#f0c4a0', hairStyle: 'short', hairColor: '#2b2118' },
+  { name: 'Sam', tone: '#14b8a6', skin: '#c98e66', hairStyle: 'long', hairColor: '#1b1410' },
+  { name: 'Jordan', tone: '#38bdf8', skin: '#8d5a3b', hairStyle: 'bun', hairColor: '#120d0a' },
   { name: 'Taylor', tone: '#ff7b7b', skin: '#f3d3b8', hairStyle: 'curly', hairColor: '#6b3f1f' },
-  { name: 'Morgan', tone: '#a3acba', skin: '#e0a982', hairStyle: 'spiky', hairColor: '#3a2a1e' },
-  { name: 'Casey', tone: '#3fcf8e', skin: '#f0c4a0', hairStyle: 'afro', hairColor: '#a35f2a' },
+  { name: 'Morgan', tone: '#8eb3c2', skin: '#e0a982', hairStyle: 'spiky', hairColor: '#3a2a1e' },
+  { name: 'Casey', tone: '#10b981', skin: '#f0c4a0', hairStyle: 'afro', hairColor: '#a35f2a' },
 ];

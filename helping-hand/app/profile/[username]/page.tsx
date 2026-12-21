@@ -101,7 +101,7 @@ function ProfileContent() {
 
   if (loading) {
     return (
-      <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--brand)' }}>
+      <div style={{ minHeight: '100vh', background: 'transparent', color: 'var(--brand)' }}>
         <Navbar />
         <main style={{ maxWidth: 840, margin: '60px auto', textAlign: 'center' }}>
           <p>Loading profile...</p>
@@ -112,7 +112,7 @@ function ProfileContent() {
 
   if (error || !data) {
     return (
-      <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--ink)' }}>
+      <div style={{ minHeight: '100vh', background: 'transparent', color: 'var(--ink)' }}>
         <Navbar />
         <main style={{ maxWidth: 840, margin: '60px auto', textAlign: 'center', padding: '0 20px' }}>
           <h2 style={{ fontSize: 22, marginBottom: 12 }}>{error || 'User not found'}</h2>
@@ -150,7 +150,7 @@ function ProfileContent() {
   // Safe fallback 3D avatar configuration
   const avatarConfig: AvatarConfig = {
     name: user.customAvatar?.name || user.name || 'Hero',
-    tone: user.customAvatar?.tone || '#3b82f6',
+    tone: user.customAvatar?.tone || '#06b6d4',
     skin: user.customAvatar?.skin || '#f0c4a0',
     hairStyle: user.customAvatar?.hairStyle || 'short',
     hairColor: user.customAvatar?.hairColor || '#2b2118',
@@ -161,7 +161,7 @@ function ProfileContent() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--ink)' }}>
+    <div style={{ minHeight: '100vh', background: 'transparent', color: 'var(--ink)' }}>
       <Navbar />
 
       <main
@@ -395,7 +395,7 @@ function ProfileContent() {
                     fontWeight: 700,
                     padding: '4px 10px',
                     borderRadius: 20,
-                    background: 'rgba(59, 130, 246, 0.1)',
+                    background: 'var(--brand-soft)',
                     color: 'var(--brand)',
                   }}
                 >
@@ -616,7 +616,7 @@ export default function UserPublicProfilePage() {
   return (
     <Suspense
       fallback={
-        <div style={{ minHeight: '100vh', background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ minHeight: '100vh', background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{ width: 36, height: 36, border: '3px solid var(--line)', borderTopColor: 'var(--brand)', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
         </div>
       }

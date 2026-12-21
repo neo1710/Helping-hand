@@ -76,7 +76,7 @@ export default function ThemeToggle({ variant = 'button', className = '', onThem
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {theme === 'dark' ? (
-            <FiMoon style={{ fontSize: 18, color: '#a78bfa' }} />
+            <FiMoon style={{ fontSize: 18, color: '#22d3ee' }} />
           ) : (
             <FiSun style={{ fontSize: 18, color: '#f59e0b' }} />
           )}
@@ -109,17 +109,18 @@ export default function ThemeToggle({ variant = 'button', className = '', onThem
       style={{
         background: 'var(--surface-raised)',
         border: '1px solid var(--line)',
-        borderRadius: 10,
-        padding: '8px 12px',
+        borderRadius: 999,
+        padding: '7px 13px',
         cursor: 'pointer',
         display: 'flex',
         alignItems: 'center',
         gap: 6,
         color: 'var(--ink-muted)',
-        fontSize: 14,
+        fontSize: 13,
+        fontWeight: 600,
         transition: 'all 0.2s ease',
         fontFamily: 'var(--font-sans)',
-        minHeight: 40,
+        minHeight: 38,
       }}
       onMouseEnter={e => {
         (e.currentTarget as HTMLElement).style.borderColor = 'var(--brand)';
@@ -137,7 +138,7 @@ export default function ThemeToggle({ variant = 'button', className = '', onThem
         </>
       ) : (
         <>
-          <FiMoon style={{ fontSize: 16, color: '#6366f1' }} />
+          <FiMoon style={{ fontSize: 16, color: '#0891b2' }} />
           <span>Dark</span>
         </>
       )}

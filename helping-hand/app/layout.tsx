@@ -13,8 +13,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#0d1015' },
-    { media: '(prefers-color-scheme: light)', color: '#f8fafc' },
+    { media: '(prefers-color-scheme: dark)', color: '#041016' },
+    { media: '(prefers-color-scheme: light)', color: '#f3f9fb' },
   ],
 };
 
@@ -41,7 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
       </head>
-      <body style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--ink)' }}>
+      <body style={{ minHeight: '100vh', backgroundColor: 'var(--bg)', color: 'var(--ink)' }}>
         <Auth0Provider>
           {children}
         </Auth0Provider>

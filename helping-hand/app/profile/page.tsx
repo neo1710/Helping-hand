@@ -161,7 +161,7 @@ export default function ProfilePage() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg)' }}>
+    <div style={{ minHeight: '100vh', background: 'transparent' }}>
       <Navbar />
 
       <main
@@ -316,8 +316,8 @@ export default function ProfilePage() {
                     width: 44,
                     height: 44,
                     borderRadius: 12,
-                    background: 'rgba(168, 85, 247, 0.15)',
-                    color: '#a855f7',
+                    background: 'rgba(20, 184, 166, 0.15)',
+                    color: '#14b8a6',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -340,10 +340,10 @@ export default function ProfilePage() {
             {invitations.length > 0 && (
               <div
                 style={{
-                  background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.12), rgba(168, 85, 247, 0.12))',
+                  background: 'linear-gradient(135deg, rgba(14, 165, 233, 0.12), rgba(20, 184, 166, 0.14))',
                   borderRadius: 20,
                   padding: 'clamp(16px, 3vw, 24px)',
-                  border: '1px solid rgba(59, 130, 246, 0.3)',
+                  border: '1px solid var(--brand-border)',
                 }}
               >
                 <h3

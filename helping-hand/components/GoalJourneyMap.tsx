@@ -18,7 +18,7 @@ const GoalJourney3DCanvas = dynamic(() => import('./GoalJourney3DCanvas'), {
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        background: '#060d1a',
+        background: '#041016',
         borderRadius: 20,
         border: '1px solid var(--line)',
         color: 'var(--brand)',
@@ -140,7 +140,7 @@ export default function GoalJourneyMap({
   const av = customAvatar?.skin || customAvatar?.tone
     ? {
         name: customAvatar.name || 'Hero',
-        tone: customAvatar.tone || '#3b82f6',
+        tone: customAvatar.tone || '#06b6d4',
         skin: customAvatar.skin || '#f0c4a0',
         hairStyle: customAvatar.hairStyle || 'short',
         hairColor: customAvatar.hairColor || '#2b2118',
@@ -298,7 +298,7 @@ export default function GoalJourneyMap({
               borderRadius: 20,
               overflow: 'hidden',
               border: '1px solid var(--line)',
-              background: '#060d1a',
+              background: '#041016',
               paddingTop: 16,
             }}
           >
@@ -310,15 +310,15 @@ export default function GoalJourneyMap({
             >
               <defs>
                 <linearGradient id="jm-sky" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%"   stopColor="#03060f" />
-                  <stop offset="60%"  stopColor="#060d1a" />
-                  <stop offset="100%" stopColor="#0d1828" />
+                  <stop offset="0%"   stopColor="#02090d" />
+                  <stop offset="55%"  stopColor="#041016" />
+                  <stop offset="100%" stopColor="#092430" />
                 </linearGradient>
 
                 <linearGradient id="jm-trail" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%"   stopColor={av.tone}   stopOpacity="0.4" />
-                  <stop offset="60%"  stopColor="#60a5fa"   stopOpacity="0.9" />
-                  <stop offset="100%" stopColor="#a5f3fc"   stopOpacity="1"   />
+                  <stop offset="0%"   stopColor={av.tone}   stopOpacity="0.45" />
+                  <stop offset="55%"  stopColor="#22d3ee"   stopOpacity="0.92" />
+                  <stop offset="100%" stopColor="#5eead4"   stopOpacity="1"   />
                 </linearGradient>
 
                 <filter id="jm-glow" x="-20%" y="-20%" width="140%" height="140%">
@@ -341,23 +341,23 @@ export default function GoalJourneyMap({
               ))}
 
               {/* Moon */}
-              <circle cx="1100" cy="60" r="28" fill="#e9ecf1" opacity="0.07" />
-              <circle cx="1113" cy="54" r="22" fill="#060d1a" opacity="1" />
+              <circle cx="1100" cy="60" r="28" fill="#eaf6fa" opacity="0.08" />
+              <circle cx="1113" cy="54" r="22" fill="#041016" opacity="1" />
 
               {/* Far hills */}
               <path d="M0 360 Q150 290 320 330 Q480 270 660 320 Q840 270 1020 310 Q1120 290 1200 305 L1200 520 L0 520 Z"
-                fill="#0c1520" opacity="0.9" />
+                fill="#071a23" opacity="0.92" />
               {/* Mid hills */}
               <path d="M0 410 Q200 370 400 395 Q580 360 780 390 Q960 360 1200 385 L1200 520 L0 520 Z"
-                fill="#0e1a27" opacity="0.95" />
+                fill="#09212c" opacity="0.95" />
               {/* Ground */}
               <path d="M0 468 Q300 455 600 468 Q900 458 1200 468 L1200 520 L0 520 Z"
-                fill="#0a1520" />
+                fill="#061720" />
 
               {/* Road: shadow border */}
-              <path d={ROAD_D} fill="none" stroke="#050a12" strokeWidth="46" strokeLinecap="round" strokeLinejoin="round" />
+              <path d={ROAD_D} fill="none" stroke="#030b10" strokeWidth="46" strokeLinecap="round" strokeLinejoin="round" />
               {/* Road: surface */}
-              <path d={ROAD_D} fill="none" stroke="#1c2638" strokeWidth="36" strokeLinecap="round" strokeLinejoin="round" />
+              <path d={ROAD_D} fill="none" stroke="#0e2c3a" strokeWidth="36" strokeLinecap="round" strokeLinejoin="round" />
               {/* Road: lane markings */}
               <path d={ROAD_D} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="2"
                 strokeDasharray="22 28" strokeLinecap="round" />
@@ -389,7 +389,7 @@ export default function GoalJourneyMap({
 
               {/* Start dot */}
               <circle cx="90" cy="455" r="16" fill={av.tone} opacity="0.15" />
-              <circle cx="90" cy="455" r="9"  fill="#1c2638" stroke={av.tone} strokeWidth="2" />
+              <circle cx="90" cy="455" r="9"  fill="#0e2c3a" stroke={av.tone} strokeWidth="2" />
               <circle cx="90" cy="455" r="4"  fill={av.tone} />
 
               {/* Checkpoint markers */}
@@ -423,8 +423,8 @@ export default function GoalJourneyMap({
                       cx={p.x}
                       cy={p.y}
                       r={reached ? 11 : 9}
-                      fill={reached ? av.tone : '#1c2638'}
-                      stroke={reached ? '#fff' : '#3a4556'}
+                      fill={reached ? av.tone : '#0e2c3a'}
+                      stroke={reached ? '#fff' : '#1d4e61'}
                       strokeWidth={reached ? '2.5' : '1.5'}
                       style={{
                         filter: reached ? `drop-shadow(0 0 10px ${av.tone})` : 'none',
@@ -457,8 +457,8 @@ export default function GoalJourneyMap({
                           width={44}
                           height={16}
                           rx={8}
-                          fill={reached ? av.tone : '#1c2638'}
-                          stroke={reached ? '#fff' : '#3a4556'}
+                          fill={reached ? av.tone : '#0e2c3a'}
+                          stroke={reached ? '#fff' : '#1d4e61'}
                           strokeWidth="1"
                           opacity={reached ? 0.95 : 0.85}
                         />
@@ -482,15 +482,15 @@ export default function GoalJourneyMap({
               {/* Goal flag */}
               <g filter="url(#jm-flag-glow)">
                 <circle cx="1100" cy="140" r="42" fill={av.tone} opacity="0.08" />
-                <circle cx="1100" cy="140" r="28" fill="#1c2638" stroke={av.tone} strokeWidth="1.5" strokeOpacity="0.5" />
+                <circle cx="1100" cy="140" r="28" fill="#0e2c3a" stroke={av.tone} strokeWidth="1.5" strokeOpacity="0.55" />
               </g>
-              <line x1="1094" y1="154" x2="1094" y2="108" stroke="#e9ecf1" strokeWidth="2.5" strokeLinecap="round" />
+              <line x1="1094" y1="154" x2="1094" y2="108" stroke="#eaf6fa" strokeWidth="2.5" strokeLinecap="round" />
               <path d="M1094 108 L1124 118 L1094 128 Z" fill={av.tone} />
-              <ellipse cx="1094" cy="155" rx="8" ry="3" fill="#0a1520" opacity="0.7" />
+              <ellipse cx="1094" cy="155" rx="8" ry="3" fill="#041016" opacity="0.7" />
               <text x="1094" y="175" textAnchor="middle" fill={av.tone} fontSize="11" fontFamily="Inter, sans-serif" fontWeight="700" letterSpacing="0.08em">GOAL</text>
-              <text x="1094" y="190" textAnchor="middle" fill="#e9ecf1" fontSize="12" fontFamily="Inter, sans-serif" fontWeight="600">{target}{unit}</text>
+              <text x="1094" y="190" textAnchor="middle" fill="#eaf6fa" fontSize="12" fontFamily="Inter, sans-serif" fontWeight="600">{target}{unit}</text>
 
-              <text x="90" y="478" textAnchor="middle" fill="#7d8796" fontSize="11"
+              <text x="90" y="478" textAnchor="middle" fill="#6b93a5" fontSize="11"
                 fontFamily="Inter, sans-serif" fontWeight="600" letterSpacing="0.06em">START</text>
             </svg>
 
@@ -558,7 +558,7 @@ export default function GoalJourneyMap({
                         height: '100%',
                         borderRadius: '50%',
                         overflow: 'hidden',
-                        background: '#1b212b',
+                        background: '#071922',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -608,13 +608,14 @@ export default function GoalJourneyMap({
                 exit={{ opacity: 0, scale: 0.9 }}
                 onClick={(e) => e.stopPropagation()}
                 style={{
-                  background: 'rgba(20, 25, 32, 0.98)',
-                  border: `2px solid ${activeModalReward.reached ? '#3fcf8e' : 'var(--line)'}`,
+                  background: 'var(--surface-glass)',
+                  backdropFilter: 'blur(16px)',
+                  border: `2px solid ${activeModalReward.reached ? '#10b981' : 'var(--line)'}`,
                   borderRadius: 20,
                   padding: '24px 20px',
                   maxWidth: 380,
                   width: '100%',
-                  boxShadow: '0 20px 40px rgba(0,0,0,0.7)',
+                  boxShadow: '0 20px 44px rgba(2, 10, 14, 0.55)',
                   textAlign: 'center',
                 }}
               >

@@ -83,7 +83,7 @@ function getStatus(goal: Goal): { label: string; color: string; icon: typeof FiC
   const end = new Date(goal.endDate);
 
   if (now < start) {
-    return { label: 'Upcoming', color: '#818cf8', icon: FiClock };
+    return { label: 'Upcoming', color: '#38bdf8', icon: FiClock };
   }
 
   if (now > end) {
@@ -179,7 +179,7 @@ export default function GoalsPage() {
   const currentSubtabs = parentTab === 'my' ? MY_SUBTABS : PUBLIC_SUBTABS;
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg)' }}>
+    <div style={{ minHeight: '100vh', background: 'transparent' }}>
       <Navbar />
 
       <main
@@ -234,7 +234,7 @@ export default function GoalsPage() {
             <Link
               href="/goals/new"
               style={{
-                background: 'var(--brand)',
+                background: 'var(--brand-gradient)',
                 color: '#fff',
                 textDecoration: 'none',
                 borderRadius: 12,
@@ -244,7 +244,7 @@ export default function GoalsPage() {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 8,
-                boxShadow: '0 0 24px var(--neon-glow)',
+                boxShadow: '0 6px 22px var(--neon-glow)',
                 whiteSpace: 'nowrap',
                 minHeight: 44,
               }}
@@ -302,7 +302,7 @@ export default function GoalsPage() {
               padding: '12px 16px',
               borderRadius: 12,
               border: 'none',
-              background: parentTab === 'my' ? 'var(--brand)' : 'transparent',
+              background: parentTab === 'my' ? 'var(--brand-gradient)' : 'transparent',
               color: parentTab === 'my' ? '#fff' : 'var(--ink-muted)',
               fontWeight: 800,
               fontSize: 'clamp(14px, 3vw, 15px)',
@@ -327,7 +327,7 @@ export default function GoalsPage() {
               padding: '12px 16px',
               borderRadius: 12,
               border: 'none',
-              background: parentTab === 'public' ? 'var(--brand)' : 'transparent',
+              background: parentTab === 'public' ? 'var(--brand-gradient)' : 'transparent',
               color: parentTab === 'public' ? '#fff' : 'var(--ink-muted)',
               fontWeight: 800,
               fontSize: 'clamp(14px, 3vw, 15px)',
@@ -510,7 +510,7 @@ export default function GoalsPage() {
               const av = goal.customAvatar?.skin || goal.customAvatar?.tone
                 ? {
                     name: goal.customAvatar.name || 'Hero',
-                    tone: goal.customAvatar.tone || '#3b82f6',
+                    tone: goal.customAvatar.tone || '#06b6d4',
                     skin: goal.customAvatar.skin || '#f0c4a0',
                     hairStyle: goal.customAvatar.hairStyle || 'short',
                     hairColor: goal.customAvatar.hairColor || '#2b2118',
@@ -575,9 +575,9 @@ export default function GoalsPage() {
                               fontWeight: 700,
                               padding: '2px 8px',
                               borderRadius: 16,
-                              background: goal.accessType === 'invite_only' ? 'rgba(239, 68, 68, 0.12)' : 'rgba(59, 130, 246, 0.12)',
+                              background: goal.accessType === 'invite_only' ? 'rgba(239, 68, 68, 0.12)' : 'var(--brand-soft)',
                               color: goal.accessType === 'invite_only' ? '#f87171' : 'var(--brand)',
-                              border: `1px solid ${goal.accessType === 'invite_only' ? 'rgba(239, 68, 68, 0.25)' : 'rgba(59, 130, 246, 0.25)'}`,
+                              border: `1px solid ${goal.accessType === 'invite_only' ? 'rgba(239, 68, 68, 0.25)' : 'var(--brand-border)'}`,
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: 4,
@@ -699,7 +699,7 @@ export default function GoalsPage() {
                       >
                         <div
                           style={{
-                            background: 'linear-gradient(90deg, var(--brand), #60a5fa)',
+                            background: 'var(--brand-gradient)',
                             width: `${pct}%`,
                             height: '100%',
                             borderRadius: 8,

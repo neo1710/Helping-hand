@@ -160,11 +160,11 @@ function makeAsphaltTexture(maxAniso: number): THREE.CanvasTexture {
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = '#26324a';
+  ctx.fillStyle = '#153240';
   ctx.fillRect(0, 0, size, size);
   for (let i = 0; i < 2600; i++) {
-    const v = 30 + Math.random() * 40;
-    ctx.fillStyle = `rgba(${v + 10},${v + 22},${v + 45},${0.12 + Math.random() * 0.2})`;
+    const v = 22 + Math.random() * 34;
+    ctx.fillStyle = `rgba(${v},${v + 28},${v + 42},${0.12 + Math.random() * 0.2})`;
     ctx.fillRect(Math.random() * size, Math.random() * size, 1 + Math.random() * 1.6, 1 + Math.random() * 1.6);
   }
   const tex = new THREE.CanvasTexture(canvas);
@@ -346,7 +346,7 @@ export default function GoalJourney3DCanvas({
     const height = container.clientHeight || 460;
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x060d1a, 0.014);
+    scene.fog = new THREE.FogExp2(0x041016, 0.014);
 
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 150);
     cameraRef.current = camera;
@@ -360,7 +360,7 @@ export default function GoalJourney3DCanvas({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
-    renderer.setClearColor(0x060d1a, 1);
+    renderer.setClearColor(0x041016, 1);
     container.appendChild(renderer.domElement);
 
     /* ── 1. Lighting ── */
@@ -370,11 +370,11 @@ export default function GoalJourney3DCanvas({
     sunLight.position.set(12, 24, 15);
     scene.add(sunLight);
 
-    const rimLight = new THREE.DirectionalLight(0x60a5fa, 1.3);
+    const rimLight = new THREE.DirectionalLight(0x22d3ee, 1.4);
     rimLight.position.set(-15, 12, -15);
     scene.add(rimLight);
 
-    const bottomGlow = new THREE.DirectionalLight(0x38bdf8, 0.6);
+    const bottomGlow = new THREE.DirectionalLight(0x14b8a6, 0.75);
     bottomGlow.position.set(0, -10, 5);
     scene.add(bottomGlow);
 
@@ -399,9 +399,9 @@ export default function GoalJourney3DCanvas({
 
     const bgGroup = new THREE.Group();
     const mountainMat = new THREE.MeshStandardMaterial({
-      color: 0x0c1626,
+      color: 0x071d27,
       roughness: 0.9,
-      metalness: 0.1,
+      metalness: 0.12,
       flatShading: true,
     });
     const mountainGeo = new THREE.ConeGeometry(7, 10, 5);
@@ -425,7 +425,7 @@ export default function GoalJourney3DCanvas({
     floorGeo.rotateX(-Math.PI / 2);
     const floor = new THREE.Mesh(
       floorGeo,
-      new THREE.MeshStandardMaterial({ color: 0x07101b, roughness: 0.95, metalness: 0.05 })
+      new THREE.MeshStandardMaterial({ color: 0x05141c, roughness: 0.95, metalness: 0.05 })
     );
     floor.position.y = -0.4;
     bgGroup.add(floor);
@@ -457,7 +457,7 @@ export default function GoalJourney3DCanvas({
 
     // Raised concrete curbs (top + inner wall)
     const curbMat = new THREE.MeshStandardMaterial({
-      color: 0x5a7190,
+      color: 0x3b697c,
       roughness: 0.55,
       metalness: 0.35,
       side: THREE.DoubleSide,
@@ -472,7 +472,7 @@ export default function GoalJourney3DCanvas({
 
     // Deck skirts + underside
     const skirtMat = new THREE.MeshStandardMaterial({
-      color: 0x111b2b,
+      color: 0x0b222e,
       roughness: 0.9,
       metalness: 0.2,
       side: THREE.DoubleSide,
@@ -535,8 +535,8 @@ export default function GoalJourney3DCanvas({
     roadGroup.add(new THREE.Mesh(dashGeo, dashMat));
 
     // Support pillars
-    const pillarMat = new THREE.MeshStandardMaterial({ color: 0x182232, roughness: 0.7, metalness: 0.4 });
-    const pillarCapMat = new THREE.MeshStandardMaterial({ color: 0x384c66, roughness: 0.3, metalness: 0.8 });
+    const pillarMat = new THREE.MeshStandardMaterial({ color: 0x0e2936, roughness: 0.7, metalness: 0.4 });
+    const pillarCapMat = new THREE.MeshStandardMaterial({ color: 0x265466, roughness: 0.3, metalness: 0.8 });
     const colGeoCache: THREE.BufferGeometry[] = [];
     [0.15, 0.35, 0.55, 0.75, 0.92].forEach((pf) => {
       const pPt = ROAD_CURVE.getPointAt(pf);
@@ -563,7 +563,7 @@ export default function GoalJourney3DCanvas({
     });
 
     /* ── 4. Start gantry & goal monument ── */
-    const gantryMat = new THREE.MeshStandardMaterial({ color: 0x3b4a60, metalness: 0.8, roughness: 0.3 });
+    const gantryMat = new THREE.MeshStandardMaterial({ color: 0x285263, metalness: 0.8, roughness: 0.3 });
     const gantryAccentMat = new THREE.MeshStandardMaterial({
       color: tone,
       emissive: tone,
@@ -603,7 +603,7 @@ export default function GoalJourney3DCanvas({
 
     const goalPedestal = new THREE.Mesh(
       new THREE.CylinderGeometry(1.8, 2.2, 0.25, 32),
-      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.2, metalness: 0.9 })
+      new THREE.MeshStandardMaterial({ color: 0x08202b, roughness: 0.2, metalness: 0.9 })
     );
     goalPedestal.position.y = 0.02;
     goalGroup.add(goalPedestal);
@@ -665,13 +665,13 @@ export default function GoalJourney3DCanvas({
       const postH = roadsidePos.y + 0.4;
       const support = new THREE.Mesh(
         new THREE.CylinderGeometry(0.08, 0.12, postH, 10),
-        new THREE.MeshStandardMaterial({ color: 0x182232, roughness: 0.7, metalness: 0.4 })
+        new THREE.MeshStandardMaterial({ color: 0x0e2936, roughness: 0.7, metalness: 0.4 })
       );
       support.position.y = -postH / 2;
       g.add(support);
 
       const baseMat = new THREE.MeshStandardMaterial({
-        color: isReached ? 0x1e3a5f : 0x18202c,
+        color: isReached ? 0x0f4c5c : 0x0b222e,
         roughness: 0.4,
         metalness: 0.7,
       });
@@ -916,7 +916,7 @@ export default function GoalJourney3DCanvas({
           m.pinMat.emissiveIntensity = reached ? 1.1 : 0.5;
           m.haloMat.color.set(col);
           m.haloMat.opacity = reached ? 0.7 : 0.35;
-          m.baseMat.color.setHex(reached ? 0x1e3a5f : 0x18202c);
+          m.baseMat.color.setHex(reached ? 0x0f4c5c : 0x0b222e);
           m.pinMesh.geometry = reached ? geoReached : geoPending;
         }
         m.pinMesh.rotation.y = elapsed * 1.8;
@@ -1056,10 +1056,10 @@ export default function GoalJourney3DCanvas({
   }, [numCheckpoints, target, fraction, rewards]);
 
   const iconBtn = (active: boolean): React.CSSProperties => ({
-    background: active ? 'var(--brand)' : 'rgba(15, 23, 42, 0.85)',
+    background: active ? 'var(--brand-gradient)' : 'rgba(7, 25, 34, 0.86)',
     backdropFilter: 'blur(8px)',
     color: '#fff',
-    border: '1px solid rgba(255,255,255,0.15)',
+    border: `1px solid ${active ? 'var(--brand-border)' : 'rgba(34, 211, 238, 0.18)'}`,
     borderRadius: 12,
     width: 36,
     height: 36,
@@ -1081,8 +1081,8 @@ export default function GoalJourney3DCanvas({
         borderRadius: 20,
         overflow: 'hidden',
         border: '1px solid var(--line)',
-        background: '#060d1a',
-        boxShadow: '0 16px 36px rgba(0,0,0,0.45)',
+        background: '#041016',
+        boxShadow: '0 16px 38px rgba(2, 10, 14, 0.5)',
         display: 'flex',
         flexDirection: 'column',
       }}
@@ -1112,12 +1112,12 @@ export default function GoalJourney3DCanvas({
       >
         <div
           style={{
-            background: 'rgba(10, 18, 30, 0.85)',
+            background: 'rgba(6, 22, 30, 0.86)',
             backdropFilter: 'blur(10px)',
-            border: '1px solid rgba(255,255,255,0.12)',
+            border: '1px solid rgba(34, 211, 238, 0.2)',
             borderRadius: 14,
             padding: '8px 14px',
-            boxShadow: '0 8px 24px rgba(0,0,0,0.5)',
+            boxShadow: '0 8px 24px rgba(2, 10, 14, 0.5)',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -1150,10 +1150,10 @@ export default function GoalJourney3DCanvas({
           onClick={triggerCelebration}
           title="Cheer & celebrate"
           style={{
-            background: celebrating ? avatarConfig.tone : 'rgba(15, 23, 42, 0.85)',
+            background: celebrating ? avatarConfig.tone : 'rgba(7, 25, 34, 0.86)',
             backdropFilter: 'blur(8px)',
             color: celebrating ? '#fff' : avatarConfig.tone,
-            border: `1px solid ${celebrating ? avatarConfig.tone : 'rgba(255,255,255,0.15)'}`,
+            border: `1px solid ${celebrating ? avatarConfig.tone : 'rgba(34, 211, 238, 0.2)'}`,
             borderRadius: 12,
             padding: '8px 12px',
             display: 'flex',
@@ -1182,10 +1182,10 @@ export default function GoalJourney3DCanvas({
           style={{
             display: 'inline-flex',
             alignItems: 'center',
-            background: 'rgba(15, 23, 42, 0.85)',
+            background: 'rgba(7, 25, 34, 0.86)',
             backdropFilter: 'blur(8px)',
             borderRadius: 12,
-            border: '1px solid rgba(255,255,255,0.15)',
+            border: '1px solid rgba(34, 211, 238, 0.2)',
             overflow: 'hidden',
           }}
         >
@@ -1244,9 +1244,9 @@ export default function GoalJourney3DCanvas({
           bottom: 12,
           left: 12,
           right: 12,
-          background: 'rgba(8, 14, 24, 0.88)',
+          background: 'rgba(4, 16, 22, 0.88)',
           backdropFilter: 'blur(12px)',
-          border: '1px solid rgba(255,255,255,0.1)',
+          border: '1px solid rgba(34, 211, 238, 0.16)',
           borderRadius: 14,
           padding: '6px 10px',
           display: 'flex',
