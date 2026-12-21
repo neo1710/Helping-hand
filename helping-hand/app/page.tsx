@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import {
   FiZap,
@@ -95,6 +95,23 @@ const STEPS = [
 
 export default function HomePage() {
   const [selectedAvatar, setSelectedAvatar] = useState(0);
+  const [isLight, setIsLight] = useState(false);
+
+  useEffect(() => {
+    const syncTheme = () => {
+      setIsLight(document.documentElement.getAttribute('data-theme') === 'light');
+    };
+    syncTheme();
+    window.addEventListener('theme-change', syncTheme);
+    window.addEventListener('storage', syncTheme);
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => {
+      window.removeEventListener('theme-change', syncTheme);
+      window.removeEventListener('storage', syncTheme);
+      observer.disconnect();
+    };
+  }, []);
 
   return (
     <div style={{ minHeight: '100vh', background: 'transparent' }}>
@@ -120,7 +137,9 @@ export default function HomePage() {
               width: 520,
               height: 520,
               borderRadius: '50%',
-              background: 'radial-gradient(circle, rgba(14,165,233,0.18) 0%, transparent 70%)',
+              background: isLight
+                ? 'radial-gradient(circle, rgba(2,132,199,0.12) 0%, transparent 70%)'
+                : 'radial-gradient(circle, rgba(14,165,233,0.18) 0%, transparent 70%)',
               filter: 'blur(56px)',
             }}
           />
@@ -134,7 +153,9 @@ export default function HomePage() {
               width: 560,
               height: 560,
               borderRadius: '50%',
-              background: 'radial-gradient(circle, rgba(20,184,166,0.2) 0%, transparent 70%)',
+              background: isLight
+                ? 'radial-gradient(circle, rgba(13,148,136,0.12) 0%, transparent 70%)'
+                : 'radial-gradient(circle, rgba(20,184,166,0.2) 0%, transparent 70%)',
               filter: 'blur(60px)',
             }}
           />
@@ -149,21 +170,21 @@ export default function HomePage() {
               left: 0,
               width: '100%',
               height: 'clamp(140px, 24vw, 260px)',
-              opacity: 0.72,
+              opacity: isLight ? 0.55 : 0.72,
             }}
             aria-hidden="true"
           >
             <defs>
               <linearGradient id="hh-wave-1" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#0284c7" stopOpacity="0.06" />
-                <stop offset="38%" stopColor="#06b6d4" stopOpacity="0.22" />
-                <stop offset="72%" stopColor="#14b8a6" stopOpacity="0.26" />
-                <stop offset="100%" stopColor="#0ea5e9" stopOpacity="0.08" />
+                <stop offset="0%" stopColor={isLight ? '#0284c7' : '#0284c7'} stopOpacity={isLight ? '0.04' : '0.06'} />
+                <stop offset="38%" stopColor={isLight ? '#0891b2' : '#06b6d4'} stopOpacity={isLight ? '0.12' : '0.22'} />
+                <stop offset="72%" stopColor={isLight ? '#0d9488' : '#14b8a6'} stopOpacity={isLight ? '0.14' : '0.26'} />
+                <stop offset="100%" stopColor={isLight ? '#0284c7' : '#0ea5e9'} stopOpacity={isLight ? '0.05' : '0.08'} />
               </linearGradient>
               <linearGradient id="hh-wave-stroke" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#0ea5e9" stopOpacity="0.08" />
-                <stop offset="50%" stopColor="#22d3ee" stopOpacity="0.65" />
-                <stop offset="100%" stopColor="#2dd4bf" stopOpacity="0.18" />
+                <stop offset="0%" stopColor={isLight ? '#0284c7' : '#0ea5e9'} stopOpacity="0.08" />
+                <stop offset="50%" stopColor={isLight ? '#0891b2' : '#22d3ee'} stopOpacity={isLight ? '0.4' : '0.65'} />
+                <stop offset="100%" stopColor={isLight ? '#0d9488' : '#2dd4bf'} stopOpacity="0.18" />
               </linearGradient>
             </defs>
             <path
@@ -190,7 +211,7 @@ export default function HomePage() {
               animate={{
                 y: [0, -20, 0],
                 x: [0, i % 2 === 0 ? 10 : -10, 0],
-                opacity: [0.25, 0.72, 0.25],
+                opacity: isLight ? [0.18, 0.42, 0.18] : [0.25, 0.72, 0.25],
               }}
               transition={{ duration: p.duration, repeat: Infinity, ease: 'easeInOut', delay: i * 0.45 }}
               style={{
@@ -201,7 +222,7 @@ export default function HomePage() {
                 height: p.size,
                 borderRadius: '50%',
                 background: p.color,
-                boxShadow: `0 0 12px ${p.color}`,
+                boxShadow: isLight ? 'none' : `0 0 12px ${p.color}`,
               }}
             />
           ))}
@@ -215,7 +236,7 @@ export default function HomePage() {
             backgroundImage:
               'linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px)',
             backgroundSize: '64px 64px',
-            opacity: 0.16,
+            opacity: isLight ? 0.34 : 0.16,
             pointerEvents: 'none',
           }}
         />
