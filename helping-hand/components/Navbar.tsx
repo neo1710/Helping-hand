@@ -16,6 +16,7 @@ import {
   FiX,
   FiArrowRight,
   FiSmile,
+  FiRepeat,
 } from 'react-icons/fi';
 import ThemeToggle from './ThemeToggle';
 import BrandLogo from './BrandLogo';
@@ -67,6 +68,7 @@ export default function Navbar() {
 
   const navLinks = [
     { href: '/goals', label: 'Goals' },
+    { href: '/daily-goals', label: 'Daily Goals' },
     { href: '/goals/new', label: 'New Goal' },
     { href: '/avatar', label: '3D Avatar' },
     { href: '/notifications', label: 'Notifications', badge: pendingCount },
@@ -77,6 +79,7 @@ export default function Navbar() {
 
   const mobileNavItems = [
     { href: '/goals', label: 'All Goals', icon: FiTarget },
+    { href: '/daily-goals', label: 'Daily Goals', icon: FiRepeat },
     { href: '/goals/new', label: 'Create New Goal', icon: FiPlusCircle },
     { href: '/avatar', label: '3D Avatar Studio', icon: FiSmile },
     { href: '/notifications', label: 'Notifications', icon: FiBell, badge: pendingCount },
