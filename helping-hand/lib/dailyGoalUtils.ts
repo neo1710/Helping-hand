@@ -9,6 +9,8 @@ export const DAILY_GOAL_UNITS = [
   'steps',
 ] as const;
 
+export const DAILY_LOG_RETENTION_DAYS = 30;
+
 export function roundAmount(value: number): number {
   return Math.round(value * 100) / 100;
 }
@@ -41,6 +43,17 @@ export function shiftDateKey(dateKey: string, deltaDays: number): string {
   return `${ry}-${rm}-${rd}`;
 }
 
+/**
+ * Earliest dateKey kept in DailyGoalLog for a 30-day rolling window
+ * (inclusive: today + previous 29 days = 30 days).
+ */
+export function getRetentionCutoffDateKey(
+  todayDateKey: string,
+  retentionDays: number = DAILY_LOG_RETENTION_DAYS
+): string {
+  return shiftDateKey(todayDateKey, -(Math.max(1, retentionDays) - 1));
+}
+
 export interface DayStripItem {
   dateKey: string;
   label: string;
@@ -69,7 +82,7 @@ export function getLastNDays(endDateKey: string, count = 7): DayStripItem[] {
 export function computeStreaks(
   completedDateKeys: string[],
   todayDateKey: string
-): { currentStreak: number; bestStreak: number } {
+): { currentStreak: number; bestStreak: number; lastCompletedDate: string | null } {
   const validSet = new Set(
     completedDateKeys.filter(
       (dk) => isValidDateKey(dk) && dk <= todayDateKey
@@ -77,8 +90,11 @@ export function computeStreaks(
   );
 
   if (validSet.size === 0) {
-    return { currentStreak: 0, bestStreak: 0 };
+    return { currentStreak: 0, bestStreak: 0, lastCompletedDate: null };
   }
+
+  const sorted = Array.from(validSet).sort();
+  const lastCompletedDate = sorted[sorted.length - 1];
 
   // Current streak: start from today if completed, otherwise from yesterday
   // so an active streak is not shown as 0 before today's session.
@@ -93,7 +109,6 @@ export function computeStreaks(
   }
 
   // Best streak: longest consecutive run across all completed dates
-  const sorted = Array.from(validSet).sort();
   let bestStreak = 1;
   let run = 1;
 
@@ -106,7 +121,172 @@ export function computeStreaks(
     }
   }
 
-  return { currentStreak, bestStreak: Math.max(bestStreak, currentStreak) };
+  return {
+    currentStreak,
+    bestStreak: Math.max(bestStreak, currentStreak),
+    lastCompletedDate,
+  };
+}
+
+export interface StreakStateSnapshot {
+  dateKey: string;
+  currentStreak: number;
+  bestStreak: number;
+  lastCompletedDate: string | null;
+}
+
+export interface PersistentStreakState {
+  currentStreak: number;
+  bestStreak: number;
+  lastCompletedDate: string | null;
+  previousStreakState: StreakStateSnapshot | null;
+}
+
+/**
+ * Returns the live displayed current streak from persistent counters.
+ * If the last completion was before yesterday, the streak has expired (0).
+ */
+export function getEffectiveCurrentStreak(
+  storedCurrentStreak: number,
+  lastCompletedDate: string | null,
+  todayDateKey: string
+): number {
+  if (!lastCompletedDate || storedCurrentStreak <= 0) return 0;
+  const yesterday = shiftDateKey(todayDateKey, -1);
+  if (lastCompletedDate === todayDateKey || lastCompletedDate === yesterday) {
+    return storedCurrentStreak;
+  }
+  return 0;
+}
+
+/**
+ * Updates persistent streak counters when a goal's completion status for `dateKey` changes.
+ * Supports unlimited streak lengths (> 30 days) even when older DailyGoalLog rows are pruned,
+ * and cleanly restores the prior streak if today's completion is undone.
+ */
+export function applyStreakTransition(
+  current: PersistentStreakState,
+  dateKey: string,
+  wasCompleted: boolean,
+  isNowCompleted: boolean,
+  fallbackCompletedKeys: string[] = []
+): PersistentStreakState {
+  if (wasCompleted === isNowCompleted) {
+    return current;
+  }
+
+  // Transition: false -> true (newly completed for dateKey)
+  if (!wasCompleted && isNowCompleted) {
+    const yesterday = shiftDateKey(dateKey, -1);
+    const snapshot: StreakStateSnapshot = {
+      dateKey,
+      currentStreak: current.currentStreak,
+      bestStreak: current.bestStreak,
+      lastCompletedDate: current.lastCompletedDate,
+    };
+
+    // Completing today (or latest date)
+    if (!current.lastCompletedDate || dateKey > current.lastCompletedDate) {
+      const nextCurrent =
+        current.lastCompletedDate === yesterday ? current.currentStreak + 1 : 1;
+      const nextBest = Math.max(current.bestStreak, nextCurrent);
+      return {
+        currentStreak: nextCurrent,
+        bestStreak: nextBest,
+        lastCompletedDate: dateKey,
+        previousStreakState: snapshot,
+      };
+    }
+
+    // Already completed on same day (should be rare if wasCompleted=false)
+    if (current.lastCompletedDate === dateKey) {
+      const nextCurrent = Math.max(1, current.currentStreak);
+      return {
+        currentStreak: nextCurrent,
+        bestStreak: Math.max(current.bestStreak, nextCurrent),
+        lastCompletedDate: dateKey,
+        previousStreakState: current.previousStreakState,
+      };
+    }
+
+    // Backfilling an older date inside the 30-day window
+    const recomputed = computeStreaks(
+      Array.from(new Set([...fallbackCompletedKeys, dateKey])),
+      current.lastCompletedDate
+    );
+    return {
+      currentStreak: Math.max(current.currentStreak, recomputed.currentStreak),
+      bestStreak: Math.max(current.bestStreak, recomputed.bestStreak),
+      lastCompletedDate: current.lastCompletedDate,
+      previousStreakState: snapshot,
+    };
+  }
+
+  // Transition: true -> false (undone / reset for dateKey)
+  if (
+    current.previousStreakState &&
+    current.previousStreakState.dateKey === dateKey &&
+    current.lastCompletedDate === dateKey
+  ) {
+    return {
+      currentStreak: current.previousStreakState.currentStreak,
+      bestStreak: current.previousStreakState.bestStreak,
+      lastCompletedDate: current.previousStreakState.lastCompletedDate,
+      previousStreakState: null,
+    };
+  }
+
+  // Fallback recompute from remaining 30-day logs (preserving bestStreak high-water mark)
+  const remaining = fallbackCompletedKeys.filter((dk) => dk !== dateKey);
+  const recomputed = computeStreaks(remaining, dateKey);
+  return {
+    currentStreak: recomputed.currentStreak,
+    bestStreak: Math.max(current.bestStreak, recomputed.bestStreak),
+    lastCompletedDate: recomputed.lastCompletedDate,
+    previousStreakState: null,
+  };
+}
+
+// ── Time-Based Goal Helpers (Dynamic Timer) ──
+
+const SECOND_UNITS = new Set(['s', 'sec', 'secs', 'second', 'seconds']);
+const MINUTE_UNITS = new Set(['m', 'min', 'mins', 'minute', 'minutes']);
+const HOUR_UNITS = new Set(['h', 'hr', 'hrs', 'hour', 'hours']);
+
+export function unitToSeconds(unit: string): number | null {
+  const normalized = unit.trim().toLowerCase();
+  if (SECOND_UNITS.has(normalized)) return 1;
+  if (MINUTE_UNITS.has(normalized)) return 60;
+  if (HOUR_UNITS.has(normalized)) return 3600;
+  return null;
+}
+
+export function isTimeUnit(unit: string): boolean {
+  return unitToSeconds(unit) !== null;
+}
+
+export function getTargetDurationSeconds(target: number, unit: string): number | null {
+  const factor = unitToSeconds(unit);
+  if (factor === null || !Number.isFinite(target) || target <= 0) return null;
+  return Math.max(1, Math.round(target * factor));
+}
+
+export function secondsToUnitAmount(seconds: number, unit: string): number {
+  const factor = unitToSeconds(unit);
+  if (factor === null || !Number.isFinite(seconds) || seconds <= 0) return 0;
+  return roundAmount(seconds / factor);
+}
+
+export function formatClock(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const hrs = Math.floor(safe / 3600);
+  const mins = Math.floor((safe % 3600) / 60);
+  const secs = safe % 60;
+
+  if (hrs > 0) {
+    return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
 export function getQuickIncrements(target: number): number[] {
@@ -141,6 +321,17 @@ export function formatReadableDate(dateKey: string): string {
   const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
   return dt.toLocaleDateString('en-US', {
     weekday: 'long',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+export function formatShortDate(dateKey: string): string {
+  if (!isValidDateKey(dateKey)) return dateKey;
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+  return dt.toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
     timeZone: 'UTC',

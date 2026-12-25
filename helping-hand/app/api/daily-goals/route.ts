@@ -2,7 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import DailyGoal, { DAILY_GOAL_ICON_KEYS, DailyGoalIcon } from '@/lib/models/DailyGoal';
 import { getOrCreateCurrentUser } from '@/lib/userHelper';
-import { getLocalDateKey, isValidDateKey, roundAmount } from '@/lib/dailyGoalUtils';
+import {
+  DAILY_LOG_RETENTION_DAYS,
+  getLocalDateKey,
+  isValidDateKey,
+  roundAmount,
+} from '@/lib/dailyGoalUtils';
 import { enrichDailyGoals } from '@/lib/dailyGoalServer';
 
 export async function GET(req: NextRequest) {
@@ -21,7 +26,11 @@ export async function GET(req: NextRequest) {
       .sort({ createdAt: -1 })
       .lean();
 
-    const enriched = await enrichDailyGoals(goals, currentUser.auth0Id, dateKey);
+    // Sync any legacy streaks first, then keep only last 30 days of detailed logs
+    const enriched = await enrichDailyGoals(goals, currentUser.auth0Id, dateKey, {
+      includeLast30: false,
+      pruneOld: true,
+    });
 
     const activeGoals = enriched.filter((g) => g.status === 'active');
     const completedToday = activeGoals.filter((g) => g.todayLog.completed).length;
@@ -33,6 +42,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       dateKey,
+      retentionDays: DAILY_LOG_RETENTION_DAYS,
       dailyGoals: enriched,
       summary: {
         completedToday,
@@ -91,9 +101,16 @@ export async function POST(req: NextRequest) {
       unit: rawUnit,
       icon,
       status: 'active',
+      currentStreak: 0,
+      bestStreak: 0,
+      lastCompletedDate: null,
+      previousStreakState: null,
     });
 
-    const [dailyGoal] = await enrichDailyGoals([created.toObject()], currentUser.auth0Id, dateKey);
+    const [dailyGoal] = await enrichDailyGoals([created.toObject()], currentUser.auth0Id, dateKey, {
+      includeLast30: false,
+      pruneOld: false,
+    });
 
     return NextResponse.json({ dailyGoal }, { status: 201 });
   } catch (err: unknown) {

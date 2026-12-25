@@ -4,8 +4,18 @@ import connectDB from '@/lib/mongodb';
 import DailyGoal from '@/lib/models/DailyGoal';
 import DailyGoalLog from '@/lib/models/DailyGoalLog';
 import { getOrCreateCurrentUser } from '@/lib/userHelper';
-import { getLocalDateKey, isValidDateKey, roundAmount } from '@/lib/dailyGoalUtils';
-import { enrichSingleDailyGoal } from '@/lib/dailyGoalServer';
+import {
+  applyStreakTransition,
+  computeStreaks,
+  getLocalDateKey,
+  isValidDateKey,
+  roundAmount,
+} from '@/lib/dailyGoalUtils';
+import {
+  enrichSingleDailyGoal,
+  getRecentCompletedDateKeys,
+  pruneOldDailyGoalLogs,
+} from '@/lib/dailyGoalServer';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -40,11 +50,34 @@ export async function POST(req: NextRequest, context: RouteContext) {
       return NextResponse.json({ error: 'Daily goal not found.' }, { status: 404 });
     }
 
+    // Seed legacy goals (created before persistent streak fields) BEFORE pruning old logs
+    if (goal.lastCompletedDate === undefined || goal.lastCompletedDate === null) {
+      const legacyLogs = await DailyGoalLog.find({
+        auth0Id: currentUser.auth0Id,
+        dailyGoal: goal._id,
+        completed: true,
+      })
+        .select('dateKey')
+        .lean();
+      if (legacyLogs.length > 0) {
+        const seeded = computeStreaks(
+          legacyLogs.map((l) => l.dateKey),
+          dateKey
+        );
+        goal.currentStreak = Math.max(goal.currentStreak ?? 0, seeded.currentStreak);
+        goal.bestStreak = Math.max(goal.bestStreak ?? 0, seeded.bestStreak);
+        goal.lastCompletedDate = seeded.lastCompletedDate;
+      }
+    }
+
     let log = await DailyGoalLog.findOne({
       dailyGoal: goal._id,
       auth0Id: currentUser.auth0Id,
       dateKey,
     });
+
+    const wasCompleted = Boolean(log?.completed);
+    let isNowCompleted = wasCompleted;
 
     if (action === 'add') {
       const amount = roundAmount(Number(body.amount));
@@ -73,8 +106,10 @@ export async function POST(req: NextRequest, context: RouteContext) {
         log.entries.reduce((sum, entry) => sum + entry.amount, 0)
       );
       log.completed = log.completedAmount >= log.targetSnapshot;
+      isNowCompleted = log.completed;
       await log.save();
     } else if (action === 'complete') {
+      const note = typeof body.note === 'string' ? body.note.trim().slice(0, 200) : '';
       if (!log) {
         log = new DailyGoalLog({
           dailyGoal: goal._id,
@@ -93,7 +128,7 @@ export async function POST(req: NextRequest, context: RouteContext) {
       if (remaining > 0) {
         log.entries.push({
           amount: remaining,
-          note: 'Marked complete',
+          note: note || 'Marked complete',
           loggedAt: new Date(),
         });
       }
@@ -101,6 +136,7 @@ export async function POST(req: NextRequest, context: RouteContext) {
         log.entries.reduce((sum, entry) => sum + entry.amount, 0)
       );
       log.completed = log.completedAmount >= log.targetSnapshot;
+      isNowCompleted = log.completed;
       await log.save();
     } else if (action === 'undo') {
       if (log && log.entries.length > 0) {
@@ -119,6 +155,7 @@ export async function POST(req: NextRequest, context: RouteContext) {
           log.entries.reduce((sum, entry) => sum + entry.amount, 0)
         );
         log.completed = log.completedAmount >= log.targetSnapshot;
+        isNowCompleted = log.completed;
         await log.save();
       }
     } else if (action === 'reset') {
@@ -127,11 +164,44 @@ export async function POST(req: NextRequest, context: RouteContext) {
         log.completedAmount = 0;
         log.completed = false;
         log.targetSnapshot = goal.target;
+        isNowCompleted = false;
         await log.save();
       }
     }
 
-    const enriched = await enrichSingleDailyGoal(String(goal._id), currentUser.auth0Id, dateKey);
+    // Update persistent streak counters whenever completion flips for today
+    if (wasCompleted !== isNowCompleted) {
+      const fallbackKeys = await getRecentCompletedDateKeys(
+        currentUser.auth0Id,
+        goal._id,
+        dateKey
+      );
+      const nextStreak = applyStreakTransition(
+        {
+          currentStreak: goal.currentStreak ?? 0,
+          bestStreak: goal.bestStreak ?? 0,
+          lastCompletedDate: goal.lastCompletedDate ?? null,
+          previousStreakState: goal.previousStreakState ?? null,
+        },
+        dateKey,
+        wasCompleted,
+        isNowCompleted,
+        fallbackKeys
+      );
+      goal.currentStreak = nextStreak.currentStreak;
+      goal.bestStreak = nextStreak.bestStreak;
+      goal.lastCompletedDate = nextStreak.lastCompletedDate;
+      goal.previousStreakState = nextStreak.previousStreakState;
+      await goal.save();
+    }
+
+    // Enforce 30-day rolling retention for detailed DailyGoalLog rows
+    await pruneOldDailyGoalLogs(currentUser.auth0Id, dateKey, goal._id);
+
+    const enriched = await enrichSingleDailyGoal(String(goal._id), currentUser.auth0Id, dateKey, {
+      includeLast30: true,
+      pruneOld: false,
+    });
     return NextResponse.json({ dailyGoal: enriched });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Failed to log daily progress';

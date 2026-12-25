@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   FiCheck,
@@ -16,9 +17,10 @@ import {
   FiPlus,
   FiAward,
   FiZap,
+  FiArrowRight,
 } from 'react-icons/fi';
 import type { DailyGoalDTO } from '@/lib/dailyGoalServer';
-import { formatAmount, getQuickIncrements } from '@/lib/dailyGoalUtils';
+import { formatAmount, getQuickIncrements, isTimeUnit } from '@/lib/dailyGoalUtils';
 import { getDailyGoalIconOption } from './dailyGoalIcons';
 
 interface DailyGoalCardProps {
@@ -66,6 +68,7 @@ export default function DailyGoalCard({
   const pct = goal.target > 0 ? Math.min(100, Math.round((completedAmount / goal.target) * 100)) : 0;
   const quickIncrements = getQuickIncrements(goal.target);
   const isPaused = goal.status === 'paused';
+  const hasTimer = isTimeUnit(goal.unit);
 
   const handleCustomSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -100,9 +103,20 @@ export default function DailyGoalCard({
         transition: 'border-color 0.25s ease, box-shadow 0.25s ease',
       }}
     >
-      {/* Top Row: Icon + Title + Menu */}
+      {/* Top Row: Icon + Title (clickable link to detail/timer view) + Menu */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: 1 }}>
+        <Link
+          href={`/daily-goals/${goal._id}`}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            minWidth: 0,
+            flex: 1,
+            textDecoration: 'none',
+            color: 'inherit',
+          }}
+        >
           <div
             style={{
               width: 42,
@@ -167,9 +181,40 @@ export default function DailyGoalCard({
               </p>
             )}
           </div>
-        </div>
+        </Link>
 
-        {/* Overflow menu */}
+        {/* Quick Open / Timer Pill + Overflow menu */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+          <Link
+            href={`/daily-goals/${goal._id}`}
+            title={hasTimer ? 'Open goal timer' : 'Open goal details & 30-day history'}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 4,
+              padding: '6px 10px',
+              borderRadius: 999,
+              border: hasTimer ? '1px solid var(--brand-border)' : '1px solid var(--line)',
+              background: hasTimer ? 'var(--brand-soft)' : 'var(--surface-raised)',
+              color: hasTimer ? 'var(--brand)' : 'var(--ink-muted)',
+              fontSize: 11.5,
+              fontWeight: 700,
+              textDecoration: 'none',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {hasTimer ? (
+              <>
+                <FiPlay style={{ fontSize: 11 }} />
+                <span>Timer</span>
+              </>
+            ) : (
+              <>
+                <span>Open</span>
+                <FiArrowRight style={{ fontSize: 11 }} />
+              </>
+            )}
+          </Link>
         <div ref={menuRef} style={{ position: 'relative', flexShrink: 0 }}>
           <button
             type="button"
@@ -284,6 +329,7 @@ export default function DailyGoalCard({
               </motion.div>
             )}
           </AnimatePresence>
+        </div>
         </div>
       </div>
 

@@ -8,14 +8,52 @@ import DailyGoal, {
 } from '@/lib/models/DailyGoal';
 import DailyGoalLog from '@/lib/models/DailyGoalLog';
 import { getOrCreateCurrentUser } from '@/lib/userHelper';
-import { getLocalDateKey, isValidDateKey, roundAmount } from '@/lib/dailyGoalUtils';
-import { enrichSingleDailyGoal } from '@/lib/dailyGoalServer';
+import {
+  applyStreakTransition,
+  getLocalDateKey,
+  isValidDateKey,
+  roundAmount,
+} from '@/lib/dailyGoalUtils';
+import {
+  enrichSingleDailyGoal,
+  getRecentCompletedDateKeys,
+} from '@/lib/dailyGoalServer';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
 }
 
 const ALLOWED_STATUSES: DailyGoalStatus[] = ['active', 'paused', 'archived'];
+
+export async function GET(req: NextRequest, context: RouteContext) {
+  try {
+    const { id } = await context.params;
+    if (!id || !mongoose.Types.ObjectId.isValid(id)) {
+      return NextResponse.json({ error: 'Daily goal not found.' }, { status: 404 });
+    }
+
+    await connectDB();
+    const currentUser = await getOrCreateCurrentUser();
+    const { searchParams } = new URL(req.url);
+    const requestedDate = searchParams.get('date') || '';
+    const dateKey = isValidDateKey(requestedDate) ? requestedDate : getLocalDateKey();
+
+    const dailyGoal = await enrichSingleDailyGoal(id, currentUser.auth0Id, dateKey, {
+      includeLast30: true,
+      pruneOld: true,
+    });
+
+    if (!dailyGoal) {
+      return NextResponse.json({ error: 'Daily goal not found.' }, { status: 404 });
+    }
+
+    return NextResponse.json({ dailyGoal, dateKey });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Failed to load daily goal';
+    console.error('GET /api/daily-goals/[id] error:', err);
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
 
 export async function PATCH(req: NextRequest, context: RouteContext) {
   try {
@@ -89,8 +127,6 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
       goal.status = body.status as DailyGoalStatus;
     }
 
-    await goal.save();
-
     // Update only today's log snapshot if target changed; past days keep their original targetSnapshot
     if (targetChanged) {
       const todayLog = await DailyGoalLog.findOne({
@@ -99,13 +135,43 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
         dateKey,
       });
       if (todayLog) {
+        const wasCompleted = Boolean(todayLog.completed);
         todayLog.targetSnapshot = goal.target;
         todayLog.completed = todayLog.completedAmount >= goal.target;
         await todayLog.save();
+
+        if (wasCompleted !== todayLog.completed) {
+          const fallbackKeys = await getRecentCompletedDateKeys(
+            currentUser.auth0Id,
+            goal._id,
+            dateKey
+          );
+          const nextStreak = applyStreakTransition(
+            {
+              currentStreak: goal.currentStreak ?? 0,
+              bestStreak: goal.bestStreak ?? 0,
+              lastCompletedDate: goal.lastCompletedDate ?? null,
+              previousStreakState: goal.previousStreakState ?? null,
+            },
+            dateKey,
+            wasCompleted,
+            todayLog.completed,
+            fallbackKeys
+          );
+          goal.currentStreak = nextStreak.currentStreak;
+          goal.bestStreak = nextStreak.bestStreak;
+          goal.lastCompletedDate = nextStreak.lastCompletedDate;
+          goal.previousStreakState = nextStreak.previousStreakState;
+        }
       }
     }
 
-    const enriched = await enrichSingleDailyGoal(String(goal._id), currentUser.auth0Id, dateKey);
+    await goal.save();
+
+    const enriched = await enrichSingleDailyGoal(String(goal._id), currentUser.auth0Id, dateKey, {
+      includeLast30: true,
+      pruneOld: false,
+    });
 
     return NextResponse.json({ dailyGoal: enriched });
   } catch (err: unknown) {
