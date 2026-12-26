@@ -593,14 +593,6 @@ input[type="date"] {
   width: 100%;
 }
 
-.hero-metrics-row {
-  margin-top: clamp(24px, 3vw, 34px);
-  display: flex;
-  gap: 14px 28px;
-  flex-wrap: wrap;
-  justify-content: center;
-}
-
 @media (min-width: 960px) {
   .hero-split-grid {
     grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr);
@@ -611,9 +603,6 @@ input[type="date"] {
     align-items: flex-start;
   }
   .hero-cta-row {
-    justify-content: flex-start;
-  }
-  .hero-metrics-row {
     justify-content: flex-start;
   }
 }

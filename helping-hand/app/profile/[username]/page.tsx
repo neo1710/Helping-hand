@@ -155,8 +155,11 @@ function ProfileContent() {
     hairStyle: user.customAvatar?.hairStyle || 'short',
     hairColor: user.customAvatar?.hairColor || '#2b2118',
     eyesColor: user.customAvatar?.eyesColor || '#1a1a2e',
-    clothingStyle: user.customAvatar?.clothingStyle || 'casual',
+    clothingStyle: user.customAvatar?.clothingStyle || 'hoodie',
+    outfitColor: user.customAvatar?.outfitColor || '#1e293b',
     accessory: user.customAvatar?.accessory || 'none',
+    backGear: user.customAvatar?.backGear || 'none',
+    auraEffect: user.customAvatar?.auraEffect || 'ring',
     expression: user.customAvatar?.expression || 'happy',
   };
 

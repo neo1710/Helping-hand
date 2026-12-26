@@ -11,13 +11,16 @@ export async function GET() {
     // Default configuration if the user hasn't customized one yet
     const defaultAvatar = {
       name: 'Hero Companion',
-      tone: '#3b82f6',
+      tone: '#06b6d4',
       skin: '#f0c4a0',
       hairStyle: 'short',
       hairColor: '#2b2118',
       eyesColor: '#1a1a2e',
       clothingStyle: 'hoodie',
+      outfitColor: '#1e293b',
       accessory: 'none',
+      backGear: 'none',
+      auraEffect: 'ring',
       expression: 'happy',
     };
 
@@ -41,13 +44,16 @@ export async function POST(req: NextRequest) {
 
     const {
       name = 'Hero Companion',
-      tone = '#3b82f6',
+      tone = '#06b6d4',
       skin = '#f0c4a0',
       hairStyle = 'short',
       hairColor = '#2b2118',
       eyesColor = '#1a1a2e',
       clothingStyle = 'hoodie',
+      outfitColor = '#1e293b',
       accessory = 'none',
+      backGear = 'none',
+      auraEffect = 'ring',
       expression = 'happy',
     } = body;
 
@@ -59,7 +65,10 @@ export async function POST(req: NextRequest) {
       hairColor: String(hairColor).slice(0, 30),
       eyesColor: String(eyesColor).slice(0, 30),
       clothingStyle: String(clothingStyle).slice(0, 30),
+      outfitColor: String(outfitColor).slice(0, 30),
       accessory: String(accessory).slice(0, 30),
+      backGear: String(backGear).slice(0, 30),
+      auraEffect: String(auraEffect).slice(0, 30),
       expression: String(expression).slice(0, 30),
     };
 

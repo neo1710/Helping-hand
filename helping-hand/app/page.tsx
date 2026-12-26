@@ -393,25 +393,6 @@ export default function HomePage() {
                   </Link>
                 </motion.div>
               </motion.div>
-
-              {/* Compact inline metrics */}
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.8, delay: 0.48 }}
-                className="hero-metrics-row"
-              >
-                {[
-                  { val: '12K+', label: 'Goals Completed' },
-                  { val: '99.2%', label: 'Consistency' },
-                  { val: 'Auth0', label: 'Secure Isolation' },
-                ].map(({ val, label }) => (
-                  <div key={label}>
-                    <div style={{ fontSize: 20, fontWeight: 800, color: 'var(--neon-blue)', letterSpacing: '-0.4px' }}>{val}</div>
-                    <div style={{ fontSize: 12, color: 'var(--ink-subtle)', fontWeight: 500 }}>{label}</div>
-                  </div>
-                ))}
-              </motion.div>
             </div>
 
             {/* RIGHT COLUMN: Holographic Chart + Pedestal + Companion Robot */}

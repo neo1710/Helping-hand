@@ -3,14 +3,44 @@
 // Configuration interface for customizable companions
 export interface AvatarConfig {
   name: string;
-  tone: string;       // Accent / aura color
-  skin: string;       // Character skin tone
-  hairStyle: 'short' | 'long' | 'bun' | 'curly' | 'spiky' | 'afro' | 'bald' | string;
+  tone: string;           // Accent / aura glow color
+  skin: string;           // Character skin tone
+  hairStyle:
+    | 'short'
+    | 'long'
+    | 'bun'
+    | 'curly'
+    | 'spiky'
+    | 'afro'
+    | 'ponytail'
+    | 'mohawk'
+    | 'dreads'
+    | 'bob'
+    | 'twinbuns'
+    | 'undercut'
+    | 'bald'
+    | string;
   hairColor: string;
   eyesColor?: string;
-  clothingStyle?: string;
-  accessory?: 'none' | 'glasses' | 'sunglasses' | 'headband' | 'cap' | string;
-  expression?: 'happy' | 'determined' | 'chill' | 'confident' | string;
+  clothingStyle?: 'hoodie' | 'armor' | 'jacket' | 'robe' | 'jersey' | 'tux' | string;
+  outfitColor?: string;   // Primary outfit fabric/armor color
+  accessory?:
+    | 'none'
+    | 'glasses'
+    | 'sunglasses'
+    | 'visor'
+    | 'headband'
+    | 'cap'
+    | 'beanie'
+    | 'headphones'
+    | 'crown'
+    | 'halo'
+    | 'horns'
+    | 'catears'
+    | string;
+  backGear?: 'none' | 'cape' | 'wings' | 'jetpack' | 'backpack' | 'blades' | string;
+  auraEffect?: 'none' | 'ring' | 'orbs' | 'sparkles' | 'flames' | string;
+  expression?: 'happy' | 'determined' | 'chill' | 'confident' | 'excited' | 'focused' | string;
 }
 
 export interface AvatarProps {
@@ -20,7 +50,11 @@ export interface AvatarProps {
   hairStyle?: string;
   hairColor?: string;
   eyesColor?: string;
+  clothingStyle?: string;
+  outfitColor?: string;
   accessory?: string;
+  backGear?: string;
+  auraEffect?: string;
   expression?: string;
   size?: number;
   className?: string;
@@ -31,11 +65,17 @@ export interface AvatarProps {
 // SVG Hair path outlines for various companion styles
 const HAIR_PATHS: Record<string, string> = {
   short: 'M15.4 19.5 C15.2 12.4 19.4 9.6 24 9.6 C29.2 9.6 32.8 12.6 32.6 18.6 C30.2 15.6 26.4 14.6 22.2 15.2 C19 15.6 16.9 17.2 15.4 19.5 Z',
-  long: 'M14.8 28 C13.6 14 18 9.4 24 9.4 C30 9.4 34.4 14 33.2 28 C31.6 23 31.8 18.4 29.8 16.4 C26 17.2 21 16.8 18.2 16.4 C16.2 18.4 16.4 23 14.8 28 Z',
+  long: 'M14.2 31 C13.2 15 17.6 9.2 24 9.2 C30.4 9.2 34.8 15 33.8 31 C31.8 25.5 31.8 18.4 29.8 16.4 C26 17.2 21 16.8 18.2 16.4 C16.2 18.4 16.2 25.5 14.2 31 Z',
   bun: 'M15.4 19.5 C15.2 12.4 19.4 9.6 24 9.6 C29.2 9.6 32.8 12.6 32.6 18.6 C30.2 15.6 26.4 14.6 22.2 15.2 C19 15.6 16.9 17.2 15.4 19.5 Z M24 2.5 C26.6 2.5 28.4 4.3 28.4 6.6 C28.4 8.9 26.6 10.4 24 10.4 C21.4 10.4 19.6 8.9 19.6 6.6 C19.6 4.3 21.4 2.5 24 2.5 Z',
+  twinbuns: 'M15.4 19.5 C15.2 12.4 19.4 9.6 24 9.6 C29.2 9.6 32.8 12.6 32.6 18.6 C30.2 15.6 26.4 14.6 22.2 15.2 C19 15.6 16.9 17.2 15.4 19.5 Z M14 6.5 A3.3 3.3 0 1 1 14 13.1 A3.3 3.3 0 1 1 14 6.5 Z M34 6.5 A3.3 3.3 0 1 1 34 13.1 A3.3 3.3 0 1 1 34 6.5 Z',
   curly: 'M15 20.5 C13 15 16 9 21 9.6 C23 7.4 28 7.8 30 10.6 C34 11.6 34.6 16.6 33 20.5 C31.4 16.6 28 15.2 24 15.2 C20 15.2 16.6 16.6 15 20.5 Z',
-  spiky: 'M15.4 19.5 L17 11 L20.5 15 L24 8 L27.5 15 L31 11 L32.6 19.5 C30.2 16.2 26.4 15.4 22.2 15.8 C19 16.2 17 17.5 15.4 19.5 Z',
+  spiky: 'M15.4 19.5 L16.2 10.8 L20.2 14.5 L24 6.8 L27.8 14.5 L31.8 10.8 L32.6 19.5 C30.2 16.2 26.4 15.4 22.2 15.8 C19 16.2 17 17.5 15.4 19.5 Z',
   afro: 'M12 21 C11 14 15 6 24 6 C33 6 37 14 36 21 C34.5 16.5 30 14 24 14 C18 14 13.5 16.5 12 21 Z',
+  ponytail: 'M15.4 19.5 C15.2 12.4 19.4 9.6 24 9.6 C29.2 9.6 32.8 12.6 32.6 18.6 C30.2 15.6 26.4 14.6 22.2 15.2 C19 15.6 16.9 17.2 15.4 19.5 Z M28 10 C33 9 37 14 36 23 C34.5 21 33 17 31 13.5 Z',
+  mohawk: 'M20 17 L21.2 7.5 L24 5.5 L26.8 7.5 L28 17 C26.5 15 21.5 15 20 17 Z',
+  dreads: 'M14.5 28 L14.5 17 C14.5 11.5 18.5 9.2 24 9.2 C29.5 9.2 33.5 11.5 33.5 17 L33.5 28 L31.2 28 L31.2 18 L29.5 26.5 L27.6 17.5 L25.4 16.4 L22.6 16.4 L20.4 17.5 L18.5 26.5 L16.8 18 L16.8 28 Z',
+  bob: 'M14.2 26 C13.8 13.5 18 9.2 24 9.2 C30 9.2 34.2 13.5 33.8 26 C32.2 24.5 31.8 19.2 30.2 16.4 C27.2 15.4 20.6 16.2 17.4 17.4 C16.2 19.8 15.8 24.5 14.2 26 Z',
+  undercut: 'M16 17.5 C15.8 10.6 20 7.4 25.5 7.4 C30.5 7.4 33 10.2 32.2 14.8 C29.4 13.2 25 13 21.2 14.4 C18.8 15.2 17.2 16.4 16 17.5 Z',
   bald: '',
 };
 
@@ -46,7 +86,10 @@ export default function Avatar({
   hairStyle,
   hairColor,
   eyesColor,
+  clothingStyle,
+  outfitColor,
   accessory,
+  backGear,
   expression,
   size = 48,
   className = '',
@@ -58,7 +101,10 @@ export default function Avatar({
   const activeHairStyle = config?.hairStyle || hairStyle || 'short';
   const activeHairColor = config?.hairColor || hairColor || '#2b2118';
   const activeEyesColor = config?.eyesColor || eyesColor || '#1a1a2e';
+  const activeOutfit = config?.outfitColor || outfitColor || activeTone;
+  const activeClothing = config?.clothingStyle || clothingStyle || 'hoodie';
   const activeAccessory = config?.accessory || accessory || 'none';
+  const activeBackGear = config?.backGear || backGear || 'none';
   const activeExpression = config?.expression || expression || 'happy';
 
   return (
@@ -75,18 +121,75 @@ export default function Avatar({
       aria-hidden="true"
     >
       {/* Background aura circle */}
-      <circle cx="24" cy="24" r="23" fill={activeTone} opacity="0.15" />
-      <circle cx="24" cy="24" r="23" fill="none" stroke={activeTone} strokeWidth="1.5" opacity="0.6" />
+      <circle cx="24" cy="24" r="23" fill={activeTone} opacity="0.16" />
+      <circle cx="24" cy="24" r="23" fill="none" stroke={activeTone} strokeWidth="1.5" opacity="0.65" />
+
+      {/* Back gear behind character */}
+      {activeBackGear === 'wings' && (
+        <g fill={activeTone} opacity="0.72">
+          <path d="M16 32 L5 23 L7 31 L14 36 Z" />
+          <path d="M32 32 L43 23 L41 31 L34 36 Z" />
+        </g>
+      )}
+      {activeBackGear === 'cape' && (
+        <path d="M14 33 L10 44 L38 44 L34 33 Z" fill={activeTone} opacity="0.75" />
+      )}
+      {activeBackGear === 'blades' && (
+        <g stroke={activeTone} strokeWidth="2" strokeLinecap="round" opacity="0.85">
+          <line x1="12" y1="12" x2="29" y2="38" />
+          <line x1="36" y1="12" x2="19" y2="38" />
+        </g>
+      )}
+      {activeBackGear === 'jetpack' && (
+        <g fill="#475569">
+          <rect x="12" y="30" width="4" height="8" rx="1.5" />
+          <rect x="32" y="30" width="4" height="8" rx="1.5" />
+          <circle cx="14" cy="39" r="1.4" fill={activeTone} />
+          <circle cx="34" cy="39" r="1.4" fill={activeTone} />
+        </g>
+      )}
 
       {/* Body / outfit */}
-      <ellipse cx="24" cy="38" rx="10" ry="6" fill={activeTone} opacity="0.8" />
-      <path d="M14 42 Q24 36 34 42" fill={activeTone} opacity="0.6" />
+      <ellipse cx="24" cy="38.5" rx="10.5" ry="6.2" fill={activeOutfit} opacity="0.95" />
+      {activeClothing === 'armor' && (
+        <path d="M19 35 L24 39 L29 35 L27 42 L21 42 Z" fill={activeTone} opacity="0.9" />
+      )}
+      {activeClothing === 'robe' && (
+        <path d="M17 34 L24 41 L31 34" fill="none" stroke={activeTone} strokeWidth="1.8" />
+      )}
+      {activeClothing === 'jacket' && (
+        <line x1="24" y1="33" x2="24" y2="44" stroke={activeTone} strokeWidth="2" />
+      )}
+      {activeClothing === 'jersey' && (
+        <path d="M16 39 L32 34" stroke={activeTone} strokeWidth="2.4" />
+      )}
+      {activeClothing === 'tux' && (
+        <>
+          <path d="M21 33 L24 39 L27 33 Z" fill="#f8fafc" />
+          <circle cx="24" cy="35" r="1.2" fill={activeTone} />
+        </>
+      )}
+      {activeClothing === 'hoodie' && (
+        <>
+          <line x1="22" y1="34" x2="22" y2="39" stroke={activeTone} strokeWidth="1.1" strokeLinecap="round" />
+          <line x1="26" y1="34" x2="26" y2="39" stroke={activeTone} strokeWidth="1.1" strokeLinecap="round" />
+        </>
+      )}
 
       {/* Neck */}
       <rect x="21" y="30" width="6" height="5" rx="2" fill={activeSkin} />
 
+      {/* Halo behind top of head */}
+      {activeAccessory === 'halo' && (
+        <ellipse cx="24" cy="6.2" rx="8.5" ry="2.1" fill="none" stroke="#fbbf24" strokeWidth="1.8" />
+      )}
+
       {/* Head */}
       <ellipse cx="24" cy="22" rx="9" ry="10" fill={activeSkin} />
+
+      {/* Subtle cheek blush */}
+      <ellipse cx="18.2" cy="25.2" rx="1.6" ry="0.9" fill="#fb7185" opacity="0.28" />
+      <ellipse cx="29.8" cy="25.2" rx="1.6" ry="0.9" fill="#fb7185" opacity="0.28" />
 
       {/* Ears */}
       <ellipse cx="15.2" cy="23" rx="1.5" ry="2" fill={activeSkin} />
@@ -97,72 +200,143 @@ export default function Avatar({
         <path d={HAIR_PATHS[activeHairStyle]} fill={activeHairColor} />
       )}
 
-      {/* Headband accessory (under eyes) */}
+      {/* Headband accessory */}
       {activeAccessory === 'headband' && (
-        <rect x="15" y="15" width="18" height="3" rx="1.5" fill={activeTone} />
+        <rect x="14.8" y="15" width="18.4" height="3" rx="1.5" fill={activeTone} />
+      )}
+
+      {/* Eyebrows reflecting expression */}
+      {activeExpression === 'determined' || activeExpression === 'focused' ? (
+        <g stroke={activeHairColor} strokeWidth="1.3" strokeLinecap="round" opacity="0.85">
+          <line x1="18.5" y1="18.2" x2="22" y2="19.5" />
+          <line x1="29.5" y1="18.2" x2="26" y2="19.5" />
+        </g>
+      ) : activeExpression === 'confident' ? (
+        <g stroke={activeHairColor} strokeWidth="1.2" strokeLinecap="round" opacity="0.8">
+          <line x1="18.5" y1="19.2" x2="22" y2="18.8" />
+          <path d="M26 19.2 Q27.8 17.6 29.8 18.4" fill="none" />
+        </g>
+      ) : activeExpression === 'excited' ? (
+        <g stroke={activeHairColor} strokeWidth="1.2" strokeLinecap="round" opacity="0.8">
+          <path d="M18.5 18.8 Q20.4 17.2 22.2 18.6" fill="none" />
+          <path d="M25.8 18.6 Q27.6 17.2 29.5 18.8" fill="none" />
+        </g>
+      ) : (
+        <g stroke={activeHairColor} strokeWidth="1.1" strokeLinecap="round" opacity="0.65">
+          <line x1="18.8" y1="19" x2="22" y2="18.8" />
+          <line x1="26" y1="18.8" x2="29.2" y2="19" />
+        </g>
       )}
 
       {/* Eyes & Pupil Highlights */}
-      {activeAccessory !== 'sunglasses' ? (
-        <>
-          <ellipse cx="20.5" cy="22" rx="1.5" ry="1.8" fill={activeEyesColor} />
-          <ellipse cx="27.5" cy="22" rx="1.5" ry="1.8" fill={activeEyesColor} />
-          <circle cx="21.2" cy="21.2" r="0.5" fill="white" />
-          <circle cx="28.2" cy="21.2" r="0.5" fill="white" />
-        </>
-      ) : (
-        /* Sunglasses */
+      {activeAccessory === 'sunglasses' ? (
         <g fill="#18181b">
-          <rect x="18" y="20.5" width="5" height="3.5" rx="1" />
-          <rect x="25" y="20.5" width="5" height="3.5" rx="1" />
+          <rect x="17.6" y="20.2" width="5.4" height="3.8" rx="1.2" />
+          <rect x="25" y="20.2" width="5.4" height="3.8" rx="1.2" />
           <line x1="23" y1="22" x2="25" y2="22" stroke="#18181b" strokeWidth="1.2" />
         </g>
+      ) : activeAccessory === 'visor' ? (
+        <g>
+          <path d="M15.8 20.2 Q24 19 32.2 20.2 L31.2 24 Q24 25.2 16.8 24 Z" fill={activeTone} opacity="0.82" />
+          <line x1="17.8" y1="21.8" x2="22.5" y2="21.6" stroke="#ffffff" strokeWidth="1" opacity="0.7" strokeLinecap="round" />
+        </g>
+      ) : (
+        <>
+          <ellipse cx="20.5" cy="22" rx="1.5" ry={activeExpression === 'chill' ? 1.2 : 1.8} fill={activeEyesColor} />
+          <ellipse cx="27.5" cy="22" rx="1.5" ry={activeExpression === 'chill' ? 1.2 : 1.8} fill={activeEyesColor} />
+          <circle cx="21.1" cy="21.3" r="0.55" fill="white" />
+          <circle cx="28.1" cy="21.3" r="0.55" fill="white" />
+        </>
       )}
 
       {/* Clear Spectacles / Glasses */}
       {activeAccessory === 'glasses' && (
-        <g fill="none" stroke="#27272a" strokeWidth="1">
-          <circle cx="20.5" cy="22" r="2.8" />
-          <circle cx="27.5" cy="22" r="2.8" />
-          <line x1="23.3" y1="22" x2="24.7" y2="22" />
+        <g fill="none" stroke="#27272a" strokeWidth="1.1">
+          <circle cx="20.5" cy="22" r="2.9" />
+          <circle cx="27.5" cy="22" r="2.9" />
+          <line x1="23.4" y1="22" x2="24.6" y2="22" />
+        </g>
+      )}
+
+      {/* Headphones */}
+      {activeAccessory === 'headphones' && (
+        <g>
+          <path d="M14 22 C14 10 34 10 34 22" fill="none" stroke="#1e293b" strokeWidth="2.4" />
+          <rect x="12.2" y="19.5" width="3.6" height="6.8" rx="1.6" fill="#0f172a" stroke={activeTone} strokeWidth="0.9" />
+          <rect x="32.2" y="19.5" width="3.6" height="6.8" rx="1.6" fill="#0f172a" stroke={activeTone} strokeWidth="0.9" />
         </g>
       )}
 
       {/* Cap accessory */}
       {activeAccessory === 'cap' && (
         <g>
-          <path d="M15 17 Q24 10 33 17 Z" fill={activeTone} />
-          <path d="M17 17 Q24 15 35 18" stroke={activeTone} strokeWidth="2.5" strokeLinecap="round" />
+          <path d="M14.8 17 Q24 9.5 33.2 17 Z" fill={activeTone} />
+          <path d="M17 17 Q24 14.8 35.5 18" stroke={activeTone} strokeWidth="2.6" strokeLinecap="round" />
+        </g>
+      )}
+
+      {/* Beanie accessory */}
+      {activeAccessory === 'beanie' && (
+        <g>
+          <path d="M15 17.5 C15 9.8 33 9.8 33 17.5 Z" fill={activeTone} />
+          <rect x="14.4" y="15.5" width="19.2" height="3.2" rx="1.5" fill={activeOutfit} />
+          <circle cx="24" cy="9.4" r="2.2" fill={activeTone} />
+        </g>
+      )}
+
+      {/* Crown accessory */}
+      {activeAccessory === 'crown' && (
+        <g>
+          <path d="M17 13 L18 7.5 L21.5 11 L24 6 L26.5 11 L30 7.5 L31 13 Z" fill="#fbbf24" stroke="#d97706" strokeWidth="0.7" />
+          <circle cx="24" cy="11.2" r="1" fill={activeTone} />
+        </g>
+      )}
+
+      {/* Horns accessory */}
+      {activeAccessory === 'horns' && (
+        <g>
+          <path d="M17 13.5 L14 6.5 L19.8 12 Z" fill={activeTone} />
+          <path d="M31 13.5 L34 6.5 L28.2 12 Z" fill={activeTone} />
+        </g>
+      )}
+
+      {/* Cat Ears accessory */}
+      {activeAccessory === 'catears' && (
+        <g>
+          <path d="M14.8 14 L15.5 6.8 L21.2 12 Z" fill="#1e293b" />
+          <path d="M16.2 12.6 L16.5 8.8 L19.8 11.7 Z" fill={activeTone} />
+          <path d="M33.2 14 L32.5 6.8 L26.8 12 Z" fill="#1e293b" />
+          <path d="M31.8 12.6 L31.5 8.8 L28.2 11.7 Z" fill={activeTone} />
         </g>
       )}
 
       {/* Nose */}
-      <ellipse cx="24" cy="25" rx="1" ry="0.6" fill={activeHairColor} opacity="0.4" />
+      <ellipse cx="24" cy="24.8" rx="0.9" ry="0.6" fill={activeHairColor} opacity="0.32" />
 
       {/* Mouth Expression */}
       {activeExpression === 'determined' ? (
-        <line x1="21" y1="28" x2="27" y2="27.5" stroke={activeHairColor} strokeWidth="1.4" strokeLinecap="round" opacity="0.7" />
+        <path d="M21 28 Q24 27 27 28" fill="none" stroke={activeHairColor} strokeWidth="1.4" strokeLinecap="round" opacity="0.78" />
+      ) : activeExpression === 'focused' ? (
+        <line x1="21.5" y1="28" x2="26.5" y2="28" stroke={activeHairColor} strokeWidth="1.3" strokeLinecap="round" opacity="0.78" />
       ) : activeExpression === 'chill' ? (
-        <line x1="21.5" y1="28" x2="26.5" y2="28" stroke={activeHairColor} strokeWidth="1.2" strokeLinecap="round" opacity="0.6" />
+        <path d="M21.5 27.6 Q24 28.8 26.5 27.6" fill="none" stroke={activeHairColor} strokeWidth="1.2" strokeLinecap="round" opacity="0.68" />
       ) : activeExpression === 'confident' ? (
-        <path d="M21 28 Q25 29 27.5 26.5" fill="none" stroke={activeHairColor} strokeWidth="1.3" strokeLinecap="round" opacity="0.7" />
+        <path d="M21 28.2 Q25 28.8 27.6 26.4" fill="none" stroke={activeHairColor} strokeWidth="1.3" strokeLinecap="round" opacity="0.78" />
+      ) : activeExpression === 'excited' ? (
+        <path d="M20.5 26.8 Q24 31.6 27.5 26.8 Z" fill="#e11d48" stroke={activeHairColor} strokeWidth="0.9" opacity="0.88" />
       ) : (
-        /* Happy smile (default) */
-        <path d="M21 27.5 Q24 30 27 27.5" fill="none" stroke={activeHairColor} strokeWidth="1.2" strokeLinecap="round" opacity="0.6" />
+        <path d="M21 27.3 Q24 30.2 27 27.3" fill="none" stroke={activeHairColor} strokeWidth="1.3" strokeLinecap="round" opacity="0.7" />
       )}
-
-      {/* Top accent dot */}
-      <circle cx="24" cy="4" r="2" fill={activeTone} opacity="0.8" />
     </svg>
   );
 }
 
 // 6 Pre-made avatar companion presets
 export const AVATAR_CONFIGS: AvatarConfig[] = [
-  { name: 'Alex', tone: '#06b6d4', skin: '#f0c4a0', hairStyle: 'short', hairColor: '#2b2118' },
-  { name: 'Sam', tone: '#14b8a6', skin: '#c98e66', hairStyle: 'long', hairColor: '#1b1410' },
-  { name: 'Jordan', tone: '#38bdf8', skin: '#8d5a3b', hairStyle: 'bun', hairColor: '#120d0a' },
-  { name: 'Taylor', tone: '#ff7b7b', skin: '#f3d3b8', hairStyle: 'curly', hairColor: '#6b3f1f' },
-  { name: 'Morgan', tone: '#8eb3c2', skin: '#e0a982', hairStyle: 'spiky', hairColor: '#3a2a1e' },
-  { name: 'Casey', tone: '#10b981', skin: '#f0c4a0', hairStyle: 'afro', hairColor: '#a35f2a' },
+  { name: 'Alex', tone: '#06b6d4', skin: '#f0c4a0', hairStyle: 'short', hairColor: '#2b2118', clothingStyle: 'hoodie', outfitColor: '#1e293b', auraEffect: 'ring' },
+  { name: 'Sam', tone: '#14b8a6', skin: '#c98e66', hairStyle: 'long', hairColor: '#1b1410', clothingStyle: 'jacket', outfitColor: '#0f172a', backGear: 'cape' },
+  { name: 'Jordan', tone: '#38bdf8', skin: '#8d5a3b', hairStyle: 'bun', hairColor: '#120d0a', clothingStyle: 'robe', outfitColor: '#1e293b', accessory: 'halo', auraEffect: 'orbs' },
+  { name: 'Taylor', tone: '#f43f5e', skin: '#f3d3b8', hairStyle: 'twinbuns', hairColor: '#6b3f1f', clothingStyle: 'jersey', outfitColor: '#312e81', accessory: 'headphones' },
+  { name: 'Morgan', tone: '#8b5cf6', skin: '#e0a982', hairStyle: 'spiky', hairColor: '#3a2a1e', clothingStyle: 'armor', outfitColor: '#0f172a', accessory: 'visor', backGear: 'wings' },
+  { name: 'Casey', tone: '#10b981', skin: '#f0c4a0', hairStyle: 'afro', hairColor: '#a35f2a', clothingStyle: 'hoodie', outfitColor: '#1f2937', accessory: 'glasses', backGear: 'backpack' },
 ];

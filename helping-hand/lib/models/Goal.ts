@@ -87,13 +87,16 @@ const CheckpointRewardSchema = new Schema<ICheckpointReward>(
 const CustomAvatarSchema = new Schema(
   {
     name: { type: String, default: 'My Hero' },
-    tone: { type: String, default: '#3b82f6' },
+    tone: { type: String, default: '#06b6d4' },
     skin: { type: String, default: '#f0c4a0' },
     hairStyle: { type: String, default: 'short' },
     hairColor: { type: String, default: '#2b2118' },
     eyesColor: { type: String, default: '#1a1a2e' },
     clothingStyle: { type: String, default: 'hoodie' },
+    outfitColor: { type: String, default: '#1e293b' },
     accessory: { type: String, default: 'none' },
+    backGear: { type: String, default: 'none' },
+    auraEffect: { type: String, default: 'ring' },
     expression: { type: String, default: 'happy' },
   },
   { _id: false }
