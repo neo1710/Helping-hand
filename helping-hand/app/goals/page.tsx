@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState, useTransition } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -23,8 +24,17 @@ import { HiSparkles } from 'react-icons/hi2';
 import { useUser } from '@auth0/nextjs-auth0/client';
 import Navbar from '@/components/Navbar';
 import Avatar, { AVATAR_CONFIGS } from '@/components/Avatar';
-import { GoalCardsSkeleton } from '@/components/Skeleton';
+import { resolveAvatarConfig } from '@/components/Avatar3DModal';
+import { Canvas3DSkeleton, GoalCardsSkeleton } from '@/components/Skeleton';
 import { SignInPrompt } from '@/components/AuthGate';
+import { useRealtime } from '@/components/RealtimeProvider';
+
+const Avatar3DCanvas = dynamic(() => import('@/components/Avatar3DCanvas'), {
+  ssr: false,
+  loading: () => (
+    <Canvas3DSkeleton height={220} borderRadius={20} label="Loading your 3D companion..." />
+  ),
+});
 
 interface Goal {
   _id: string;
@@ -115,6 +125,7 @@ function getGoalTypeIcon(type: string) {
 export default function GoalsPage() {
   const router = useRouter();
   const { user, isLoading: authLoading } = useUser();
+  const { currentUserAvatar, pendingFriendRequestsCount, unreadMessagesCount } = useRealtime();
   const [parentTab, setParentTab] = useState<'my' | 'public'>('my');
   const [subTab, setSubTab] = useState('all');
 
@@ -298,6 +309,88 @@ export default function GoalsPage() {
             </motion.div>
           )}
         </AnimatePresence>
+
+        {/* Live 3D Companion Welcome Banner (when signed in) */}
+        {user && parentTab === 'my' && (
+          <div
+            style={{
+              background: 'var(--surface)',
+              border: '1px solid var(--line)',
+              borderRadius: 22,
+              padding: 'clamp(14px, 2.5vw, 20px)',
+              marginBottom: 22,
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))',
+              gap: 18,
+              alignItems: 'center',
+            }}
+          >
+            <div style={{ height: 220, borderRadius: 18, overflow: 'hidden', maxWidth: 340, width: '100%' }}>
+              <Avatar3DCanvas
+                config={resolveAvatarConfig(currentUserAvatar, user.name || 'Hero')}
+                compact
+                hideDock
+                badgeLabel={currentUserAvatar?.name || 'MY 3D HERO'}
+              />
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div style={{ fontSize: 12, fontWeight: 800, color: 'var(--brand)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                Your Companion is Ready
+              </div>
+              <h2 style={{ fontSize: 'clamp(19px, 3vw, 24px)', fontWeight: 800, color: 'var(--ink)', margin: 0 }}>
+                Welcome back, {user.name?.split(' ')[0] || 'Hero'}!
+              </h2>
+              <p style={{ fontSize: 13.5, color: 'var(--ink-muted)', margin: 0, lineHeight: 1.55, maxWidth: 520 }}>
+                Track your milestones, customize your 3D avatar, or message friends live while conquering your goals together.
+              </p>
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 4 }}>
+                <Link
+                  href="/friends"
+                  style={{
+                    background: 'var(--brand-gradient)',
+                    color: '#fff',
+                    textDecoration: 'none',
+                    padding: '9px 16px',
+                    borderRadius: 11,
+                    fontSize: 13,
+                    fontWeight: 700,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                  }}
+                >
+                  <FiUsers style={{ fontSize: 14 }} />
+                  <span>
+                    Friends & Chat
+                    {pendingFriendRequestsCount + unreadMessagesCount > 0
+                      ? ` (${pendingFriendRequestsCount + unreadMessagesCount})`
+                      : ''}
+                  </span>
+                </Link>
+                <Link
+                  href="/avatar"
+                  style={{
+                    background: 'var(--surface-raised)',
+                    border: '1px solid var(--line)',
+                    color: 'var(--ink)',
+                    textDecoration: 'none',
+                    padding: '9px 15px',
+                    borderRadius: 11,
+                    fontSize: 13,
+                    fontWeight: 700,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                  }}
+                >
+                  <HiSparkles style={{ color: 'var(--brand)' }} />
+                  <span>Edit 3D Avatar</span>
+                </Link>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* ── PARENT TABS: MY GOALS vs PUBLIC GOALS ── */}
         <div

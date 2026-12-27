@@ -1,0 +1,2172 @@
+'use client';
+
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import Link from 'next/link';
+import dynamic from 'next/dynamic';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useUser } from '@auth0/nextjs-auth0/client';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  FiMessageCircle,
+  FiUsers,
+  FiUserPlus,
+  FiSearch,
+  FiSend,
+  FiCheck,
+  FiCheckCircle,
+  FiX,
+  FiUserCheck,
+  FiUserX,
+  FiBox,
+  FiExternalLink,
+  FiArrowLeft,
+  FiClock,
+  FiWifi,
+  FiWifiOff,
+  FiTrash2,
+} from 'react-icons/fi';
+import Navbar from '@/components/Navbar';
+import Avatar, { type AvatarConfig } from '@/components/Avatar';
+import Avatar3DModal, {
+  resolveAvatarConfig,
+  type Avatar3DModalTarget,
+} from '@/components/Avatar3DModal';
+import { Canvas3DSkeleton, AuthGateSkeleton } from '@/components/Skeleton';
+import { SignInPrompt } from '@/components/AuthGate';
+import { useRealtime } from '@/components/RealtimeProvider';
+import type { SafeUserSummary, RelationshipStatus } from '@/lib/friendships';
+import type { RealtimeMessagePayload } from '@/lib/realtime';
+
+const Avatar3DCanvas = dynamic(() => import('@/components/Avatar3DCanvas'), {
+  ssr: false,
+  loading: () => (
+    <Canvas3DSkeleton height="100%" borderRadius={20} label="Loading 3D companion..." />
+  ),
+});
+
+interface FriendListItem {
+  friendshipId: string;
+  acceptedAt: string | null;
+  user: SafeUserSummary;
+  online: boolean;
+  unreadCount: number;
+  conversationKey: string;
+  lastMessage: {
+    _id: string;
+    content: string;
+    senderId: string;
+    createdAt: string;
+    readAt: string | null;
+  } | null;
+}
+
+interface PendingRequestItem {
+  friendshipId: string;
+  createdAt: string;
+  user: SafeUserSummary;
+  online?: boolean;
+}
+
+interface SearchUserItem extends SafeUserSummary {
+  friendshipStatus: RelationshipStatus;
+  friendshipId: string | null;
+  online: boolean;
+}
+
+type TabKey = 'messages' | 'friends' | 'requests' | 'find';
+
+const QUICK_CHEERS = ['👋', '🔥', '💪', '🎉', '🚀', '❤️'];
+
+function formatShortTime(iso: string) {
+  const date = new Date(iso);
+  const now = new Date();
+  const sameDay = date.toDateString() === now.toDateString();
+  if (sameDay) {
+    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+  return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+}
+
+function formatMessageTime(iso: string) {
+  return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function FriendsContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { user, isLoading: authLoading } = useUser();
+  const {
+    isConnected,
+    currentDbUserId,
+    currentUserAvatar,
+    onlineUserIds,
+    refreshCounts,
+    setActiveChatFriendId,
+    subscribe,
+  } = useRealtime();
+
+  const initialTab = (searchParams.get('tab') as TabKey) || 'messages';
+  const initialFriendId = searchParams.get('friend') || '';
+
+  const [activeTab, setActiveTab] = useState<TabKey>(
+    ['messages', 'friends', 'requests', 'find'].includes(initialTab)
+      ? initialTab
+      : 'messages'
+  );
+  const [loading, setLoading] = useState(true);
+  const [friends, setFriends] = useState<FriendListItem[]>([]);
+  const [incomingRequests, setIncomingRequests] = useState<PendingRequestItem[]>([]);
+  const [outgoingRequests, setOutgoingRequests] = useState<PendingRequestItem[]>([]);
+  const [mySummary, setMySummary] = useState<SafeUserSummary | null>(null);
+
+  // Active chat state
+  const [selectedFriendId, setSelectedFriendId] = useState<string>(initialFriendId);
+  const [messages, setMessages] = useState<RealtimeMessagePayload[]>([]);
+  const [loadingMessages, setLoadingMessages] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [sending, setSending] = useState(false);
+  const [typingByFriend, setTypingByFriend] = useState<Record<string, boolean>>({});
+  const [show3DCompanion, setShow3DCompanion] = useState(true);
+  const [friendWaveSignal, setFriendWaveSignal] = useState(0);
+  const [isWide, setIsWide] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+
+  // Search state
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<SearchUserItem[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [busyIds, setBusyIds] = useState<Record<string, boolean>>({});
+  const [feedback, setFeedback] = useState<{ text: string; tone: 'success' | 'error' } | null>(null);
+
+  // 3D avatar inspect modal
+  const [previewTarget, setPreviewTarget] = useState<Avatar3DModalTarget | null>(null);
+
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastTypingSentRef = useRef(0);
+  const remoteTypingTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const selectedFriendIdRef = useRef(selectedFriendId);
+
+  useEffect(() => {
+    selectedFriendIdRef.current = selectedFriendId;
+  }, [selectedFriendId]);
+
+  useEffect(() => {
+    const mqWide = window.matchMedia('(min-width: 1180px)');
+    const mqMobile = window.matchMedia('(max-width: 767px)');
+    const sync = () => {
+      setIsWide(mqWide.matches);
+      setIsMobile(mqMobile.matches);
+    };
+    sync();
+    mqWide.addEventListener('change', sync);
+    mqMobile.addEventListener('change', sync);
+    return () => {
+      mqWide.removeEventListener('change', sync);
+      mqMobile.removeEventListener('change', sync);
+    };
+  }, []);
+
+  const showToast = useCallback((text: string, tone: 'success' | 'error' = 'success') => {
+    setFeedback({ text, tone });
+    setTimeout(() => {
+      setFeedback((prev) => (prev?.text === text ? null : prev));
+    }, 3200);
+  }, []);
+
+  // Load friends + requests
+  const fetchFriendsData = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
+    try {
+      const res = await fetch('/api/friends');
+      const data = await res.json();
+      if (!res.ok) {
+        if (!silent) showToast(data.error || 'Failed to load friends.', 'error');
+        return;
+      }
+      setFriends(data.friends || []);
+      setIncomingRequests(data.incomingRequests || []);
+      setOutgoingRequests(data.outgoingRequests || []);
+      if (data.currentUser) setMySummary(data.currentUser);
+      setSelectedFriendId((prev) => {
+        if (prev && (data.friends || []).some((f: FriendListItem) => f.user._id === prev)) {
+          return prev;
+        }
+        return '';
+      });
+    } catch {
+      if (!silent) showToast('Network error loading friends.', 'error');
+    } finally {
+      if (!silent) setLoading(false);
+    }
+  }, [showToast]);
+
+  useEffect(() => {
+    if (authLoading || !user) return;
+    let active = true;
+    fetch('/api/friends')
+      .then(async (res) => {
+        const data = await res.json();
+        if (!active) return;
+        if (!res.ok) {
+          showToast(data.error || 'Failed to load friends.', 'error');
+          return;
+        }
+        setFriends(data.friends || []);
+        setIncomingRequests(data.incomingRequests || []);
+        setOutgoingRequests(data.outgoingRequests || []);
+        if (data.currentUser) setMySummary(data.currentUser);
+        setSelectedFriendId((prev) => {
+          if (prev && (data.friends || []).some((f: FriendListItem) => f.user._id === prev)) {
+            return prev;
+          }
+          return '';
+        });
+      })
+      .catch(() => {
+        if (active) showToast('Network error loading friends.', 'error');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [authLoading, user, showToast]);
+
+  // Sync URL query params if user navigates via toast or deep link (deferred to avoid sync setState in effect)
+  const paramTab = searchParams.get('tab') as TabKey | null;
+  const paramFriend = searchParams.get('friend');
+  const prevSearchKeyRef = useRef(`${paramTab || ''}:${paramFriend || ''}`);
+  useEffect(() => {
+    const nextKey = `${paramTab || ''}:${paramFriend || ''}`;
+    if (nextKey === prevSearchKeyRef.current) return;
+    prevSearchKeyRef.current = nextKey;
+    const id = requestAnimationFrame(() => {
+      if (paramTab && ['messages', 'friends', 'requests', 'find'].includes(paramTab)) {
+        setActiveTab(paramTab);
+      }
+      if (paramFriend) {
+        setSelectedFriendId(paramFriend);
+      }
+    });
+    return () => cancelAnimationFrame(id);
+  }, [paramTab, paramFriend]);
+
+  // Register active chat friend with RealtimeProvider to suppress duplicate toasts
+  useEffect(() => {
+    if (activeTab === 'messages' && selectedFriendId) {
+      setActiveChatFriendId(selectedFriendId);
+    } else {
+      setActiveChatFriendId(null);
+    }
+    return () => setActiveChatFriendId(null);
+  }, [activeTab, selectedFriendId, setActiveChatFriendId]);
+
+  const markThreadRead = useCallback(
+    async (friendId: string) => {
+      try {
+        await fetch(`/api/messages/${encodeURIComponent(friendId)}/read`, { method: 'POST' });
+        setFriends((prev) =>
+          prev.map((f) => (f.user._id === friendId ? { ...f, unreadCount: 0 } : f))
+        );
+        refreshCounts();
+      } catch {
+        // ignore
+      }
+    },
+    [refreshCounts]
+  );
+
+  // Load selected friend's conversation
+  useEffect(() => {
+    if (!user || !selectedFriendId || activeTab !== 'messages') return;
+    let active = true;
+    const loader = requestAnimationFrame(() => {
+      if (active) setLoadingMessages(true);
+    });
+    fetch(`/api/messages/${encodeURIComponent(selectedFriendId)}`)
+      .then(async (res) => {
+        const data = await res.json();
+        if (!active) return;
+        if (res.ok) {
+          setMessages(data.messages || []);
+          markThreadRead(selectedFriendId);
+        } else {
+          setMessages([]);
+        }
+      })
+      .catch(() => {
+        if (active) setMessages([]);
+      })
+      .finally(() => {
+        if (active) setLoadingMessages(false);
+      });
+
+    return () => {
+      active = false;
+      cancelAnimationFrame(loader);
+    };
+  }, [user, selectedFriendId, activeTab, markThreadRead]);
+
+  // Auto-scroll to bottom when messages change
+  useEffect(() => {
+    if (messagesEndRef.current) {
+      messagesEndRef.current.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }
+  }, [messages.length, selectedFriendId]);
+
+  // Search users (debounced) when on Find Friends tab
+  useEffect(() => {
+    if (!user || activeTab !== 'find') return;
+    let active = true;
+    const timer = setTimeout(async () => {
+      setSearching(true);
+      try {
+        const res = await fetch(`/api/friends/search?q=${encodeURIComponent(searchQuery.trim())}`);
+        const data = await res.json();
+        if (active && res.ok) {
+          setSearchResults(data.users || []);
+        }
+      } catch {
+        // ignore
+      } finally {
+        if (active) setSearching(false);
+      }
+    }, 250);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [user, activeTab, searchQuery]);
+
+  // Subscribe to real-time SSE events
+  useEffect(() => {
+    if (!user) return;
+    const unsub = subscribe((event) => {
+      if (event.type === 'friend:request') {
+        fetchFriendsData(true);
+        showToast(`${event.fromUser.name} sent you a friend request!`);
+      } else if (event.type === 'friend:accepted') {
+        fetchFriendsData(true);
+        setSearchResults((prev) =>
+          prev.map((u) =>
+            u._id === event.byUser._id
+              ? { ...u, friendshipStatus: 'friends', friendshipId: event.friendshipId }
+              : u
+          )
+        );
+      } else if (event.type === 'friend:updated') {
+        fetchFriendsData(true);
+        if (event.status === 'removed' && event.byUserId === selectedFriendIdRef.current) {
+          setSelectedFriendId('');
+          setMessages([]);
+        }
+      } else if (event.type === 'message:new') {
+        const msg = event.message;
+        const otherId = msg.senderId === currentDbUserId ? msg.recipientId : msg.senderId;
+        const isFromOther = msg.senderId !== currentDbUserId;
+        const isViewing = selectedFriendIdRef.current === otherId;
+
+        setFriends((prev) => {
+          const updated = prev.map((f) => {
+            if (f.user._id !== otherId) return f;
+            return {
+              ...f,
+              unreadCount: isFromOther && !isViewing ? f.unreadCount + 1 : 0,
+              lastMessage: {
+                _id: msg._id,
+                content: msg.content,
+                senderId: msg.senderId,
+                createdAt: msg.createdAt,
+                readAt: msg.readAt,
+              },
+            };
+          });
+          return [...updated].sort((a, b) => {
+            const at = a.lastMessage ? new Date(a.lastMessage.createdAt).getTime() : 0;
+            const bt = b.lastMessage ? new Date(b.lastMessage.createdAt).getTime() : 0;
+            return bt - at;
+          });
+        });
+
+        if (isViewing) {
+          setMessages((prev) => {
+            if (prev.some((m) => m._id === msg._id)) return prev;
+            return [...prev, msg];
+          });
+          if (isFromOther) {
+            setFriendWaveSignal((n) => n + 1);
+            setTypingByFriend((prev) => ({ ...prev, [otherId]: false }));
+            markThreadRead(otherId);
+          }
+        }
+      } else if (event.type === 'message:read') {
+        const readerId = event.readerId;
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.recipientId === readerId && !m.readAt ? { ...m, readAt: event.readAt } : m
+          )
+        );
+      } else if (event.type === 'typing') {
+        const senderId = event.senderId;
+        setTypingByFriend((prev) => ({ ...prev, [senderId]: event.isTyping }));
+        if (remoteTypingTimersRef.current[senderId]) {
+          clearTimeout(remoteTypingTimersRef.current[senderId]);
+        }
+        if (event.isTyping) {
+          remoteTypingTimersRef.current[senderId] = setTimeout(() => {
+            setTypingByFriend((prev) => ({ ...prev, [senderId]: false }));
+          }, 4000);
+        }
+      }
+    });
+
+    return () => {
+      unsub();
+    };
+  }, [user, subscribe, fetchFriendsData, showToast, currentDbUserId, markThreadRead]);
+
+  const setBusy = (key: string, value: boolean) => {
+    setBusyIds((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const handleSendFriendRequest = async (targetUserId: string, username: string) => {
+    setBusy(targetUserId, true);
+    try {
+      const res = await fetch('/api/friends/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: targetUserId }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Could not send request.', 'error');
+        return;
+      }
+      showToast(data.message || `Request sent to @${username}!`);
+      setSearchResults((prev) =>
+        prev.map((u) =>
+          u._id === targetUserId
+            ? { ...u, friendshipStatus: data.status, friendshipId: data.friendshipId }
+            : u
+        )
+      );
+      await fetchFriendsData(true);
+      refreshCounts();
+    } catch {
+      showToast('Network error sending request.', 'error');
+    } finally {
+      setBusy(targetUserId, false);
+    }
+  };
+
+  const handleFriendshipAction = async (
+    friendshipId: string,
+    action: 'accept' | 'decline' | 'cancel' | 'remove',
+    targetUserId?: string
+  ) => {
+    if (action === 'remove' && !confirm('Remove this friend? Your chat history will remain stored if you reconnect later.')) {
+      return;
+    }
+    setBusy(friendshipId, true);
+    try {
+      const res = await fetch(`/api/friends/${encodeURIComponent(friendshipId)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Action failed.', 'error');
+        return;
+      }
+      showToast(data.message || 'Updated.');
+      if (targetUserId) {
+        setSearchResults((prev) =>
+          prev.map((u) =>
+            u._id === targetUserId
+              ? {
+                  ...u,
+                  friendshipStatus: action === 'accept' ? 'friends' : 'none',
+                  friendshipId: action === 'accept' ? friendshipId : null,
+                }
+              : u
+          )
+        );
+      }
+      if (action === 'remove' && selectedFriendId === targetUserId) {
+        setSelectedFriendId('');
+        setMessages([]);
+      }
+      await fetchFriendsData(true);
+      refreshCounts();
+    } catch {
+      showToast('Network error updating friendship.', 'error');
+    } finally {
+      setBusy(friendshipId, false);
+    }
+  };
+
+  const sendTypingStatus = useCallback((friendId: string, isTyping: boolean) => {
+    fetch('/api/messages/typing', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ friendId, isTyping }),
+    }).catch(() => {});
+  }, []);
+
+  const handleDraftChange = (val: string) => {
+    setDraft(val);
+    if (!selectedFriendId) return;
+    const now = Date.now();
+    if (val.trim().length > 0 && now - lastTypingSentRef.current > 1800) {
+      lastTypingSentRef.current = now;
+      sendTypingStatus(selectedFriendId, true);
+    }
+    if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+    typingTimeoutRef.current = setTimeout(() => {
+      sendTypingStatus(selectedFriendId, false);
+    }, 2200);
+  };
+
+  const handleSendMessage = async (textOverride?: string) => {
+    const content = (textOverride ?? draft).trim();
+    if (!content || !selectedFriendId || sending) return;
+
+    setSending(true);
+    if (!textOverride) setDraft('');
+    sendTypingStatus(selectedFriendId, false);
+
+    try {
+      const res = await fetch(`/api/messages/${encodeURIComponent(selectedFriendId)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Failed to send message.', 'error');
+        if (!textOverride) setDraft(content);
+        return;
+      }
+      const saved: RealtimeMessagePayload = data.message;
+      setMessages((prev) => (prev.some((m) => m._id === saved._id) ? prev : [...prev, saved]));
+      setFriends((prev) =>
+        [
+          ...prev.map((f) =>
+            f.user._id === selectedFriendId
+              ? {
+                  ...f,
+                  lastMessage: {
+                    _id: saved._id,
+                    content: saved.content,
+                    senderId: saved.senderId,
+                    createdAt: saved.createdAt,
+                    readAt: null,
+                  },
+                }
+              : f
+          ),
+        ].sort((a, b) => {
+          const at = a.lastMessage ? new Date(a.lastMessage.createdAt).getTime() : 0;
+          const bt = b.lastMessage ? new Date(b.lastMessage.createdAt).getTime() : 0;
+          return bt - at;
+        })
+      );
+    } catch {
+      showToast('Network error sending message.', 'error');
+      if (!textOverride) setDraft(content);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const openChatWithFriend = (friendId: string) => {
+    setSelectedFriendId(friendId);
+    setActiveTab('messages');
+    router.replace(`/friends?tab=messages&friend=${encodeURIComponent(friendId)}`, {
+      scroll: false,
+    });
+  };
+
+  const isOnline = useCallback(
+    (userId: string, fallback = false) => onlineUserIds.has(userId) || fallback,
+    [onlineUserIds]
+  );
+
+  const selectedFriend = useMemo(
+    () => friends.find((f) => f.user._id === selectedFriendId) || null,
+    [friends, selectedFriendId]
+  );
+
+  const totalUnread = useMemo(
+    () => friends.reduce((acc, f) => acc + (f.unreadCount || 0), 0),
+    [friends]
+  );
+
+  const myAvatarCfg: AvatarConfig = resolveAvatarConfig(
+    currentUserAvatar || mySummary?.customAvatar,
+    mySummary?.name || user?.name || 'You'
+  );
+
+  if (authLoading) {
+    return (
+      <div style={{ minHeight: '100vh', background: 'transparent' }}>
+        <Navbar />
+        <AuthGateSkeleton />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div style={{ minHeight: '100vh', background: 'transparent' }}>
+        <Navbar />
+        <div style={{ padding: '0 16px' }}>
+          <SignInPrompt
+            title="Sign in to connect with friends"
+            description="Send friend requests, interact with live real-time messages, and explore each other's 3D avatars."
+            returnTo="/friends"
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ minHeight: '100vh', background: 'transparent' }}>
+      <Navbar />
+
+      <main
+        style={{
+          maxWidth: 1440,
+          margin: '0 auto',
+          padding: 'clamp(16px, 3vw, 28px) clamp(14px, 3vw, 28px) 48px',
+          boxSizing: 'border-box',
+        }}
+      >
+        {/* Header */}
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 12,
+            marginBottom: 20,
+          }}
+        >
+          <div>
+            <h1
+              style={{
+                fontSize: 'clamp(24px, 4.2vw, 34px)',
+                fontWeight: 800,
+                color: 'var(--ink)',
+                letterSpacing: '-0.8px',
+                margin: 0,
+              }}
+            >
+              Friends & Live Chat
+            </h1>
+            <p style={{ color: 'var(--ink-muted)', fontSize: 14, marginTop: 4 }}>
+              Add friends, message in real time, and wave at their 3D companions.
+            </p>
+          </div>
+
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '7px 14px',
+              borderRadius: 999,
+              background: isConnected ? 'rgba(16, 185, 129, 0.12)' : 'rgba(245, 158, 11, 0.12)',
+              border: `1px solid ${isConnected ? 'rgba(16, 185, 129, 0.35)' : 'rgba(245, 158, 11, 0.35)'}`,
+              color: isConnected ? '#10b981' : '#f59e0b',
+              fontSize: 12.5,
+              fontWeight: 700,
+            }}
+          >
+            {isConnected ? <FiWifi style={{ fontSize: 14 }} /> : <FiWifiOff style={{ fontSize: 14 }} />}
+            <span>{isConnected ? 'Live Updates Connected' : 'Connecting Live...'}</span>
+          </div>
+        </div>
+
+        {/* Inline Toast Feedback */}
+        <AnimatePresence>
+          {feedback && (
+            <motion.div
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              style={{
+                marginBottom: 16,
+                padding: '11px 16px',
+                borderRadius: 12,
+                background:
+                  feedback.tone === 'success'
+                    ? 'rgba(16, 185, 129, 0.14)'
+                    : 'rgba(239, 68, 68, 0.14)',
+                border: `1px solid ${
+                  feedback.tone === 'success'
+                    ? 'rgba(16, 185, 129, 0.4)'
+                    : 'rgba(239, 68, 68, 0.4)'
+                }`,
+                color: feedback.tone === 'success' ? '#10b981' : '#f87171',
+                fontWeight: 700,
+                fontSize: 13.5,
+              }}
+            >
+              {feedback.text}
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Navigation Tabs */}
+        <div className="tabs-scroll" style={{ marginBottom: 20 }}>
+          {[
+            { id: 'messages' as TabKey, label: 'Messages', icon: FiMessageCircle, badge: totalUnread },
+            { id: 'friends' as TabKey, label: `Friends (${friends.length})`, icon: FiUsers, badge: 0 },
+            {
+              id: 'requests' as TabKey,
+              label: 'Requests',
+              icon: FiUserPlus,
+              badge: incomingRequests.length,
+            },
+            { id: 'find' as TabKey, label: 'Find Friends', icon: FiSearch, badge: 0 },
+          ].map(({ id, label, icon: Icon, badge }) => {
+            const active = activeTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setActiveTab(id)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  padding: '10px 18px',
+                  borderRadius: 12,
+                  border: `1.5px solid ${active ? 'var(--brand)' : 'var(--line)'}`,
+                  background: active ? 'var(--brand-soft)' : 'var(--surface)',
+                  color: active ? 'var(--brand)' : 'var(--ink-muted)',
+                  fontWeight: 700,
+                  fontSize: 14,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                  minHeight: 44,
+                }}
+              >
+                <Icon style={{ fontSize: 16 }} />
+                <span>{label}</span>
+                {badge > 0 && (
+                  <span
+                    style={{
+                      background: id === 'requests' ? '#f59e0b' : 'var(--brand)',
+                      color: '#fff',
+                      padding: '1px 7px',
+                      borderRadius: 999,
+                      fontSize: 11.5,
+                      fontWeight: 800,
+                    }}
+                  >
+                    {badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Loading State */}
+        {loading && (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
+            <Canvas3DSkeleton height={420} label="Loading friends..." />
+            <Canvas3DSkeleton height={420} label="Loading messages..." />
+          </div>
+        )}
+
+        {/* ─────────── TAB 1: MESSAGES ─────────── */}
+        {!loading && activeTab === 'messages' && (
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: isMobile
+                ? '1fr'
+                : isWide && selectedFriend && show3DCompanion
+                ? '300px minmax(0, 1fr) 300px'
+                : '300px minmax(0, 1fr)',
+              gap: 16,
+              minHeight: 'min(72vh, 660px)',
+              alignItems: 'stretch',
+            }}
+          >
+            {/* Conversation List */}
+            {(!isMobile || !selectedFriend) && (
+              <div
+                style={{
+                  background: 'var(--surface)',
+                  border: '1px solid var(--line)',
+                  borderRadius: 20,
+                  padding: 14,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 10,
+                  maxHeight: '72vh',
+                  overflowY: 'auto',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '2px 4px' }}>
+                  <span style={{ fontSize: 13, fontWeight: 800, color: 'var(--ink-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                    Conversations
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('find')}
+                    style={{
+                      background: 'var(--brand-soft)',
+                      color: 'var(--brand)',
+                      border: 'none',
+                      borderRadius: 8,
+                      padding: '5px 10px',
+                      fontSize: 12,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 4,
+                    }}
+                  >
+                    <FiUserPlus style={{ fontSize: 13 }} />
+                    <span>Add</span>
+                  </button>
+                </div>
+
+                {friends.length === 0 ? (
+                  <div style={{ padding: '28px 12px', textAlign: 'center', color: 'var(--ink-muted)', fontSize: 13.5 }}>
+                    <FiMessageCircle style={{ fontSize: 32, color: 'var(--brand)', marginBottom: 10 }} />
+                    <div style={{ fontWeight: 700, color: 'var(--ink)', marginBottom: 4 }}>No friends yet</div>
+                    <p style={{ margin: '0 0 12px', lineHeight: 1.5 }}>
+                      Find friends and send a request to unlock live messaging.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('find')}
+                      style={{
+                        background: 'var(--brand-gradient)',
+                        color: '#fff',
+                        border: 'none',
+                        padding: '9px 16px',
+                        borderRadius: 10,
+                        fontWeight: 700,
+                        fontSize: 13,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Find Friends
+                    </button>
+                  </div>
+                ) : (
+                  friends.map((f) => {
+                    const active = selectedFriendId === f.user._id;
+                    const friendOnline = isOnline(f.user._id, f.online);
+                    const isTyping = typingByFriend[f.user._id];
+                    return (
+                      <button
+                        key={f.friendshipId}
+                        type="button"
+                        onClick={() => openChatWithFriend(f.user._id)}
+                        style={{
+                          width: '100%',
+                          textAlign: 'left',
+                          background: active ? 'var(--brand-soft)' : 'transparent',
+                          border: `1px solid ${active ? 'var(--brand-border)' : 'transparent'}`,
+                          borderRadius: 14,
+                          padding: '10px 12px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 11,
+                          cursor: 'pointer',
+                          transition: 'background 0.15s ease',
+                        }}
+                      >
+                        <div style={{ position: 'relative', flexShrink: 0 }}>
+                          <Avatar config={resolveAvatarConfig(f.user.customAvatar, f.user.name)} size={44} />
+                          <span
+                            style={{
+                              position: 'absolute',
+                              bottom: 1,
+                              right: 1,
+                              width: 11,
+                              height: 11,
+                              borderRadius: '50%',
+                              background: friendOnline ? '#10b981' : '#64748b',
+                              border: '2px solid var(--surface)',
+                            }}
+                          />
+                        </div>
+
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                            <span
+                              style={{
+                                fontSize: 14,
+                                fontWeight: 700,
+                                color: 'var(--ink)',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              {f.user.name}
+                            </span>
+                            {f.lastMessage && (
+                              <span style={{ fontSize: 11, color: 'var(--ink-subtle)', flexShrink: 0 }}>
+                                {formatShortTime(f.lastMessage.createdAt)}
+                              </span>
+                            )}
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginTop: 2 }}>
+                            <span
+                              style={{
+                                fontSize: 12.5,
+                                color: isTyping ? 'var(--brand)' : 'var(--ink-muted)',
+                                fontWeight: isTyping ? 700 : 400,
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              {isTyping
+                                ? 'Typing...'
+                                : f.lastMessage
+                                ? `${f.lastMessage.senderId === currentDbUserId ? 'You: ' : ''}${f.lastMessage.content}`
+                                : `@${f.user.username} · Say hi!`}
+                            </span>
+                            {f.unreadCount > 0 && (
+                              <span
+                                style={{
+                                  background: 'var(--brand)',
+                                  color: '#fff',
+                                  borderRadius: 999,
+                                  fontSize: 11,
+                                  fontWeight: 800,
+                                  padding: '1px 7px',
+                                  flexShrink: 0,
+                                }}
+                              >
+                                {f.unreadCount}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            )}
+
+            {/* Active Chat Window OR Welcome 3D Companion Stage */}
+            {(!isMobile || Boolean(selectedFriend)) && (
+              <div
+                style={{
+                  background: 'var(--surface)',
+                  border: '1px solid var(--line)',
+                  borderRadius: 20,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  overflow: 'hidden',
+                  height: 'min(72vh, 660px)',
+                }}
+              >
+                {!selectedFriend ? (
+                  <div
+                    style={{
+                      flex: 1,
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                      gap: 20,
+                      padding: 24,
+                      alignItems: 'center',
+                    }}
+                  >
+                    <div style={{ height: 340, borderRadius: 20, overflow: 'hidden' }}>
+                      <Avatar3DCanvas
+                        config={myAvatarCfg}
+                        compact
+                        badgeLabel={myAvatarCfg.name || 'MY 3D AVATAR'}
+                      />
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                      <h2 style={{ fontSize: 22, fontWeight: 800, color: 'var(--ink)', margin: 0 }}>
+                        {friends.length > 0 ? 'Pick a friend to chat' : 'Meet your 3D Companion'}
+                      </h2>
+                      <p style={{ fontSize: 14, color: 'var(--ink-muted)', lineHeight: 1.6, margin: 0 }}>
+                        {friends.length > 0
+                          ? 'Select a conversation on the left to message live. Your friend’s 3D companion appears right alongside your chat and waves when they reply!'
+                          : 'Send friend requests to other goal-setters to chat live, cheer each other on, and see their custom 3D heroes.'}
+                      </p>
+                      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('find')}
+                          style={{
+                            background: 'var(--brand-gradient)',
+                            color: '#fff',
+                            border: 'none',
+                            padding: '10px 18px',
+                            borderRadius: 11,
+                            fontWeight: 700,
+                            fontSize: 13.5,
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 6,
+                          }}
+                        >
+                          <FiUserPlus />
+                          <span>Find Friends</span>
+                        </button>
+                        <Link
+                          href="/avatar"
+                          style={{
+                            background: 'var(--surface-raised)',
+                            border: '1px solid var(--line)',
+                            color: 'var(--ink)',
+                            textDecoration: 'none',
+                            padding: '10px 16px',
+                            borderRadius: 11,
+                            fontWeight: 700,
+                            fontSize: 13.5,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 6,
+                          }}
+                        >
+                          <FiBox />
+                          <span>Customize 3D Avatar</span>
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    {/* Chat Header */}
+                    <div
+                      style={{
+                        padding: '12px 16px',
+                        borderBottom: '1px solid var(--line)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 10,
+                        background: 'var(--surface-raised)',
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                        {isMobile && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedFriendId('')}
+                            aria-label="Back to conversations"
+                            style={{
+                              background: 'transparent',
+                              border: 'none',
+                              color: 'var(--ink)',
+                              cursor: 'pointer',
+                              padding: 4,
+                              display: 'flex',
+                            }}
+                          >
+                            <FiArrowLeft style={{ fontSize: 18 }} />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPreviewTarget({
+                              userId: selectedFriend.user._id,
+                              username: selectedFriend.user.username,
+                              name: selectedFriend.user.name,
+                              bio: selectedFriend.user.bio,
+                              online: isOnline(selectedFriend.user._id, selectedFriend.online),
+                              isFriend: true,
+                              customAvatar: selectedFriend.user.customAvatar,
+                            })
+                          }
+                          title="Inspect 3D avatar"
+                          style={{
+                            background: 'transparent',
+                            border: 'none',
+                            padding: 0,
+                            cursor: 'pointer',
+                            position: 'relative',
+                            flexShrink: 0,
+                          }}
+                        >
+                          <Avatar
+                            config={resolveAvatarConfig(
+                              selectedFriend.user.customAvatar,
+                              selectedFriend.user.name
+                            )}
+                            size={40}
+                            glow={isOnline(selectedFriend.user._id, selectedFriend.online)}
+                          />
+                          <span
+                            style={{
+                              position: 'absolute',
+                              bottom: 0,
+                              right: 0,
+                              width: 10,
+                              height: 10,
+                              borderRadius: '50%',
+                              background: isOnline(selectedFriend.user._id, selectedFriend.online)
+                                ? '#10b981'
+                                : '#64748b',
+                              border: '2px solid var(--surface-raised)',
+                            }}
+                          />
+                        </button>
+                        <div style={{ minWidth: 0 }}>
+                          <div
+                            style={{
+                              fontSize: 15,
+                              fontWeight: 800,
+                              color: 'var(--ink)',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {selectedFriend.user.name}
+                          </div>
+                          <div
+                            style={{
+                              fontSize: 12,
+                              color: typingByFriend[selectedFriend.user._id]
+                                ? 'var(--brand)'
+                                : isOnline(selectedFriend.user._id, selectedFriend.online)
+                                ? '#10b981'
+                                : 'var(--ink-muted)',
+                              fontWeight: 600,
+                            }}
+                          >
+                            {typingByFriend[selectedFriend.user._id]
+                              ? 'Typing a message...'
+                              : isOnline(selectedFriend.user._id, selectedFriend.online)
+                              ? 'Online now'
+                              : `@${selectedFriend.user.username}`}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isWide) {
+                              setShow3DCompanion((s) => !s);
+                            } else {
+                              setPreviewTarget({
+                                userId: selectedFriend.user._id,
+                                username: selectedFriend.user.username,
+                                name: selectedFriend.user.name,
+                                bio: selectedFriend.user.bio,
+                                online: isOnline(selectedFriend.user._id, selectedFriend.online),
+                                isFriend: true,
+                                customAvatar: selectedFriend.user.customAvatar,
+                              });
+                            }
+                          }}
+                          style={{
+                            background: isWide && show3DCompanion ? 'var(--brand-soft)' : 'var(--surface)',
+                            color: isWide && show3DCompanion ? 'var(--brand)' : 'var(--ink)',
+                            border: '1px solid var(--line)',
+                            borderRadius: 10,
+                            padding: '7px 11px',
+                            fontSize: 12,
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 5,
+                          }}
+                        >
+                          <FiBox style={{ fontSize: 14 }} />
+                          <span>3D</span>
+                        </button>
+                        <Link
+                          href={`/profile/${encodeURIComponent(selectedFriend.user.username)}`}
+                          title="View public profile"
+                          style={{
+                            background: 'var(--surface)',
+                            color: 'var(--ink-muted)',
+                            border: '1px solid var(--line)',
+                            borderRadius: 10,
+                            padding: '7px 10px',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                          }}
+                        >
+                          <FiExternalLink style={{ fontSize: 14 }} />
+                        </Link>
+                      </div>
+                    </div>
+
+                    {/* Messages Scroll Area */}
+                    <div
+                      style={{
+                        flex: 1,
+                        overflowY: 'auto',
+                        padding: '16px 16px 10px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 10,
+                      }}
+                    >
+                      {loadingMessages ? (
+                        <div style={{ margin: 'auto', color: 'var(--ink-muted)', fontSize: 13.5 }}>
+                          Loading conversation...
+                        </div>
+                      ) : messages.length === 0 ? (
+                        <div style={{ margin: 'auto', textAlign: 'center', color: 'var(--ink-muted)', maxWidth: 280 }}>
+                          <Avatar
+                            config={resolveAvatarConfig(
+                              selectedFriend.user.customAvatar,
+                              selectedFriend.user.name
+                            )}
+                            size={64}
+                            glow
+                            className="mx-auto"
+                          />
+                          <div style={{ fontWeight: 800, color: 'var(--ink)', marginTop: 10 }}>
+                            Say hello to {selectedFriend.user.name}!
+                          </div>
+                          <p style={{ fontSize: 13, marginTop: 4 }}>
+                            Send a quick wave or cheer to kick off your chat.
+                          </p>
+                        </div>
+                      ) : (
+                        messages.map((m) => {
+                          const isMine = m.senderId === currentDbUserId;
+                          return (
+                            <div
+                              key={m._id}
+                              style={{
+                                display: 'flex',
+                                justifyContent: isMine ? 'flex-end' : 'flex-start',
+                                alignItems: 'flex-end',
+                                gap: 8,
+                              }}
+                            >
+                              {!isMine && (
+                                <Avatar
+                                  config={resolveAvatarConfig(
+                                    selectedFriend.user.customAvatar,
+                                    selectedFriend.user.name
+                                  )}
+                                  size={26}
+                                />
+                              )}
+                              <div
+                                style={{
+                                  maxWidth: '76%',
+                                  padding: '10px 14px',
+                                  borderRadius: isMine ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
+                                  background: isMine ? 'var(--brand-gradient)' : 'var(--surface-raised)',
+                                  color: isMine ? '#fff' : 'var(--ink)',
+                                  border: isMine ? 'none' : '1px solid var(--line)',
+                                  fontSize: 14,
+                                  lineHeight: 1.45,
+                                  wordBreak: 'break-word',
+                                  whiteSpace: 'pre-wrap',
+                                }}
+                              >
+                                <div>{m.content}</div>
+                                <div
+                                  style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'flex-end',
+                                    gap: 4,
+                                    fontSize: 10.5,
+                                    marginTop: 4,
+                                    opacity: isMine ? 0.85 : 0.65,
+                                  }}
+                                >
+                                  <span>{formatMessageTime(m.createdAt)}</span>
+                                  {isMine && (
+                                    <FiCheckCircle
+                                      style={{
+                                        fontSize: 11,
+                                        color: m.readAt ? '#bbf7d0' : 'rgba(255,255,255,0.65)',
+                                      }}
+                                      title={m.readAt ? 'Read' : 'Sent'}
+                                    />
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                      {typingByFriend[selectedFriend.user._id] && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--brand)', fontSize: 12.5, fontWeight: 600 }}>
+                          <Avatar
+                            config={resolveAvatarConfig(
+                              selectedFriend.user.customAvatar,
+                              selectedFriend.user.name
+                            )}
+                            size={24}
+                          />
+                          <span>{selectedFriend.user.name} is typing...</span>
+                        </div>
+                      )}
+                      <div ref={messagesEndRef} />
+                    </div>
+
+                    {/* Composer */}
+                    <div
+                      style={{
+                        borderTop: '1px solid var(--line)',
+                        padding: '10px 14px 12px',
+                        background: 'var(--surface)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 8,
+                      }}
+                    >
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                        {QUICK_CHEERS.map((emoji) => (
+                          <button
+                            key={emoji}
+                            type="button"
+                            onClick={() => handleSendMessage(emoji)}
+                            style={{
+                              background: 'var(--surface-raised)',
+                              border: '1px solid var(--line)',
+                              borderRadius: 999,
+                              padding: '3px 10px',
+                              fontSize: 14,
+                              cursor: 'pointer',
+                            }}
+                            title={`Send ${emoji}`}
+                          >
+                            {emoji}
+                          </button>
+                        ))}
+                      </div>
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          handleSendMessage();
+                        }}
+                        style={{ display: 'flex', gap: 8, alignItems: 'center' }}
+                      >
+                        <input
+                          type="text"
+                          value={draft}
+                          onChange={(e) => handleDraftChange(e.target.value)}
+                          placeholder={`Message ${selectedFriend.user.name}...`}
+                          maxLength={2000}
+                          style={{
+                            flex: 1,
+                            background: 'var(--bg)',
+                            border: '1.5px solid var(--line)',
+                            borderRadius: 12,
+                            padding: '11px 14px',
+                            color: 'var(--ink)',
+                            fontSize: 14,
+                            outline: 'none',
+                            minHeight: 44,
+                          }}
+                        />
+                        <button
+                          type="submit"
+                          disabled={!draft.trim() || sending}
+                          style={{
+                            background: 'var(--brand-gradient)',
+                            color: '#fff',
+                            border: 'none',
+                            borderRadius: 12,
+                            padding: '0 18px',
+                            minHeight: 44,
+                            fontWeight: 700,
+                            fontSize: 14,
+                            cursor: !draft.trim() || sending ? 'not-allowed' : 'pointer',
+                            opacity: !draft.trim() || sending ? 0.6 : 1,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 6,
+                          }}
+                        >
+                          <FiSend style={{ fontSize: 15 }} />
+                          <span>Send</span>
+                        </button>
+                      </form>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+
+            {/* Right Live 3D Friend Companion Panel (wide screens) */}
+            {isWide && selectedFriend && show3DCompanion && (
+              <div
+                style={{
+                  background: 'var(--surface)',
+                  border: '1px solid var(--line)',
+                  borderRadius: 20,
+                  padding: 14,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 12,
+                  height: 'min(72vh, 660px)',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: 12, fontWeight: 800, color: 'var(--ink-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                    3D Companion
+                  </span>
+                  <span
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 700,
+                      color: isOnline(selectedFriend.user._id, selectedFriend.online)
+                        ? '#10b981'
+                        : 'var(--ink-muted)',
+                    }}
+                  >
+                    {isOnline(selectedFriend.user._id, selectedFriend.online) ? '● Live' : 'Offline'}
+                  </span>
+                </div>
+
+                <div style={{ flex: 1, minHeight: 280, borderRadius: 18, overflow: 'hidden' }}>
+                  <Avatar3DCanvas
+                    config={resolveAvatarConfig(
+                      selectedFriend.user.customAvatar,
+                      selectedFriend.user.name
+                    )}
+                    compact
+                    waveSignal={friendWaveSignal}
+                    badgeLabel={selectedFriend.user.customAvatar?.name || selectedFriend.user.name}
+                  />
+                </div>
+
+                <div
+                  style={{
+                    background: 'var(--bg)',
+                    border: '1px solid var(--line)',
+                    borderRadius: 14,
+                    padding: '10px 12px',
+                  }}
+                >
+                  <div style={{ fontWeight: 800, fontSize: 14, color: 'var(--ink)' }}>
+                    {selectedFriend.user.name}
+                  </div>
+                  <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--brand)', marginBottom: 4 }}>
+                    @{selectedFriend.user.username}
+                  </div>
+                  {selectedFriend.user.bio && (
+                    <p style={{ fontSize: 12, color: 'var(--ink-muted)', margin: 0, lineHeight: 1.45 }}>
+                      {selectedFriend.user.bio}
+                    </p>
+                  )}
+                </div>
+
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFriendWaveSignal((n) => n + 1);
+                      handleSendMessage('👋');
+                    }}
+                    style={{
+                      flex: 1,
+                      background: 'var(--brand-soft)',
+                      border: '1px solid var(--brand-border)',
+                      color: 'var(--brand)',
+                      borderRadius: 10,
+                      padding: '8px 10px',
+                      fontSize: 12.5,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Send Wave 👋
+                  </button>
+                  <Link
+                    href={`/profile/${encodeURIComponent(selectedFriend.user.username)}`}
+                    style={{
+                      background: 'var(--surface-raised)',
+                      border: '1px solid var(--line)',
+                      color: 'var(--ink)',
+                      borderRadius: 10,
+                      padding: '8px 12px',
+                      fontSize: 12.5,
+                      fontWeight: 700,
+                      textDecoration: 'none',
+                    }}
+                  >
+                    Profile
+                  </Link>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ─────────── TAB 2: FRIENDS LIST ─────────── */}
+        {!loading && activeTab === 'friends' && (
+          friends.length === 0 ? (
+            <div
+              style={{
+                background: 'var(--surface)',
+                border: '1px solid var(--line)',
+                borderRadius: 20,
+                padding: '48px 20px',
+                textAlign: 'center',
+              }}
+            >
+              <FiUsers style={{ fontSize: 40, color: 'var(--brand)', marginBottom: 12 }} />
+              <h3 style={{ fontSize: 19, fontWeight: 800, color: 'var(--ink)', marginBottom: 6 }}>
+                You haven&apos;t added any friends yet
+              </h3>
+              <p style={{ color: 'var(--ink-muted)', fontSize: 14, marginBottom: 18 }}>
+                Search for friends by username to send requests and unlock live messaging.
+              </p>
+              <button
+                type="button"
+                onClick={() => setActiveTab('find')}
+                style={{
+                  background: 'var(--brand-gradient)',
+                  color: '#fff',
+                  border: 'none',
+                  padding: '10px 20px',
+                  borderRadius: 12,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                Find Friends
+              </button>
+            </div>
+          ) : (
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))',
+                gap: 16,
+              }}
+            >
+              {friends.map((f) => {
+                const friendOnline = isOnline(f.user._id, f.online);
+                return (
+                  <div
+                    key={f.friendshipId}
+                    style={{
+                      background: 'var(--surface)',
+                      border: '1px solid var(--line)',
+                      borderRadius: 18,
+                      padding: 18,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 14,
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPreviewTarget({
+                            userId: f.user._id,
+                            username: f.user.username,
+                            name: f.user.name,
+                            bio: f.user.bio,
+                            online: friendOnline,
+                            isFriend: true,
+                            customAvatar: f.user.customAvatar,
+                          })
+                        }
+                        title="Open 3D avatar"
+                        style={{
+                          background: 'transparent',
+                          border: 'none',
+                          padding: 0,
+                          cursor: 'pointer',
+                          position: 'relative',
+                          flexShrink: 0,
+                        }}
+                      >
+                        <Avatar config={resolveAvatarConfig(f.user.customAvatar, f.user.name)} size={54} glow={friendOnline} />
+                        <span
+                          style={{
+                            position: 'absolute',
+                            bottom: 1,
+                            right: 1,
+                            width: 12,
+                            height: 12,
+                            borderRadius: '50%',
+                            background: friendOnline ? '#10b981' : '#64748b',
+                            border: '2px solid var(--surface)',
+                          }}
+                        />
+                      </button>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ fontWeight: 800, fontSize: 16, color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {f.user.name}
+                        </div>
+                        <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--brand)' }}>
+                          @{f.user.username}
+                        </div>
+                        <div style={{ fontSize: 11.5, color: friendOnline ? '#10b981' : 'var(--ink-muted)', fontWeight: 600, marginTop: 2 }}>
+                          {friendOnline ? '● Online now' : 'Offline'}
+                        </div>
+                      </div>
+                    </div>
+
+                    {f.user.bio && (
+                      <p style={{ fontSize: 13, color: 'var(--ink-muted)', margin: 0, lineHeight: 1.45 }}>
+                        {f.user.bio}
+                      </p>
+                    )}
+
+                    <div style={{ display: 'flex', gap: 8, marginTop: 'auto', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        onClick={() => openChatWithFriend(f.user._id)}
+                        style={{
+                          flex: 1,
+                          background: 'var(--brand-gradient)',
+                          color: '#fff',
+                          border: 'none',
+                          borderRadius: 10,
+                          padding: '9px 12px',
+                          fontWeight: 700,
+                          fontSize: 13,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 6,
+                        }}
+                      >
+                        <FiMessageCircle />
+                        <span>Message</span>
+                        {f.unreadCount > 0 && ` (${f.unreadCount})`}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPreviewTarget({
+                            userId: f.user._id,
+                            username: f.user.username,
+                            name: f.user.name,
+                            bio: f.user.bio,
+                            online: friendOnline,
+                            isFriend: true,
+                            customAvatar: f.user.customAvatar,
+                          })
+                        }
+                        title="View 3D Companion"
+                        style={{
+                          background: 'var(--brand-soft)',
+                          color: 'var(--brand)',
+                          border: '1px solid var(--brand-border)',
+                          borderRadius: 10,
+                          padding: '9px 11px',
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                        }}
+                      >
+                        <FiBox />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleFriendshipAction(f.friendshipId, 'remove', f.user._id)}
+                        disabled={Boolean(busyIds[f.friendshipId])}
+                        title="Remove friend"
+                        style={{
+                          background: 'transparent',
+                          color: 'var(--ink-muted)',
+                          border: '1px solid var(--line)',
+                          borderRadius: 10,
+                          padding: '9px 11px',
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                        }}
+                      >
+                        <FiTrash2 />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )
+        )}
+
+        {/* ─────────── TAB 3: REQUESTS ─────────── */}
+        {!loading && activeTab === 'requests' && (
+          <div style={{ display: 'grid', gap: 24 }}>
+            <section>
+              <h2 style={{ fontSize: 17, fontWeight: 800, color: 'var(--ink)', marginBottom: 12 }}>
+                Incoming Requests ({incomingRequests.length})
+              </h2>
+              {incomingRequests.length === 0 ? (
+                <div
+                  style={{
+                    background: 'var(--surface)',
+                    border: '1px solid var(--line)',
+                    borderRadius: 16,
+                    padding: '28px 18px',
+                    textAlign: 'center',
+                    color: 'var(--ink-muted)',
+                    fontSize: 14,
+                  }}
+                >
+                  No pending friend requests right now.
+                </div>
+              ) : (
+                <div style={{ display: 'grid', gap: 12 }}>
+                  {incomingRequests.map((req) => (
+                    <div
+                      key={req.friendshipId}
+                      style={{
+                        background: 'var(--surface)',
+                        border: '1px solid var(--line)',
+                        borderRadius: 16,
+                        padding: '14px 18px',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: 12,
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPreviewTarget({
+                              userId: req.user._id,
+                              username: req.user.username,
+                              name: req.user.name,
+                              bio: req.user.bio,
+                              customAvatar: req.user.customAvatar,
+                            })
+                          }
+                          style={{ background: 'transparent', border: 'none', padding: 0, cursor: 'pointer' }}
+                        >
+                          <Avatar config={resolveAvatarConfig(req.user.customAvatar, req.user.name)} size={48} glow />
+                        </button>
+                        <div>
+                          <div style={{ fontWeight: 800, fontSize: 15.5, color: 'var(--ink)' }}>
+                            {req.user.name}
+                          </div>
+                          <Link
+                            href={`/profile/${encodeURIComponent(req.user.username)}`}
+                            style={{ fontSize: 13, fontWeight: 600, color: 'var(--brand)', textDecoration: 'none' }}
+                          >
+                            @{req.user.username}
+                          </Link>
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', gap: 8 }}>
+                        <button
+                          type="button"
+                          onClick={() => handleFriendshipAction(req.friendshipId, 'accept', req.user._id)}
+                          disabled={Boolean(busyIds[req.friendshipId])}
+                          style={{
+                            background: 'var(--brand-gradient)',
+                            color: '#fff',
+                            border: 'none',
+                            borderRadius: 10,
+                            padding: '9px 16px',
+                            fontWeight: 700,
+                            fontSize: 13,
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 6,
+                          }}
+                        >
+                          <FiCheck />
+                          <span>Accept</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleFriendshipAction(req.friendshipId, 'decline', req.user._id)}
+                          disabled={Boolean(busyIds[req.friendshipId])}
+                          style={{
+                            background: 'transparent',
+                            color: 'var(--ink-muted)',
+                            border: '1px solid var(--line)',
+                            borderRadius: 10,
+                            padding: '9px 14px',
+                            fontWeight: 600,
+                            fontSize: 13,
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 5,
+                          }}
+                        >
+                          <FiX />
+                          <span>Decline</span>
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section>
+              <h2 style={{ fontSize: 17, fontWeight: 800, color: 'var(--ink)', marginBottom: 12 }}>
+                Sent Requests ({outgoingRequests.length})
+              </h2>
+              {outgoingRequests.length === 0 ? (
+                <div
+                  style={{
+                    background: 'var(--surface)',
+                    border: '1px solid var(--line)',
+                    borderRadius: 16,
+                    padding: '24px 18px',
+                    textAlign: 'center',
+                    color: 'var(--ink-muted)',
+                    fontSize: 14,
+                  }}
+                >
+                  You have no outgoing friend requests.
+                </div>
+              ) : (
+                <div style={{ display: 'grid', gap: 12 }}>
+                  {outgoingRequests.map((req) => (
+                    <div
+                      key={req.friendshipId}
+                      style={{
+                        background: 'var(--surface)',
+                        border: '1px solid var(--line)',
+                        borderRadius: 16,
+                        padding: '14px 18px',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: 12,
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                        <Avatar config={resolveAvatarConfig(req.user.customAvatar, req.user.name)} size={46} />
+                        <div>
+                          <div style={{ fontWeight: 800, fontSize: 15, color: 'var(--ink)' }}>
+                            {req.user.name}
+                          </div>
+                          <div style={{ fontSize: 12.5, color: 'var(--ink-muted)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <span style={{ color: 'var(--brand)', fontWeight: 600 }}>@{req.user.username}</span>
+                            <span>•</span>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: '#f59e0b' }}>
+                              <FiClock style={{ fontSize: 11 }} /> Pending
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleFriendshipAction(req.friendshipId, 'cancel', req.user._id)}
+                        disabled={Boolean(busyIds[req.friendshipId])}
+                        style={{
+                          background: 'transparent',
+                          color: 'var(--ink-muted)',
+                          border: '1px solid var(--line)',
+                          borderRadius: 10,
+                          padding: '8px 14px',
+                          fontWeight: 600,
+                          fontSize: 13,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+        )}
+
+        {/* ─────────── TAB 4: FIND FRIENDS ─────────── */}
+        {!loading && activeTab === 'find' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            <div style={{ position: 'relative', maxWidth: 540 }}>
+              <FiSearch
+                style={{
+                  position: 'absolute',
+                  left: 14,
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  color: 'var(--ink-muted)',
+                  fontSize: 17,
+                }}
+              />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search users by @username or display name..."
+                style={{
+                  width: '100%',
+                  padding: '12px 16px 12px 42px',
+                  borderRadius: 14,
+                  border: '1.5px solid var(--line)',
+                  background: 'var(--surface)',
+                  color: 'var(--ink)',
+                  fontSize: 14.5,
+                  outline: 'none',
+                  minHeight: 46,
+                }}
+              />
+            </div>
+
+            {searching ? (
+              <div style={{ color: 'var(--ink-muted)', fontSize: 14 }}>Searching members...</div>
+            ) : searchResults.length === 0 ? (
+              <div
+                style={{
+                  background: 'var(--surface)',
+                  border: '1px solid var(--line)',
+                  borderRadius: 16,
+                  padding: '36px 20px',
+                  textAlign: 'center',
+                  color: 'var(--ink-muted)',
+                  fontSize: 14,
+                }}
+              >
+                No matching users found. Try another username or name.
+              </div>
+            ) : (
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))',
+                  gap: 14,
+                }}
+              >
+                {searchResults.map((u) => (
+                  <div
+                    key={u._id}
+                    style={{
+                      background: 'var(--surface)',
+                      border: '1px solid var(--line)',
+                      borderRadius: 18,
+                      padding: 16,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 12,
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPreviewTarget({
+                            userId: u._id,
+                            username: u.username,
+                            name: u.name,
+                            bio: u.bio,
+                            isFriend: u.friendshipStatus === 'friends',
+                            online: isOnline(u._id, u.online),
+                            customAvatar: u.customAvatar,
+                          })
+                        }
+                        title="Preview 3D Avatar"
+                        style={{ background: 'transparent', border: 'none', padding: 0, cursor: 'pointer', flexShrink: 0 }}
+                      >
+                        <Avatar config={resolveAvatarConfig(u.customAvatar, u.name)} size={50} />
+                      </button>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ fontWeight: 800, fontSize: 15.5, color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {u.name}
+                        </div>
+                        <Link
+                          href={`/profile/${encodeURIComponent(u.username)}`}
+                          style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--brand)', textDecoration: 'none' }}
+                        >
+                          @{u.username}
+                        </Link>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPreviewTarget({
+                            userId: u._id,
+                            username: u.username,
+                            name: u.name,
+                            bio: u.bio,
+                            isFriend: u.friendshipStatus === 'friends',
+                            online: isOnline(u._id, u.online),
+                            customAvatar: u.customAvatar,
+                          })
+                        }
+                        title="Inspect 3D companion"
+                        style={{
+                          background: 'var(--surface-raised)',
+                          border: '1px solid var(--line)',
+                          color: 'var(--ink-muted)',
+                          borderRadius: 9,
+                          padding: 7,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                        }}
+                      >
+                        <FiBox style={{ fontSize: 14 }} />
+                      </button>
+                    </div>
+
+                    {u.bio && (
+                      <p style={{ fontSize: 12.5, color: 'var(--ink-muted)', margin: 0, lineHeight: 1.45 }}>
+                        {u.bio}
+                      </p>
+                    )}
+
+                    <div style={{ marginTop: 'auto' }}>
+                      {u.friendshipStatus === 'friends' ? (
+                        <button
+                          type="button"
+                          onClick={() => openChatWithFriend(u._id)}
+                          style={{
+                            width: '100%',
+                            background: 'var(--brand-soft)',
+                            color: 'var(--brand)',
+                            border: '1px solid var(--brand-border)',
+                            borderRadius: 10,
+                            padding: '9px 14px',
+                            fontWeight: 700,
+                            fontSize: 13,
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: 6,
+                          }}
+                        >
+                          <FiUserCheck />
+                          <span>Friends · Message</span>
+                        </button>
+                      ) : u.friendshipStatus === 'outgoing_pending' && u.friendshipId ? (
+                        <button
+                          type="button"
+                          onClick={() => handleFriendshipAction(u.friendshipId!, 'cancel', u._id)}
+                          disabled={Boolean(busyIds[u.friendshipId])}
+                          style={{
+                            width: '100%',
+                            background: 'rgba(245, 158, 11, 0.12)',
+                            color: '#f59e0b',
+                            border: '1px solid rgba(245, 158, 11, 0.35)',
+                            borderRadius: 10,
+                            padding: '9px 14px',
+                            fontWeight: 700,
+                            fontSize: 13,
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: 6,
+                          }}
+                        >
+                          <FiUserX />
+                          <span>Requested · Cancel</span>
+                        </button>
+                      ) : u.friendshipStatus === 'incoming_pending' && u.friendshipId ? (
+                        <button
+                          type="button"
+                          onClick={() => handleFriendshipAction(u.friendshipId!, 'accept', u._id)}
+                          disabled={Boolean(busyIds[u.friendshipId])}
+                          style={{
+                            width: '100%',
+                            background: 'var(--brand-gradient)',
+                            color: '#fff',
+                            border: 'none',
+                            borderRadius: 10,
+                            padding: '9px 14px',
+                            fontWeight: 700,
+                            fontSize: 13,
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: 6,
+                          }}
+                        >
+                          <FiCheck />
+                          <span>Accept Request</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleSendFriendRequest(u._id, u.username)}
+                          disabled={Boolean(busyIds[u._id])}
+                          style={{
+                            width: '100%',
+                            background: 'var(--brand-gradient)',
+                            color: '#fff',
+                            border: 'none',
+                            borderRadius: 10,
+                            padding: '9px 14px',
+                            fontWeight: 700,
+                            fontSize: 13,
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: 6,
+                          }}
+                        >
+                          <FiUserPlus />
+                          <span>{busyIds[u._id] ? 'Sending...' : 'Add Friend'}</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </main>
+
+      <Avatar3DModal target={previewTarget} onClose={() => setPreviewTarget(null)} />
+    </div>
+  );
+}
+
+export default function FriendsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div style={{ minHeight: '100vh', background: 'transparent' }}>
+          <Navbar />
+          <AuthGateSkeleton />
+        </div>
+      }
+    >
+      <FriendsContent />
+    </Suspense>
+  );
+}

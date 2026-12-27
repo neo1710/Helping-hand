@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Auth0Provider } from '@auth0/nextjs-auth0/client';
+import { RealtimeProvider } from '@/components/RealtimeProvider';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -43,7 +44,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body style={{ minHeight: '100vh', backgroundColor: 'var(--bg)', color: 'var(--ink)' }}>
         <Auth0Provider>
-          {children}
+          <RealtimeProvider>
+            {children}
+          </RealtimeProvider>
         </Auth0Provider>
       </body>
     </html>

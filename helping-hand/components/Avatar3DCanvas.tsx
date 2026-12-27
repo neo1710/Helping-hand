@@ -72,6 +72,11 @@ interface Avatar3DCanvasProps {
   className?: string;
   autoRotateDefault?: boolean;
   compact?: boolean;
+  hideDock?: boolean;
+  badgeLabel?: string;
+  waveSignal?: number;
+  celebrateSignal?: number;
+  initialThemeIndex?: number;
 }
 
 export default function Avatar3DCanvas({
@@ -79,6 +84,11 @@ export default function Avatar3DCanvas({
   className = '',
   autoRotateDefault = true,
   compact = false,
+  hideDock = false,
+  badgeLabel = '3D STUDIO',
+  waveSignal = 0,
+  celebrateSignal = 0,
+  initialThemeIndex = 0,
 }: Avatar3DCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const partsRef = useRef<AvatarParts | null>(null);
@@ -90,7 +100,9 @@ export default function Avatar3DCanvas({
   const initialConfigRef = useRef(config);
 
   const [autoRotate, setAutoRotate] = useState(autoRotateDefault);
-  const [studioIdx, setStudioIdx] = useState(0);
+  const [studioIdx, setStudioIdx] = useState(
+    Math.max(0, Math.min(STUDIO_THEMES.length - 1, initialThemeIndex))
+  );
   const autoRotateRef = useRef(autoRotateDefault);
   useEffect(() => {
     autoRotateRef.current = autoRotate;
@@ -357,6 +369,25 @@ export default function Avatar3DCanvas({
     rotationTargetRef.current.y = Math.round(rotationTargetRef.current.y / (Math.PI * 2)) * (Math.PI * 2);
   };
 
+  // External reaction triggers (e.g. wave when a new message arrives)
+  const prevWaveSignalRef = useRef(waveSignal);
+  useEffect(() => {
+    if (waveSignal > prevWaveSignalRef.current) {
+      waveRef.current = { active: true, time: 0 };
+      rotationTargetRef.current.y =
+        Math.round(rotationTargetRef.current.y / (Math.PI * 2)) * (Math.PI * 2);
+    }
+    prevWaveSignalRef.current = waveSignal;
+  }, [waveSignal]);
+
+  const prevCelebrateSignalRef = useRef(celebrateSignal);
+  useEffect(() => {
+    if (celebrateSignal > prevCelebrateSignalRef.current && !spinRef.current.active) {
+      spinRef.current = { active: true, angle: 0 };
+    }
+    prevCelebrateSignalRef.current = celebrateSignal;
+  }, [celebrateSignal]);
+
   const handleResetView = () => {
     rotationTargetRef.current = { y: 0, x: 0 };
   };
@@ -371,7 +402,7 @@ export default function Avatar3DCanvas({
         position: 'relative',
         width: '100%',
         height: '100%',
-        minHeight: compact ? 280 : 340,
+        minHeight: compact ? 220 : 340,
         borderRadius: 24,
         overflow: 'hidden',
         background: currentTheme.bg,
@@ -434,7 +465,7 @@ export default function Avatar3DCanvas({
           }}
         >
           <HiSparkles style={{ color: config.tone, fontSize: 12 }} />
-          <span>3D STUDIO</span>
+          <span>{badgeLabel}</span>
         </span>
       </div>
 
@@ -470,6 +501,7 @@ export default function Avatar3DCanvas({
       )}
 
       {/* Bottom control dock */}
+      {!hideDock && (
       <div
         onPointerDown={(e) => e.stopPropagation()}
         style={{
@@ -576,6 +608,7 @@ export default function Avatar3DCanvas({
           <FiMaximize2 />
         </button>
       </div>
+      )}
 
       {/* Helper drag hint */}
       {!compact && (

@@ -3,6 +3,8 @@ import connectDB from '@/lib/mongodb';
 import User from '@/lib/models/User';
 import Goal from '@/lib/models/Goal';
 import { getOptionalCurrentUser } from '@/lib/userHelper';
+import { getRelationship } from '@/lib/friendships';
+import { isUserOnline } from '@/lib/realtime';
 
 interface RouteContext {
   params: Promise<{ username: string }>;
@@ -86,6 +88,7 @@ export async function GET(_req: NextRequest, context: RouteContext) {
 
     // Sanitized profile without email or auth0Id
     const safeProfile = {
+      _id: String(targetUser._id),
       username: targetUser.username,
       name: targetUser.name,
       bio: targetUser.bio || '',
@@ -93,6 +96,12 @@ export async function GET(_req: NextRequest, context: RouteContext) {
       customAvatar: targetUser.customAvatar || null,
       createdAt: targetUser.createdAt,
     };
+
+    const relationship = currentUser
+      ? await getRelationship(currentUser._id, targetUser._id)
+      : { status: 'none' as const, friendshipId: null };
+
+    const online = relationship.status === 'friends' ? isUserOnline(String(targetUser._id)) : false;
 
     return NextResponse.json({
       user: safeProfile,
@@ -103,6 +112,8 @@ export async function GET(_req: NextRequest, context: RouteContext) {
         activeGoals,
       },
       isSelf,
+      relationship,
+      online,
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Failed to fetch user profile';

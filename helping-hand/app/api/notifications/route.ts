@@ -1,13 +1,16 @@
 import { NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import Goal from '@/lib/models/Goal';
+import Friendship from '@/lib/models/Friendship';
+import Message from '@/lib/models/Message';
 import '@/lib/models/User';
 import { getOrCreateCurrentUser, handleApiAuthError } from '@/lib/userHelper';
+import { sanitizeUserSummary } from '@/lib/friendships';
 
 export async function GET() {
   try {
-    await connectDB();
     const currentUser = await getOrCreateCurrentUser();
+    await connectDB();
 
     // 1. Invitations received by the current user
     const invitations = await Goal.find({
@@ -84,12 +87,39 @@ export async function GET() {
       }
     }
 
+    // 4. Incoming friend requests & unread message count
+    const [rawFriendRequests, unreadMessagesCount] = await Promise.all([
+      Friendship.find({
+        recipient: currentUser._id,
+        status: 'pending',
+      })
+        .populate('requester', 'username name picture bio customAvatar')
+        .sort({ createdAt: -1 })
+        .lean(),
+      Message.countDocuments({
+        recipient: currentUser._id,
+        readAt: null,
+      }),
+    ]);
+
+    const friendRequests = rawFriendRequests
+      .filter((r) => Boolean(r.requester))
+      .map((r) => ({
+        friendshipId: String(r._id),
+        createdAt: r.createdAt,
+        user: sanitizeUserSummary(r.requester as unknown as Parameters<typeof sanitizeUserSummary>[0]),
+      }));
+
     const pendingActionCount = invitations.length + receivedRequests.length;
 
     return NextResponse.json({
+      currentUserId: String(currentUser._id),
       invitations,
       sentRequests,
       receivedRequests,
+      friendRequests,
+      pendingFriendRequestsCount: friendRequests.length,
+      unreadMessagesCount,
       pendingActionCount,
     });
   } catch (err: unknown) {

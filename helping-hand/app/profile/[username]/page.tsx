@@ -14,10 +14,18 @@ import {
   FiArrowRight,
   FiSmile,
   FiShield,
+  FiUserPlus,
+  FiUserCheck,
+  FiMessageCircle,
+  FiCheck,
+  FiX,
+  FiClock,
 } from 'react-icons/fi';
 import Navbar from '@/components/Navbar';
 import Avatar, { AvatarConfig } from '@/components/Avatar';
 import { Canvas3DSkeleton, ProfileSkeleton } from '@/components/Skeleton';
+import { useRealtime } from '@/components/RealtimeProvider';
+import type { RelationshipStatus } from '@/lib/friendships';
 
 // Dynamically load Three.js 3D viewport on client side only
 const Avatar3DCanvas = dynamic(() => import('@/components/Avatar3DCanvas'), {
@@ -28,6 +36,7 @@ const Avatar3DCanvas = dynamic(() => import('@/components/Avatar3DCanvas'), {
 });
 
 interface UserPublicProfile {
+  _id?: string;
   username: string;
   name: string;
   bio: string;
@@ -44,6 +53,11 @@ interface ProfileData {
     activeGoals: number;
   };
   isSelf: boolean;
+  relationship?: {
+    status: RelationshipStatus;
+    friendshipId: string | null;
+  };
+  online?: boolean;
 }
 
 function ProfileContent() {
@@ -54,6 +68,9 @@ function ProfileContent() {
   const [data, setData] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [friendBusy, setFriendBusy] = useState(false);
+  const [friendNotice, setFriendNotice] = useState('');
+  const { onlineUserIds, refreshCounts, subscribe } = useRealtime();
 
   useEffect(() => {
     if (!rawUsername) return;
@@ -70,6 +87,109 @@ function ProfileContent() {
       .catch(() => setError('Failed to load profile.'))
       .finally(() => setLoading(false));
   }, [rawUsername]);
+
+  // Keep relationship status live when friend events happen
+  useEffect(() => {
+    const targetId = data?.user?._id;
+    if (!targetId) return;
+    return subscribe((event) => {
+      if (event.type === 'friend:request' && event.fromUser._id === targetId) {
+        setData((prev) =>
+          prev
+            ? {
+                ...prev,
+                relationship: { status: 'incoming_pending', friendshipId: event.friendshipId },
+              }
+            : prev
+        );
+      } else if (event.type === 'friend:accepted' && event.byUser._id === targetId) {
+        setData((prev) =>
+          prev
+            ? {
+                ...prev,
+                relationship: { status: 'friends', friendshipId: event.friendshipId },
+              }
+            : prev
+        );
+      } else if (event.type === 'friend:updated' && event.byUserId === targetId) {
+        setData((prev) =>
+          prev ? { ...prev, relationship: { status: 'none', friendshipId: null } } : prev
+        );
+      }
+    });
+  }, [data?.user?._id, subscribe]);
+
+  const handleSendFriendRequest = async () => {
+    if (!data?.user?._id) return;
+    setFriendBusy(true);
+    setFriendNotice('');
+    try {
+      const res = await fetch('/api/friends/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: data.user._id }),
+      });
+      const json = await res.json();
+      if (res.status === 401) {
+        router.push(`/auth/login?returnTo=${encodeURIComponent(`/profile/${rawUsername}`)}`);
+        return;
+      }
+      if (res.ok) {
+        setData((prev) =>
+          prev
+            ? {
+                ...prev,
+                relationship: { status: json.status, friendshipId: json.friendshipId },
+              }
+            : prev
+        );
+        setFriendNotice(json.message || 'Friend request sent!');
+        refreshCounts();
+      } else {
+        setFriendNotice(json.error || 'Could not send request.');
+      }
+    } catch {
+      setFriendNotice('Network error sending request.');
+    } finally {
+      setFriendBusy(false);
+    }
+  };
+
+  const handleFriendshipAction = async (action: 'accept' | 'decline' | 'cancel' | 'remove') => {
+    const fId = data?.relationship?.friendshipId;
+    if (!fId) return;
+    setFriendBusy(true);
+    setFriendNotice('');
+    try {
+      const res = await fetch(`/api/friends/${encodeURIComponent(fId)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action }),
+      });
+      const json = await res.json();
+      if (res.ok) {
+        setData((prev) =>
+          prev
+            ? {
+                ...prev,
+                relationship: {
+                  status: action === 'accept' ? 'friends' : 'none',
+                  friendshipId: action === 'accept' ? fId : null,
+                },
+              }
+            : prev
+        );
+        setFriendNotice(json.message || 'Updated.');
+        refreshCounts();
+      } else {
+        setFriendNotice(json.error || 'Action failed.');
+      }
+    } catch {
+      setFriendNotice('Network error.');
+    } finally {
+      setFriendBusy(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -113,7 +233,8 @@ function ProfileContent() {
     );
   }
 
-  const { user, stats, isSelf } = data;
+  const { user, stats, isSelf, relationship } = data;
+  const isFriendOnline = Boolean(user._id && (onlineUserIds.has(user._id) || data.online));
 
   const memberSince = user.createdAt
     ? new Date(user.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
@@ -297,6 +418,24 @@ function ProfileContent() {
                         }}
                       >
                         You
+                      </span>
+                    )}
+                    {!isSelf && relationship?.status === 'friends' && isFriendOnline && (
+                      <span
+                        style={{
+                          fontSize: 11,
+                          fontWeight: 700,
+                          background: 'rgba(16, 185, 129, 0.14)',
+                          color: '#10b981',
+                          padding: '2px 8px',
+                          borderRadius: 12,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 5,
+                        }}
+                      >
+                        <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#10b981' }} />
+                        Online
                       </span>
                     )}
                   </div>
@@ -513,6 +652,23 @@ function ProfileContent() {
               </div>
             </div>
 
+            {/* Friend notice */}
+            {friendNotice && (
+              <div
+                style={{
+                  background: 'var(--brand-soft)',
+                  border: '1px solid var(--brand-border)',
+                  color: 'var(--brand)',
+                  borderRadius: 12,
+                  padding: '10px 14px',
+                  fontSize: 13.5,
+                  fontWeight: 700,
+                }}
+              >
+                {friendNotice}
+              </div>
+            )}
+
             {/* Quick Actions */}
             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
               {isSelf ? (
@@ -557,27 +713,170 @@ function ProfileContent() {
                   </Link>
                 </>
               ) : (
-                <Link
-                  href="/goals"
-                  style={{
-                    flex: 1,
-                    background: 'var(--brand)',
-                    color: '#fff',
-                    padding: '12px 18px',
-                    borderRadius: 12,
-                    fontWeight: 700,
-                    fontSize: 14,
-                    textDecoration: 'none',
-                    textAlign: 'center',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 8,
-                  }}
-                >
-                  <span>Explore Public Goals</span>
-                  <FiArrowRight style={{ fontSize: 14 }} />
-                </Link>
+                <>
+                  {relationship?.status === 'friends' ? (
+                    <>
+                      <Link
+                        href={`/friends?tab=messages&friend=${encodeURIComponent(user._id || '')}`}
+                        style={{
+                          flex: 1,
+                          minWidth: 160,
+                          background: 'var(--brand-gradient)',
+                          color: '#fff',
+                          padding: '12px 18px',
+                          borderRadius: 12,
+                          fontWeight: 700,
+                          fontSize: 14,
+                          textDecoration: 'none',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 8,
+                        }}
+                      >
+                        <FiMessageCircle style={{ fontSize: 15 }} />
+                        <span>Message Friend</span>
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => handleFriendshipAction('remove')}
+                        disabled={friendBusy}
+                        style={{
+                          background: 'var(--surface)',
+                          border: '1px solid var(--line)',
+                          color: 'var(--ink-muted)',
+                          padding: '12px 16px',
+                          borderRadius: 12,
+                          fontWeight: 700,
+                          fontSize: 13.5,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                        }}
+                      >
+                        <FiUserCheck style={{ color: '#10b981' }} />
+                        <span>Friends</span>
+                      </button>
+                    </>
+                  ) : relationship?.status === 'incoming_pending' ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleFriendshipAction('accept')}
+                        disabled={friendBusy}
+                        style={{
+                          flex: 1,
+                          background: 'var(--brand-gradient)',
+                          color: '#fff',
+                          border: 'none',
+                          padding: '12px 18px',
+                          borderRadius: 12,
+                          fontWeight: 700,
+                          fontSize: 14,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 6,
+                        }}
+                      >
+                        <FiCheck />
+                        <span>Accept Friend Request</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleFriendshipAction('decline')}
+                        disabled={friendBusy}
+                        style={{
+                          background: 'var(--surface)',
+                          border: '1px solid var(--line)',
+                          color: 'var(--ink-muted)',
+                          padding: '12px 16px',
+                          borderRadius: 12,
+                          fontWeight: 700,
+                          fontSize: 13.5,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 5,
+                        }}
+                      >
+                        <FiX />
+                        <span>Decline</span>
+                      </button>
+                    </>
+                  ) : relationship?.status === 'outgoing_pending' ? (
+                    <button
+                      type="button"
+                      onClick={() => handleFriendshipAction('cancel')}
+                      disabled={friendBusy}
+                      style={{
+                        flex: 1,
+                        background: 'rgba(245, 158, 11, 0.14)',
+                        border: '1px solid rgba(245, 158, 11, 0.4)',
+                        color: '#f59e0b',
+                        padding: '12px 18px',
+                        borderRadius: 12,
+                        fontWeight: 700,
+                        fontSize: 14,
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 8,
+                      }}
+                    >
+                      <FiClock />
+                      <span>Request Sent · Cancel</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleSendFriendRequest}
+                      disabled={friendBusy}
+                      style={{
+                        flex: 1,
+                        minWidth: 160,
+                        background: 'var(--brand-gradient)',
+                        color: '#fff',
+                        border: 'none',
+                        padding: '12px 18px',
+                        borderRadius: 12,
+                        fontWeight: 700,
+                        fontSize: 14,
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 8,
+                      }}
+                    >
+                      <FiUserPlus style={{ fontSize: 15 }} />
+                      <span>{friendBusy ? 'Sending...' : 'Add Friend'}</span>
+                    </button>
+                  )}
+                  <Link
+                    href="/goals"
+                    style={{
+                      background: 'var(--surface)',
+                      border: '1px solid var(--line)',
+                      color: 'var(--ink)',
+                      padding: '12px 18px',
+                      borderRadius: 12,
+                      fontWeight: 700,
+                      fontSize: 14,
+                      textDecoration: 'none',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 6,
+                    }}
+                  >
+                    <span>Goals</span>
+                    <FiArrowRight style={{ fontSize: 14 }} />
+                  </Link>
+                </>
               )}
             </div>
           </div>

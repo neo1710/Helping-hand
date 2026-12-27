@@ -1,12 +1,23 @@
 'use client';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { motion } from 'framer-motion';
-import { FiTarget, FiAward, FiMail, FiArrowLeft, FiCheck, FiUser, FiSmile } from 'react-icons/fi';
+import { FiTarget, FiAward, FiMail, FiArrowLeft, FiCheck, FiSmile, FiUsers } from 'react-icons/fi';
 import { useUser } from '@auth0/nextjs-auth0/client';
 import Navbar from '@/components/Navbar';
-import { ProfileSkeleton } from '@/components/Skeleton';
+import Avatar, { type AvatarConfig } from '@/components/Avatar';
+import { resolveAvatarConfig } from '@/components/Avatar3DModal';
+import { Canvas3DSkeleton, ProfileSkeleton } from '@/components/Skeleton';
 import { SignInPrompt } from '@/components/AuthGate';
+import { useRealtime } from '@/components/RealtimeProvider';
+
+const Avatar3DCanvas = dynamic(() => import('@/components/Avatar3DCanvas'), {
+  ssr: false,
+  loading: () => (
+    <Canvas3DSkeleton height="100%" borderRadius={22} label="Loading your 3D avatar..." />
+  ),
+});
 
 interface UserProfile {
   _id: string;
@@ -16,6 +27,7 @@ interface UserProfile {
   email: string;
   picture: string;
   bio: string;
+  customAvatar?: Partial<AvatarConfig> | null;
 }
 
 interface Invitation {
@@ -33,6 +45,7 @@ interface Invitation {
 
 export default function ProfilePage() {
   const { user, isLoading: authLoading } = useUser();
+  const { currentUserAvatar } = useRealtime();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [stats, setStats] = useState({ goalsCreated: 0, goalsCompleted: 0 });
   const [invitations, setInvitations] = useState<Invitation[]>([]);
@@ -458,6 +471,96 @@ export default function ProfilePage() {
                 </div>
               </div>
             )}
+
+            {/* Live 3D Companion Showcase */}
+            <div
+              style={{
+                background: 'var(--surface)',
+                borderRadius: 22,
+                padding: 'clamp(16px, 3vw, 22px)',
+                border: '1px solid var(--line)',
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))',
+                gap: 20,
+                alignItems: 'center',
+              }}
+            >
+              <div style={{ height: 300, borderRadius: 20, overflow: 'hidden' }}>
+                <Avatar3DCanvas
+                  config={resolveAvatarConfig(
+                    currentUserAvatar || profile?.customAvatar,
+                    profile?.name || 'Hero'
+                  )}
+                  compact
+                  badgeLabel={
+                    (currentUserAvatar || profile?.customAvatar)?.name || 'MY 3D COMPANION'
+                  }
+                />
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <Avatar
+                    config={resolveAvatarConfig(
+                      currentUserAvatar || profile?.customAvatar,
+                      profile?.name || 'Hero'
+                    )}
+                    size={42}
+                    glow
+                  />
+                  <div>
+                    <div style={{ fontSize: 17, fontWeight: 800, color: 'var(--ink)' }}>
+                      {(currentUserAvatar || profile?.customAvatar)?.name || 'My Hero Companion'}
+                    </div>
+                    <div style={{ fontSize: 12.5, color: 'var(--brand)', fontWeight: 600 }}>
+                      Live 3D Preview · Drag to spin
+                    </div>
+                  </div>
+                </div>
+                <p style={{ fontSize: 13.5, color: 'var(--ink-muted)', margin: 0, lineHeight: 1.55 }}>
+                  This 3D companion represents you on your profile, goal dashboard, and when friends chat with you live!
+                </p>
+                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                  <Link
+                    href="/avatar"
+                    style={{
+                      background: 'var(--brand-gradient)',
+                      color: '#fff',
+                      padding: '10px 16px',
+                      borderRadius: 11,
+                      fontWeight: 700,
+                      fontSize: 13.5,
+                      textDecoration: 'none',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                    }}
+                  >
+                    <FiSmile />
+                    <span>Customize 3D Avatar</span>
+                  </Link>
+                  <Link
+                    href="/friends"
+                    style={{
+                      background: 'var(--surface-raised)',
+                      border: '1px solid var(--line)',
+                      color: 'var(--ink)',
+                      padding: '10px 16px',
+                      borderRadius: 11,
+                      fontWeight: 700,
+                      fontSize: 13.5,
+                      textDecoration: 'none',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                    }}
+                  >
+                    <FiUsers />
+                    <span>Friends & Chat</span>
+                  </Link>
+                </div>
+              </div>
+            </div>
 
             {/* Profile Form */}
             <form

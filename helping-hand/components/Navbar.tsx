@@ -17,9 +17,12 @@ import {
   FiArrowRight,
   FiSmile,
   FiRepeat,
+  FiUsers,
 } from 'react-icons/fi';
 import ThemeToggle from './ThemeToggle';
 import BrandLogo from './BrandLogo';
+import Avatar from './Avatar';
+import { useRealtime } from './RealtimeProvider';
 
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -27,7 +30,15 @@ export default function Navbar() {
   const [isCompact, setIsCompact] = useState(false);
   const [isTiny, setIsTiny] = useState(false);
   const { user, isLoading } = useUser();
-  const [pendingCount, setPendingCount] = useState(0);
+  const {
+    isConnected,
+    currentUserAvatar,
+    pendingGoalNotificationsCount,
+    pendingFriendRequestsCount,
+    unreadMessagesCount,
+  } = useRealtime();
+  const pendingCount = pendingGoalNotificationsCount + pendingFriendRequestsCount;
+  const friendsBadge = pendingFriendRequestsCount + unreadMessagesCount;
 
   useEffect(() => {
     const onScroll = () => setIsScrolled(window.scrollY > 12);
@@ -53,38 +64,20 @@ export default function Navbar() {
     };
   }, []);
 
-  useEffect(() => {
-    if (!user) return;
-    let active = true;
-    fetch('/api/notifications')
-      .then(async (r) => {
-        if (r.ok && active) {
-          const data = await r.json();
-          if (typeof data.pendingActionCount === 'number') {
-            setPendingCount(data.pendingActionCount);
-          }
-        }
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [user]);
-
   const navLinks = [
     { href: '/goals', label: 'Goals' },
     { href: '/daily-goals', label: 'Daily Goals' },
+    { href: '/friends', label: 'Friends', badge: friendsBadge, liveDot: isConnected },
     { href: '/goals/new', label: 'New Goal' },
     { href: '/avatar', label: '3D Avatar' },
     { href: '/notifications', label: 'Notifications', badge: pendingCount },
     { href: '/profile', label: 'Profile' },
-    { href: '/#features', label: 'Features' },
-    { href: '/#how-it-works', label: 'How It Works' },
   ];
 
   const mobileNavItems = [
     { href: '/goals', label: 'All Goals', icon: FiTarget },
     { href: '/daily-goals', label: 'Daily Goals', icon: FiRepeat },
+    { href: '/friends', label: 'Friends & Chat', icon: FiUsers, badge: friendsBadge },
     { href: '/goals/new', label: 'Create New Goal', icon: FiPlusCircle },
     { href: '/avatar', label: '3D Avatar Studio', icon: FiSmile },
     { href: '/notifications', label: 'Notifications', icon: FiBell, badge: pendingCount },
@@ -172,7 +165,7 @@ export default function Navbar() {
                   flexWrap: 'nowrap',
                 }}
               >
-                {navLinks.map(({ href, label, badge }) => (
+                {navLinks.map(({ href, label, badge, liveDot }) => (
                   <Link
                     key={label}
                     href={href}
@@ -199,6 +192,18 @@ export default function Navbar() {
                     }}
                   >
                     <span>{label}</span>
+                    {liveDot && (
+                      <span
+                        title="Live updates connected"
+                        style={{
+                          width: 6,
+                          height: 6,
+                          borderRadius: '50%',
+                          background: '#10b981',
+                          boxShadow: '0 0 8px rgba(16, 185, 129, 0.7)',
+                        }}
+                      />
+                    )}
                     {badge !== undefined && badge > 0 && (
                       <span
                         style={{
@@ -289,7 +294,19 @@ export default function Navbar() {
                     }}
                     title="View & Edit Profile"
                   >
-                    {user.picture ? (
+                    {currentUserAvatar ? (
+                      <div
+                        style={{
+                          borderRadius: '50%',
+                          padding: 1,
+                          border: `2px solid ${currentUserAvatar.tone || 'var(--brand)'}`,
+                          boxShadow: `0 0 10px ${currentUserAvatar.tone || 'var(--neon-glow)'}`,
+                          display: 'flex',
+                        }}
+                      >
+                        <Avatar config={currentUserAvatar} size={28} />
+                      </div>
+                    ) : user.picture ? (
                       <img
                         src={user.picture}
                         alt={user.name || 'User avatar'}

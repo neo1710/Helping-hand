@@ -11,11 +11,15 @@ import {
   FiClock,
   FiArrowRight,
   FiCheckCircle,
+  FiUserPlus,
 } from 'react-icons/fi';
 import { useUser } from '@auth0/nextjs-auth0/client';
 import Navbar from '@/components/Navbar';
+import Avatar, { type AvatarConfig } from '@/components/Avatar';
+import { resolveAvatarConfig } from '@/components/Avatar3DModal';
 import { NotificationsSkeleton } from '@/components/Skeleton';
 import { SignInPrompt } from '@/components/AuthGate';
+import { useRealtime } from '@/components/RealtimeProvider';
 
 interface InvitedGoal {
   _id: string;
@@ -58,12 +62,26 @@ interface ReceivedRequest {
   joinedAt: string;
 }
 
+interface IncomingFriendRequest {
+  friendshipId: string;
+  createdAt: string;
+  user: {
+    _id: string;
+    username: string;
+    name: string;
+    picture?: string;
+    customAvatar?: Partial<AvatarConfig> | null;
+  };
+}
+
 export default function NotificationsPage() {
   const { user, isLoading: authLoading } = useUser();
-  const [activeTab, setActiveTab] = useState<'invites' | 'incoming' | 'sent'>('invites');
+  const { subscribe, refreshCounts } = useRealtime();
+  const [activeTab, setActiveTab] = useState<'invites' | 'incoming' | 'sent' | 'friends'>('invites');
   const [invitations, setInvitations] = useState<InvitedGoal[]>([]);
   const [sentRequests, setSentRequests] = useState<SentRequestGoal[]>([]);
   const [receivedRequests, setReceivedRequests] = useState<ReceivedRequest[]>([]);
+  const [friendRequests, setFriendRequests] = useState<IncomingFriendRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [actionSuccess, setActionSuccess] = useState('');
@@ -76,6 +94,7 @@ export default function NotificationsPage() {
         setInvitations(data.invitations || []);
         setSentRequests(data.sentRequests || []);
         setReceivedRequests(data.receivedRequests || []);
+        setFriendRequests(data.friendRequests || []);
       } else {
         setError(data.error || 'Failed to load notifications.');
       }
@@ -90,6 +109,44 @@ export default function NotificationsPage() {
     if (authLoading || !user) return;
     fetchNotifications();
   }, [user, authLoading]);
+
+  // Live updates for incoming friend requests & notifications
+  useEffect(() => {
+    if (!user) return;
+    return subscribe((event) => {
+      if (
+        event.type === 'friend:request' ||
+        event.type === 'friend:accepted' ||
+        event.type === 'friend:updated' ||
+        event.type === 'notifications:refresh'
+      ) {
+        fetchNotifications();
+      }
+    });
+  }, [user, subscribe]);
+
+  const handleRespondFriendRequest = async (friendshipId: string, action: 'accept' | 'decline') => {
+    try {
+      const res = await fetch(`/api/friends/${encodeURIComponent(friendshipId)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setFriendRequests((prev) => prev.filter((r) => r.friendshipId !== friendshipId));
+        setActionSuccess(
+          action === 'accept' ? data.message || 'Friend request accepted!' : 'Friend request declined.'
+        );
+        refreshCounts();
+        setTimeout(() => setActionSuccess(''), 3000);
+      } else {
+        alert(data.error || 'Failed to respond to friend request');
+      }
+    } catch {
+      alert('Error updating friend request');
+    }
+  };
 
   const handleRespondInvite = async (goalId: string, action: 'accept' | 'reject') => {
     try {
@@ -351,6 +408,43 @@ export default function NotificationsPage() {
                 }}
               >
                 {sentRequests.length}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('friends')}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '10px 18px',
+              borderRadius: 12,
+              border: `1.5px solid ${activeTab === 'friends' ? 'var(--brand)' : 'var(--line)'}`,
+              background: activeTab === 'friends' ? 'var(--brand-soft)' : 'var(--surface)',
+              color: activeTab === 'friends' ? 'var(--brand)' : 'var(--ink-muted)',
+              fontWeight: 700,
+              fontSize: 14,
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+              minHeight: 44,
+            }}
+          >
+            <FiUserPlus style={{ fontSize: 16 }} />
+            <span>Friend Requests</span>
+            {friendRequests.length > 0 && (
+              <span
+                style={{
+                  background: '#10b981',
+                  color: '#fff',
+                  padding: '2px 8px',
+                  borderRadius: 12,
+                  fontSize: 12,
+                  fontWeight: 800,
+                }}
+              >
+                {friendRequests.length}
               </span>
             )}
           </button>
@@ -741,6 +835,132 @@ export default function NotificationsPage() {
                     >
                       Cancel Request
                     </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+        {/* 4. Tab: Incoming Friend Requests */}
+        {!loading && activeTab === 'friends' && (
+          <div>
+            {friendRequests.length === 0 ? (
+              <div
+                style={{
+                  background: 'var(--surface)',
+                  borderRadius: 18,
+                  padding: '50px 20px',
+                  textAlign: 'center',
+                  border: '1px solid var(--line)',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
+                  <FiUserPlus style={{ fontSize: 40, color: 'var(--brand)' }} />
+                </div>
+                <h3 style={{ fontSize: 18, fontWeight: 700, color: 'var(--ink)', marginBottom: 6 }}>
+                  No pending friend requests
+                </h3>
+                <p style={{ color: 'var(--ink-muted)', fontSize: 14 }}>
+                  When someone sends you a friend request, it will pop up here live.
+                </p>
+                <Link
+                  href="/friends?tab=find"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    marginTop: 14,
+                    background: 'var(--brand)',
+                    color: '#fff',
+                    textDecoration: 'none',
+                    padding: '9px 18px',
+                    borderRadius: 10,
+                    fontWeight: 700,
+                    fontSize: 13.5,
+                  }}
+                >
+                  <span>Find Friends</span>
+                  <FiArrowRight style={{ fontSize: 14 }} />
+                </Link>
+              </div>
+            ) : (
+              <div style={{ display: 'grid', gap: 14 }}>
+                {friendRequests.map((req) => (
+                  <div
+                    key={req.friendshipId}
+                    style={{
+                      background: 'var(--surface)',
+                      borderRadius: 16,
+                      padding: 'clamp(16px, 3vw, 22px)',
+                      border: '1px solid var(--line)',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: 14,
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                      <Link href={`/profile/${encodeURIComponent(req.user.username)}`}>
+                        <Avatar
+                          config={resolveAvatarConfig(req.user.customAvatar, req.user.name)}
+                          size={50}
+                          glow
+                        />
+                      </Link>
+                      <div>
+                        <div style={{ fontSize: 17, fontWeight: 800, color: 'var(--ink)' }}>
+                          {req.user.name}
+                        </div>
+                        <Link
+                          href={`/profile/${encodeURIComponent(req.user.username)}`}
+                          style={{ fontSize: 13, color: 'var(--brand)', fontWeight: 600, textDecoration: 'none' }}
+                        >
+                          @{req.user.username} · View 3D Profile
+                        </Link>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        onClick={() => handleRespondFriendRequest(req.friendshipId, 'accept')}
+                        style={{
+                          background: 'var(--brand-gradient)',
+                          color: '#fff',
+                          border: 'none',
+                          padding: '10px 20px',
+                          borderRadius: 10,
+                          fontWeight: 700,
+                          fontSize: 13.5,
+                          cursor: 'pointer',
+                          minHeight: 42,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                        }}
+                      >
+                        <FiCheck style={{ fontSize: 16 }} />
+                        <span>Accept Friend</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleRespondFriendRequest(req.friendshipId, 'decline')}
+                        style={{
+                          background: 'transparent',
+                          color: 'var(--ink-muted)',
+                          border: '1px solid var(--line)',
+                          padding: '10px 16px',
+                          borderRadius: 10,
+                          fontWeight: 600,
+                          fontSize: 13.5,
+                          cursor: 'pointer',
+                          minHeight: 42,
+                        }}
+                      >
+                        Decline
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>

@@ -23,6 +23,7 @@ import { FiLogIn } from 'react-icons/fi';
 import Navbar from '@/components/Navbar';
 import Avatar, { AvatarConfig } from '@/components/Avatar';
 import { Canvas3DSkeleton } from '@/components/Skeleton';
+import { useRealtime } from '@/components/RealtimeProvider';
 
 // Dynamically load Three.js 3D viewport on client side only
 const Avatar3DCanvas = dynamic(() => import('@/components/Avatar3DCanvas'), {
@@ -324,6 +325,7 @@ type StudioTab = 'style' | 'hair' | 'face' | 'gear' | 'aura';
 export default function CustomAvatarStudioPage() {
   const router = useRouter();
   const { user, isLoading: authLoading } = useUser();
+  const { setCurrentUserAvatar } = useRealtime();
 
   const [avatar, setAvatar] = useState<AvatarConfig>({
     name: 'My Custom Companion',
@@ -379,6 +381,9 @@ export default function CustomAvatarStudioPage() {
       const data = await res.json();
 
       if (res.ok) {
+        if (data.customAvatar) {
+          setCurrentUserAvatar(data.customAvatar as AvatarConfig);
+        }
         setToastMsg('Custom avatar saved! Ready for your goal roadmap.');
         setTimeout(() => setToastMsg(''), 3500);
         if (redirectTarget) router.push(redirectTarget);
