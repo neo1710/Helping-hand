@@ -56,6 +56,19 @@ export type RealtimeEvent =
       timestamp: string;
     }
   | {
+      type: 'message:deleted';
+      conversationKey: string;
+      messageId: string;
+      byUserId: string;
+      timestamp: string;
+    }
+  | {
+      type: 'conversation:cleared';
+      conversationKey: string;
+      byUserId: string;
+      timestamp: string;
+    }
+  | {
       type: 'typing';
       conversationKey: string;
       senderId: string;

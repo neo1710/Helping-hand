@@ -4,7 +4,6 @@ import {
   Suspense,
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -132,6 +131,9 @@ function FriendsContent() {
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
+  const [clearingChat, setClearingChat] = useState(false);
+  const [deletingMessageId, setDeletingMessageId] = useState<string | null>(null);
+  const [hoveredMessageId, setHoveredMessageId] = useState<string | null>(null);
   const [typingByFriend, setTypingByFriend] = useState<Record<string, boolean>>({});
   const [show3DCompanion, setShow3DCompanion] = useState(true);
   const [friendWaveSignal, setFriendWaveSignal] = useState(0);
@@ -156,9 +158,23 @@ function FriendsContent() {
   const remoteTypingTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const selectedFriendIdRef = useRef(selectedFriendId);
 
+  const activeTabRef = useRef<TabKey>(activeTab);
+  const myUserIdRef = useRef<string>(currentDbUserId);
+  const threadFetchSeqRef = useRef(0);
+
   useEffect(() => {
     selectedFriendIdRef.current = selectedFriendId;
   }, [selectedFriendId]);
+
+  useEffect(() => {
+    activeTabRef.current = activeTab;
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (currentDbUserId) {
+      myUserIdRef.current = currentDbUserId;
+    }
+  }, [currentDbUserId]);
 
   useEffect(() => {
     const mqWide = window.matchMedia('(min-width: 1180px)');
@@ -183,15 +199,18 @@ function FriendsContent() {
     }, 3200);
   }, []);
 
-  // Load friends + requests
+  // Load friends + requests (always no-store to avoid stale caches)
   const fetchFriendsData = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     try {
-      const res = await fetch('/api/friends');
+      const res = await fetch('/api/friends', { cache: 'no-store' });
       const data = await res.json();
       if (!res.ok) {
         if (!silent) showToast(data.error || 'Failed to load friends.', 'error');
         return;
+      }
+      if (data.currentUserId) {
+        myUserIdRef.current = String(data.currentUserId);
       }
       setFriends(data.friends || []);
       setIncomingRequests(data.incomingRequests || []);
@@ -213,13 +232,16 @@ function FriendsContent() {
   useEffect(() => {
     if (authLoading || !user) return;
     let active = true;
-    fetch('/api/friends')
+    fetch('/api/friends', { cache: 'no-store' })
       .then(async (res) => {
         const data = await res.json();
         if (!active) return;
         if (!res.ok) {
           showToast(data.error || 'Failed to load friends.', 'error');
           return;
+        }
+        if (data.currentUserId) {
+          myUserIdRef.current = String(data.currentUserId);
         }
         setFriends(data.friends || []);
         setIncomingRequests(data.incomingRequests || []);
@@ -287,17 +309,90 @@ function FriendsContent() {
     [refreshCounts]
   );
 
+  // Silent thread sync to catch up after reconnects, tab switches, or multi-worker deployments
+  const syncActiveThread = useCallback(
+    async (friendId: string) => {
+      if (!friendId) return;
+      const seq = ++threadFetchSeqRef.current;
+      try {
+        const res = await fetch(`/api/messages/${encodeURIComponent(friendId)}`, {
+          cache: 'no-store',
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        // Ignore stale out-of-order responses or if user switched chats
+        if (seq !== threadFetchSeqRef.current || selectedFriendIdRef.current !== friendId) {
+          return;
+        }
+        const serverMessages: RealtimeMessagePayload[] = data.messages || [];
+        let hasNewIncoming = false;
+
+        setMessages((prev) => {
+          const sameLength = prev.length === serverMessages.length;
+          const identical =
+            sameLength &&
+            prev.every(
+              (m, i) =>
+                m._id === serverMessages[i]._id &&
+                m.readAt === serverMessages[i].readAt &&
+                m.content === serverMessages[i].content
+            );
+          if (identical) return prev;
+
+          const prevIds = new Set(prev.map((m) => m._id));
+          const myId = myUserIdRef.current;
+          for (const sm of serverMessages) {
+            if (!prevIds.has(sm._id) && myId && sm.senderId !== myId) {
+              hasNewIncoming = true;
+            }
+          }
+          return serverMessages;
+        });
+
+        const lastMsg = serverMessages.length > 0 ? serverMessages[serverMessages.length - 1] : null;
+        setFriends((prev) =>
+          prev.map((f) =>
+            f.user._id === friendId
+              ? {
+                  ...f,
+                  lastMessage: lastMsg
+                    ? {
+                        _id: lastMsg._id,
+                        content: lastMsg.content,
+                        senderId: lastMsg.senderId,
+                        createdAt: lastMsg.createdAt,
+                        readAt: lastMsg.readAt,
+                      }
+                    : null,
+                }
+              : f
+          )
+        );
+
+        if (hasNewIncoming) {
+          setFriendWaveSignal((n) => n + 1);
+          setTypingByFriend((prev) => ({ ...prev, [friendId]: false }));
+          markThreadRead(friendId);
+        }
+      } catch {
+        // ignore transient sync failure
+      }
+    },
+    [markThreadRead]
+  );
+
   // Load selected friend's conversation
   useEffect(() => {
     if (!user || !selectedFriendId || activeTab !== 'messages') return;
     let active = true;
+    const seq = ++threadFetchSeqRef.current;
     const loader = requestAnimationFrame(() => {
       if (active) setLoadingMessages(true);
     });
-    fetch(`/api/messages/${encodeURIComponent(selectedFriendId)}`)
+    fetch(`/api/messages/${encodeURIComponent(selectedFriendId)}`, { cache: 'no-store' })
       .then(async (res) => {
         const data = await res.json();
-        if (!active) return;
+        if (!active || seq !== threadFetchSeqRef.current) return;
         if (res.ok) {
           setMessages(data.messages || []);
           markThreadRead(selectedFriendId);
@@ -306,10 +401,10 @@ function FriendsContent() {
         }
       })
       .catch(() => {
-        if (active) setMessages([]);
+        if (active && seq === threadFetchSeqRef.current) setMessages([]);
       })
       .finally(() => {
-        if (active) setLoadingMessages(false);
+        if (active && seq === threadFetchSeqRef.current) setLoadingMessages(false);
       });
 
     return () => {
@@ -317,6 +412,41 @@ function FriendsContent() {
       cancelAnimationFrame(loader);
     };
   }, [user, selectedFriendId, activeTab, markThreadRead]);
+
+  // Safety catch-up polling & visibility sync so live chats never miss updates
+  useEffect(() => {
+    if (!user) return;
+
+    const handleWake = () => {
+      if (document.visibilityState !== 'visible') return;
+      fetchFriendsData(true);
+      if (activeTabRef.current === 'messages' && selectedFriendIdRef.current) {
+        syncActiveThread(selectedFriendIdRef.current);
+      }
+    };
+
+    const threadInterval = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      if (activeTabRef.current === 'messages' && selectedFriendIdRef.current) {
+        syncActiveThread(selectedFriendIdRef.current);
+      }
+    }, 4000);
+
+    const friendsInterval = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      fetchFriendsData(true);
+    }, 10000);
+
+    document.addEventListener('visibilitychange', handleWake);
+    window.addEventListener('focus', handleWake);
+
+    return () => {
+      clearInterval(threadInterval);
+      clearInterval(friendsInterval);
+      document.removeEventListener('visibilitychange', handleWake);
+      window.removeEventListener('focus', handleWake);
+    };
+  }, [user, fetchFriendsData, syncActiveThread]);
 
   // Auto-scroll to bottom when messages change
   useEffect(() => {
@@ -370,7 +500,13 @@ function FriendsContent() {
   useEffect(() => {
     if (!user) return;
     const unsub = subscribe((event) => {
-      if (event.type === 'friend:request') {
+      if (event.type === 'connected') {
+        myUserIdRef.current = event.userId;
+        fetchFriendsData(true);
+        if (activeTabRef.current === 'messages' && selectedFriendIdRef.current) {
+          syncActiveThread(selectedFriendIdRef.current);
+        }
+      } else if (event.type === 'friend:request') {
         fetchFriendsData(true);
         showToast(`${event.fromUser.name} sent you a friend request!`);
       } else if (event.type === 'friend:accepted') {
@@ -390,9 +526,11 @@ function FriendsContent() {
         }
       } else if (event.type === 'message:new') {
         const msg = event.message;
-        const otherId = msg.senderId === currentDbUserId ? msg.recipientId : msg.senderId;
-        const isFromOther = msg.senderId !== currentDbUserId;
-        const isViewing = selectedFriendIdRef.current === otherId;
+        const myId = myUserIdRef.current || currentDbUserId;
+        const otherId = myId && msg.senderId === myId ? msg.recipientId : msg.senderId;
+        const isFromOther = myId ? msg.senderId !== myId : true;
+        const isViewing =
+          activeTabRef.current === 'messages' && selectedFriendIdRef.current === otherId;
 
         setFriends((prev) => {
           const updated = prev.map((f) => {
@@ -434,6 +572,32 @@ function FriendsContent() {
             m.recipientId === readerId && !m.readAt ? { ...m, readAt: event.readAt } : m
           )
         );
+      } else if (event.type === 'message:deleted') {
+        const { conversationKey, messageId } = event;
+        setMessages((prev) => prev.filter((m) => m._id !== messageId));
+        fetchFriendsData(true);
+        refreshCounts();
+        setFriends((prev) =>
+          prev.map((f) =>
+            f.conversationKey === conversationKey && f.lastMessage?._id === messageId
+              ? { ...f, lastMessage: null }
+              : f
+          )
+        );
+      } else if (event.type === 'conversation:cleared') {
+        const { conversationKey } = event;
+        setFriends((prev) => {
+          const target = prev.find((f) => f.conversationKey === conversationKey);
+          if (target && target.user._id === selectedFriendIdRef.current) {
+            setMessages([]);
+          }
+          return prev.map((f) =>
+            f.conversationKey === conversationKey
+              ? { ...f, lastMessage: null, unreadCount: 0 }
+              : f
+          );
+        });
+        refreshCounts();
       } else if (event.type === 'typing') {
         const senderId = event.senderId;
         setTypingByFriend((prev) => ({ ...prev, [senderId]: event.isTyping }));
@@ -451,7 +615,7 @@ function FriendsContent() {
     return () => {
       unsub();
     };
-  }, [user, subscribe, fetchFriendsData, showToast, currentDbUserId, markThreadRead]);
+  }, [user, subscribe, fetchFriendsData, syncActiveThread, showToast, currentDbUserId, markThreadRead, refreshCounts]);
 
   const setBusy = (key: string, value: boolean) => {
     setBusyIds((prev) => ({ ...prev, [key]: value }));
@@ -608,6 +772,94 @@ function FriendsContent() {
     }
   };
 
+  const handleDeleteMessage = async (messageId: string) => {
+    if (!selectedFriendId || deletingMessageId) return;
+    if (!confirm('Permanently delete this message for both of you?')) return;
+
+    setDeletingMessageId(messageId);
+    try {
+      const res = await fetch(
+        `/api/messages/${encodeURIComponent(selectedFriendId)}/${encodeURIComponent(messageId)}`,
+        { method: 'DELETE' }
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Could not delete message.', 'error');
+        return;
+      }
+      setMessages((prev) => {
+        const next = prev.filter((m) => m._id !== messageId);
+        const newLast = next.length > 0 ? next[next.length - 1] : null;
+        setFriends((fPrev) =>
+          fPrev.map((f) =>
+            f.user._id === selectedFriendId
+              ? {
+                  ...f,
+                  lastMessage: newLast
+                    ? {
+                        _id: newLast._id,
+                        content: newLast.content,
+                        senderId: newLast.senderId,
+                        createdAt: newLast.createdAt,
+                        readAt: newLast.readAt,
+                      }
+                    : null,
+                }
+              : f
+          )
+        );
+        return next;
+      });
+      refreshCounts();
+      showToast('Message deleted permanently.');
+    } catch {
+      showToast('Network error deleting message.', 'error');
+    } finally {
+      setDeletingMessageId(null);
+    }
+  };
+
+  const handleClearConversation = async () => {
+    if (!selectedFriend || clearingChat) return;
+    if (
+      !confirm(
+        `Permanently clear all messages with ${selectedFriend.user.name}? This removes them from the database for both of you and cannot be undone.`
+      )
+    ) {
+      return;
+    }
+
+    setClearingChat(true);
+    try {
+      const res = await fetch(`/api/messages/${encodeURIComponent(selectedFriend.user._id)}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Could not clear conversation.', 'error');
+        return;
+      }
+      setMessages([]);
+      setFriends((prev) =>
+        prev.map((f) =>
+          f.user._id === selectedFriend.user._id
+            ? { ...f, lastMessage: null, unreadCount: 0 }
+            : f
+        )
+      );
+      refreshCounts();
+      showToast(
+        typeof data.deletedCount === 'number'
+          ? `Cleared ${data.deletedCount} message${data.deletedCount === 1 ? '' : 's'}.`
+          : 'Conversation cleared.'
+      );
+    } catch {
+      showToast('Network error clearing conversation.', 'error');
+    } finally {
+      setClearingChat(false);
+    }
+  };
+
   const openChatWithFriend = (friendId: string) => {
     setSelectedFriendId(friendId);
     setActiveTab('messages');
@@ -621,15 +873,8 @@ function FriendsContent() {
     [onlineUserIds]
   );
 
-  const selectedFriend = useMemo(
-    () => friends.find((f) => f.user._id === selectedFriendId) || null,
-    [friends, selectedFriendId]
-  );
-
-  const totalUnread = useMemo(
-    () => friends.reduce((acc, f) => acc + (f.unreadCount || 0), 0),
-    [friends]
-  );
+  const selectedFriend = friends.find((f) => f.user._id === selectedFriendId) || null;
+  const totalUnread = friends.reduce((acc, f) => acc + (f.unreadCount || 0), 0);
 
   const myAvatarCfg: AvatarConfig = resolveAvatarConfig(
     currentUserAvatar || mySummary?.customAvatar,
@@ -1223,6 +1468,29 @@ function FriendsContent() {
                           <FiBox style={{ fontSize: 14 }} />
                           <span>3D</span>
                         </button>
+                        <button
+                          type="button"
+                          onClick={handleClearConversation}
+                          disabled={clearingChat || messages.length === 0}
+                          title={messages.length === 0 ? 'No messages to clear' : 'Clear entire conversation permanently'}
+                          style={{
+                            background: 'var(--surface)',
+                            color: messages.length === 0 ? 'var(--ink-subtle)' : '#f87171',
+                            border: '1px solid var(--line)',
+                            borderRadius: 10,
+                            padding: '7px 10px',
+                            fontSize: 12,
+                            fontWeight: 700,
+                            cursor: clearingChat || messages.length === 0 ? 'not-allowed' : 'pointer',
+                            opacity: clearingChat || messages.length === 0 ? 0.5 : 1,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 5,
+                          }}
+                        >
+                          <FiTrash2 style={{ fontSize: 13 }} />
+                          {!isMobile && <span>{clearingChat ? 'Clearing...' : 'Clear'}</span>}
+                        </button>
                         <Link
                           href={`/profile/${encodeURIComponent(selectedFriend.user.username)}`}
                           title="View public profile"
@@ -1277,14 +1545,43 @@ function FriendsContent() {
                       ) : (
                         messages.map((m) => {
                           const isMine = m.senderId === currentDbUserId;
+                          const isHovered = hoveredMessageId === m._id;
+                          const isDeleting = deletingMessageId === m._id;
+                          const deleteBtn = (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteMessage(m._id)}
+                              disabled={isDeleting}
+                              title="Delete this message permanently"
+                              aria-label="Delete message"
+                              style={{
+                                background: 'transparent',
+                                border: 'none',
+                                color: isDeleting ? 'var(--ink-subtle)' : '#f87171',
+                                cursor: isDeleting ? 'wait' : 'pointer',
+                                padding: 5,
+                                borderRadius: 8,
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                opacity: isHovered || isMobile || isDeleting ? 0.9 : 0.25,
+                                transition: 'opacity 0.15s ease',
+                                flexShrink: 0,
+                              }}
+                            >
+                              <FiTrash2 style={{ fontSize: 13 }} />
+                            </button>
+                          );
                           return (
                             <div
                               key={m._id}
+                              onMouseEnter={() => setHoveredMessageId(m._id)}
+                              onMouseLeave={() => setHoveredMessageId((prev) => (prev === m._id ? null : prev))}
                               style={{
                                 display: 'flex',
                                 justifyContent: isMine ? 'flex-end' : 'flex-start',
-                                alignItems: 'flex-end',
-                                gap: 8,
+                                alignItems: 'center',
+                                gap: 6,
                               }}
                             >
                               {!isMine && (
@@ -1296,9 +1593,10 @@ function FriendsContent() {
                                   size={26}
                                 />
                               )}
+                              {isMine && deleteBtn}
                               <div
                                 style={{
-                                  maxWidth: '76%',
+                                  maxWidth: '72%',
                                   padding: '10px 14px',
                                   borderRadius: isMine ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
                                   background: isMine ? 'var(--brand-gradient)' : 'var(--surface-raised)',
@@ -1334,6 +1632,7 @@ function FriendsContent() {
                                   )}
                                 </div>
                               </div>
+                              {!isMine && deleteBtn}
                             </div>
                           );
                         })

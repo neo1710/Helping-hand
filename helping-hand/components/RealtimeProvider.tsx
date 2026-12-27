@@ -80,10 +80,14 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
 
   const refreshCounts = useCallback(async () => {
     try {
-      const res = await fetch('/api/notifications');
+      const res = await fetch('/api/notifications', { cache: 'no-store' });
       if (!res.ok) return;
       const data = await res.json();
-      if (data.currentUserId) setCurrentDbUserId(String(data.currentUserId));
+      if (data.currentUserId) {
+        const uid = String(data.currentUserId);
+        currentDbUserIdRef.current = uid;
+        setCurrentDbUserId(uid);
+      }
       if (typeof data.pendingActionCount === 'number') {
         setPendingGoalNotificationsCount(data.pendingActionCount);
       }
@@ -137,101 +141,145 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     };
   }, [user, isLoading]);
 
-  // Open SSE connection for live updates
+  // Open SSE connection for live updates with explicit reconnect on close/visibility
   useEffect(() => {
     if (isLoading || !user) {
       return;
     }
 
-    const source = new EventSource('/api/events');
+    let disposed = false;
+    let source: EventSource | null = null;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let retryDelay = 1500;
 
-    source.onopen = () => {
-      setIsConnected(true);
-    };
-
-    source.onmessage = (evt) => {
-      if (!evt.data) return;
-      let event: RealtimeEvent;
-      try {
-        event = JSON.parse(evt.data) as RealtimeEvent;
-      } catch {
-        return;
+    const connect = () => {
+      if (disposed) return;
+      if (source) {
+        source.close();
+        source = null;
       }
 
-      if (event.type === 'connected') {
-        setIsConnected(true);
-        setCurrentDbUserId(event.userId);
-        setOnlineUserIds(new Set(event.onlineUserIds));
-      } else if (event.type === 'presence') {
-        setOnlineUserIds((prev) => {
-          const next = new Set(prev);
-          if (event.online) next.add(event.userId);
-          else next.delete(event.userId);
-          return next;
-        });
-      } else if (event.type === 'friend:request') {
-        refreshCounts();
-        const currentPath = typeof window !== 'undefined' ? window.location.pathname : '';
-        if (currentPath !== '/friends') {
-          pushToast({
-            kind: 'friend_request',
-            title: `${event.fromUser.name} sent a friend request`,
-            body: `@${event.fromUser.username} wants to connect with you.`,
-            href: '/friends?tab=requests',
-            avatar: event.fromUser.customAvatar,
-          });
-        }
-      } else if (event.type === 'friend:accepted') {
-        refreshCounts();
-        pushToast({
-          kind: 'friend_accepted',
-          title: `${event.byUser.name} accepted your request!`,
-          body: `You can now chat with @${event.byUser.username} in real time.`,
-          href: `/friends?tab=messages&friend=${encodeURIComponent(event.byUser._id)}`,
-          avatar: event.byUser.customAvatar,
-        });
-      } else if (event.type === 'friend:updated') {
-        refreshCounts();
-      } else if (event.type === 'message:new') {
-        const isIncoming = event.message.senderId !== currentDbUserIdRef.current;
-        const currentPath = typeof window !== 'undefined' ? window.location.pathname : '';
-        const isViewingThisChat =
-          currentPath === '/friends' &&
-          activeChatFriendIdRef.current === event.message.senderId;
+      const es = new EventSource('/api/events', { withCredentials: true });
+      source = es;
 
-        if (isIncoming && !isViewingThisChat) {
+      es.onopen = () => {
+        retryDelay = 1500;
+        setIsConnected(true);
+      };
+
+      es.onmessage = (evt) => {
+        if (!evt.data) return;
+        let event: RealtimeEvent;
+        try {
+          event = JSON.parse(evt.data) as RealtimeEvent;
+        } catch {
+          return;
+        }
+
+        if (event.type === 'connected') {
+          setIsConnected(true);
+          currentDbUserIdRef.current = event.userId;
+          setCurrentDbUserId(event.userId);
+          setOnlineUserIds(new Set(event.onlineUserIds));
+          refreshCounts();
+        } else if (event.type === 'presence') {
+          setOnlineUserIds((prev) => {
+            const next = new Set(prev);
+            if (event.online) next.add(event.userId);
+            else next.delete(event.userId);
+            return next;
+          });
+        } else if (event.type === 'friend:request') {
+          refreshCounts();
+          const currentPath = typeof window !== 'undefined' ? window.location.pathname : '';
+          if (currentPath !== '/friends') {
+            pushToast({
+              kind: 'friend_request',
+              title: `${event.fromUser.name} sent a friend request`,
+              body: `@${event.fromUser.username} wants to connect with you.`,
+              href: '/friends?tab=requests',
+              avatar: event.fromUser.customAvatar,
+            });
+          }
+        } else if (event.type === 'friend:accepted') {
           refreshCounts();
           pushToast({
-            kind: 'message',
-            title: event.sender.name,
-            body:
-              event.message.content.length > 90
-                ? `${event.message.content.slice(0, 90)}…`
-                : event.message.content,
-            href: `/friends?tab=messages&friend=${encodeURIComponent(event.message.senderId)}`,
-            avatar: event.sender.customAvatar,
+            kind: 'friend_accepted',
+            title: `${event.byUser.name} accepted your request!`,
+            body: `You can now chat with @${event.byUser.username} in real time.`,
+            href: `/friends?tab=messages&friend=${encodeURIComponent(event.byUser._id)}`,
+            avatar: event.byUser.customAvatar,
           });
+        } else if (event.type === 'friend:updated') {
+          refreshCounts();
+        } else if (event.type === 'message:new') {
+          const isIncoming = event.message.senderId !== currentDbUserIdRef.current;
+          const currentPath = typeof window !== 'undefined' ? window.location.pathname : '';
+          const isViewingThisChat =
+            currentPath === '/friends' &&
+            activeChatFriendIdRef.current === event.message.senderId;
+
+          if (isIncoming && !isViewingThisChat) {
+            refreshCounts();
+            pushToast({
+              kind: 'message',
+              title: event.sender.name,
+              body:
+                event.message.content.length > 90
+                  ? `${event.message.content.slice(0, 90)}…`
+                  : event.message.content,
+              href: `/friends?tab=messages&friend=${encodeURIComponent(event.message.senderId)}`,
+              avatar: event.sender.customAvatar,
+            });
+          }
+        } else if (event.type === 'notifications:refresh') {
+          refreshCounts();
         }
-      } else if (event.type === 'notifications:refresh') {
+
+        // Broadcast to all subscribed page listeners
+        for (const cb of handlersRef.current) {
+          try {
+            cb(event);
+          } catch {
+            // ignore subscriber error
+          }
+        }
+      };
+
+      es.onerror = () => {
+        setIsConnected(false);
+        // If browser permanently closed the stream (e.g. dev HMR / 502 / restart), reconnect manually
+        if (es.readyState === EventSource.CLOSED && !disposed) {
+          if (reconnectTimer) clearTimeout(reconnectTimer);
+          const delay = retryDelay;
+          retryDelay = Math.min(retryDelay * 1.5, 10000);
+          reconnectTimer = setTimeout(connect, delay);
+        }
+      };
+    };
+
+    const handleReconnectOnWake = () => {
+      if (document.visibilityState === 'visible') {
         refreshCounts();
-      }
-
-      // Broadcast to all subscribed page listeners
-      for (const cb of handlersRef.current) {
-        try {
-          cb(event);
-        } catch {
-          // ignore subscriber error
+        if (!source || source.readyState === EventSource.CLOSED) {
+          retryDelay = 1500;
+          connect();
         }
       }
     };
 
-    source.onerror = () => {
-      setIsConnected(false);
-    };
+    connect();
+    document.addEventListener('visibilitychange', handleReconnectOnWake);
+    window.addEventListener('focus', handleReconnectOnWake);
+    window.addEventListener('online', handleReconnectOnWake);
 
     return () => {
-      source.close();
+      disposed = true;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      document.removeEventListener('visibilitychange', handleReconnectOnWake);
+      window.removeEventListener('focus', handleReconnectOnWake);
+      window.removeEventListener('online', handleReconnectOnWake);
+      source?.close();
       setIsConnected(false);
     };
   }, [user, isLoading, refreshCounts, pushToast]);

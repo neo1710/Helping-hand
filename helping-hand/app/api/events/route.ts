@@ -23,6 +23,7 @@ export async function GET(req: NextRequest) {
     const stream = new ReadableStream({
       start(controller) {
         let closed = false;
+        let cleaned = false;
 
         const safeSend = (raw: string) => {
           if (closed) return;
@@ -39,6 +40,9 @@ export async function GET(req: NextRequest) {
         };
 
         const { unsubscribe, becameOnline } = subscribeUser(userId, sendEvent);
+
+        // Immediately flush retry interval + comment so browsers & proxies open the stream
+        safeSend(`retry: 2000\n: connected\n\n`);
 
         // Send initial connected snapshot with currently online friends
         sendEvent({
@@ -58,19 +62,18 @@ export async function GET(req: NextRequest) {
           });
         }
 
-        // Periodic SSE comment heartbeat to keep proxies/connections alive
+        // Periodic SSE comment heartbeat (15s) to prevent proxy/idle timeouts
         const heartbeat = setInterval(() => {
           safeSend(`: heartbeat ${Date.now()}\n\n`);
-        }, 25000);
+        }, 15000);
 
         cleanup = () => {
-          if (cleanup === null) return;
-          const localUnsub = unsubscribe;
-          cleanup = null;
+          if (cleaned) return;
+          cleaned = true;
           closed = true;
           clearInterval(heartbeat);
 
-          const wentOffline = localUnsub();
+          const wentOffline = unsubscribe();
           if (wentOffline) {
             getAcceptedFriendIds(userId)
               .then((ids) => {
@@ -105,7 +108,7 @@ export async function GET(req: NextRequest) {
     return new Response(stream, {
       headers: {
         'Content-Type': 'text/event-stream; charset=utf-8',
-        'Cache-Control': 'no-cache, no-transform',
+        'Cache-Control': 'no-cache, no-store, no-transform',
         Connection: 'keep-alive',
         'X-Accel-Buffering': 'no',
       },

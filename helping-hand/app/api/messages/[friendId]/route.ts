@@ -65,13 +65,16 @@ export async function GET(req: NextRequest, context: RouteContext) {
       createdAt: m.createdAt.toISOString(),
     }));
 
-    return NextResponse.json({
-      conversationKey,
-      friend: sanitizeUserSummary(friend),
-      online: isUserOnline(friendId),
-      messages,
-      hasMore: rawMessages.length === limit,
-    });
+    return NextResponse.json(
+      {
+        conversationKey,
+        friend: sanitizeUserSummary(friend),
+        online: isUserOnline(friendId),
+        messages,
+        hasMore: rawMessages.length === limit,
+      },
+      { headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
+    );
   } catch (err: unknown) {
     console.error('GET /api/messages/[friendId] error:', err);
     return handleApiAuthError(err, 'Failed to fetch messages');
@@ -146,5 +149,53 @@ export async function POST(req: NextRequest, context: RouteContext) {
   } catch (err: unknown) {
     console.error('POST /api/messages/[friendId] error:', err);
     return handleApiAuthError(err, 'Failed to send message');
+  }
+}
+
+export async function DELETE(_req: NextRequest, context: RouteContext) {
+  try {
+    const { friendId } = await context.params;
+    if (!friendId || !mongoose.Types.ObjectId.isValid(friendId)) {
+      return NextResponse.json({ error: 'Invalid friend ID.' }, { status: 400 });
+    }
+
+    const currentUser = await getOrCreateCurrentUser();
+    await connectDB();
+    const meId = String(currentUser._id);
+
+    const isFriend = await areFriends(meId, friendId);
+    if (!isFriend) {
+      return NextResponse.json(
+        { error: 'You can only clear conversations with accepted friends.' },
+        { status: 403 }
+      );
+    }
+
+    const conversationKey = makePairKey(meId, friendId);
+    const result = await Message.deleteMany({ conversationKey });
+    const nowIso = new Date().toISOString();
+
+    emitToUser(friendId, {
+      type: 'conversation:cleared',
+      conversationKey,
+      byUserId: meId,
+      timestamp: nowIso,
+    });
+    emitToUser(meId, {
+      type: 'conversation:cleared',
+      conversationKey,
+      byUserId: meId,
+      timestamp: nowIso,
+    });
+    emitToUser(friendId, { type: 'notifications:refresh', timestamp: nowIso });
+    emitToUser(meId, { type: 'notifications:refresh', timestamp: nowIso });
+
+    return NextResponse.json({
+      deletedCount: result.deletedCount || 0,
+      message: 'Conversation cleared permanently.',
+    });
+  } catch (err: unknown) {
+    console.error('DELETE /api/messages/[friendId] error:', err);
+    return handleApiAuthError(err, 'Failed to clear conversation');
   }
 }

@@ -112,16 +112,19 @@ export async function GET() {
 
     const pendingActionCount = invitations.length + receivedRequests.length;
 
-    return NextResponse.json({
-      currentUserId: String(currentUser._id),
-      invitations,
-      sentRequests,
-      receivedRequests,
-      friendRequests,
-      pendingFriendRequestsCount: friendRequests.length,
-      unreadMessagesCount,
-      pendingActionCount,
-    });
+    return NextResponse.json(
+      {
+        currentUserId: String(currentUser._id),
+        invitations,
+        sentRequests,
+        receivedRequests,
+        friendRequests,
+        pendingFriendRequestsCount: friendRequests.length,
+        unreadMessagesCount,
+        pendingActionCount,
+      },
+      { headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
+    );
   } catch (err: unknown) {
     console.error('GET /api/notifications error:', err);
     return handleApiAuthError(err, 'Failed to fetch notifications');

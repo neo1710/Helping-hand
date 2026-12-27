@@ -158,15 +158,18 @@ export async function GET() {
       });
     }
 
-    return NextResponse.json({
-      currentUserId: meStr,
-      currentUser: sanitizeUserSummary(currentUser),
-      friends,
-      incomingRequests,
-      outgoingRequests,
-      totalUnreadMessages,
-      pendingRequestCount: incomingRequests.length,
-    });
+    return NextResponse.json(
+      {
+        currentUserId: meStr,
+        currentUser: sanitizeUserSummary(currentUser),
+        friends,
+        incomingRequests,
+        outgoingRequests,
+        totalUnreadMessages,
+        pendingRequestCount: incomingRequests.length,
+      },
+      { headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
+    );
   } catch (err: unknown) {
     console.error('GET /api/friends error:', err);
     return handleApiAuthError(err, 'Failed to fetch friends');
