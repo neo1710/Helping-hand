@@ -5,7 +5,21 @@ import * as THREE from 'three';
 import { FiRotateCw, FiMaximize2, FiTarget, FiZoomIn, FiZoomOut } from 'react-icons/fi';
 import { HiSparkles } from 'react-icons/hi2';
 import { AvatarConfig } from './Avatar';
-import { buildAvatar, disposeObject, type AvatarParts } from './Avatar3DModel';
+import {
+  buildAvatar,
+  animateAvatarParts,
+  createGlowTexture,
+  disposeObject,
+  type AvatarParts,
+} from './Avatar3DModel';
+
+import {
+  DEFAULT_ROADMAP_CONFIG,
+  ROADMAP_THEMES,
+  ROADMAP_SPEEDS,
+  resolveRoadmapAccent,
+  type RoadmapConfig,
+} from '@/lib/roadmapThemes';
 
 export interface CheckpointRewardItem {
   checkpointIndex: number;
@@ -21,6 +35,7 @@ interface GoalJourney3DCanvasProps {
   avatarConfig: AvatarConfig;
   goalName: string;
   rewards?: CheckpointRewardItem[];
+  roadmapConfig?: RoadmapConfig;
   onSelectCheckpoint?: (info: {
     index: number;
     value: number;
@@ -181,12 +196,186 @@ interface Checkpoint3DMeta {
   value: number;
   reward: string;
   reached: boolean;
+  popTime: number;
   position: THREE.Vector3;
   meshGroup: THREE.Group;
   pinMesh: THREE.Mesh;
   pinMat: THREE.MeshStandardMaterial;
+  haloMesh: THREE.Mesh;
   haloMat: THREE.MeshBasicMaterial;
   baseMat: THREE.MeshStandardMaterial;
+  ringBurst: THREE.Mesh;
+  ringBurstMat: THREE.MeshBasicMaterial;
+}
+
+interface RoadPylonMeta {
+  t: number;
+  bulbMat: THREE.MeshBasicMaterial;
+  lit: boolean;
+}
+
+interface LiveThemeRefs {
+  scene: THREE.Scene;
+  renderer: THREE.WebGLRenderer;
+  fog: THREE.FogExp2;
+  sunLight: THREE.DirectionalLight;
+  rimLight: THREE.DirectionalLight;
+  bottomGlow: THREE.DirectionalLight;
+  avatarAuraLight: THREE.PointLight;
+  floorMat: THREE.MeshStandardMaterial;
+  mountainMat: THREE.MeshStandardMaterial;
+  floorGrid: THREE.GridHelper;
+  starField: THREE.Points;
+  starMat: THREE.PointsMaterial;
+  fireflies: THREE.Points;
+  fireflyMat: THREE.PointsMaterial;
+  auroraMesh: THREE.Mesh;
+  auroraMat: THREE.MeshBasicMaterial;
+  auroraSecondary: THREE.Mesh;
+  auroraSecondaryMat: THREE.MeshBasicMaterial;
+  asphaltMat: THREE.MeshStandardMaterial;
+  asphaltTex: THREE.CanvasTexture;
+  curbMat: THREE.MeshStandardMaterial;
+  skirtMat: THREE.MeshStandardMaterial;
+  edgeLineMat: THREE.MeshBasicMaterial;
+  neonMat: THREE.MeshBasicMaterial;
+  trailMat: THREE.MeshStandardMaterial;
+  gantryAccentMat: THREE.MeshStandardMaterial;
+  chevronGroup: THREE.Group;
+  pylonGroup: THREE.Group;
+  pylonMetas: RoadPylonMeta[];
+  groundAuraMat: THREE.MeshBasicMaterial;
+  wakeMat: THREE.PointsMaterial;
+  chevronMats: THREE.MeshBasicMaterial[];
+}
+
+function applyRoadmapTheme(refs: LiveThemeRefs, cfg: RoadmapConfig, avatarTone: string, checkpointMetas: Checkpoint3DMeta[]) {
+  const palette = ROADMAP_THEMES[cfg.theme] || ROADMAP_THEMES.ocean;
+  const accent = resolveRoadmapAccent(cfg, avatarTone);
+
+  refs.renderer.setClearColor(palette.bgHex, 1);
+  refs.fog.color.setHex(palette.bgHex);
+  refs.fog.density = palette.fogDensity;
+
+  refs.sunLight.color.setHex(palette.sunColor);
+  refs.sunLight.intensity = palette.isLight ? 2.6 : 2.2;
+  refs.rimLight.color.set(accent);
+  refs.bottomGlow.color.setHex(palette.bottomGlowColor);
+  refs.avatarAuraLight.color.set(accent);
+
+  refs.floorMat.color.setHex(palette.floorColor);
+  refs.mountainMat.color.setHex(palette.mountainColor);
+
+  // Update GridHelper colors & visibility
+  refs.floorGrid.visible = cfg.showGrid;
+  const gm = refs.floorGrid.material;
+  if (Array.isArray(gm)) {
+    gm.forEach((m, i) => {
+      if ('color' in m && m.color instanceof THREE.Color) {
+        m.color.setHex(i === 0 ? palette.gridPrimary : palette.gridSecondary);
+      }
+      m.transparent = true;
+      m.opacity = palette.isLight ? 0.28 : 0.36;
+    });
+  } else if ('color' in gm && gm.color instanceof THREE.Color) {
+    gm.color.setHex(palette.gridPrimary);
+    gm.transparent = true;
+    gm.opacity = palette.isLight ? 0.28 : 0.36;
+  }
+
+  // Atmosphere layers
+  const showStars = cfg.envEffect !== 'none' && !palette.isLight;
+  const showFireflies = cfg.envEffect === 'aurora' || cfg.envEffect === 'fireflies';
+  const showAurora = cfg.envEffect === 'aurora';
+
+  refs.starField.visible = showStars;
+  refs.starMat.color.setHex(palette.starColor);
+
+  refs.fireflies.visible = showFireflies;
+  refs.fireflyMat.color.set(accent);
+
+  refs.auroraMesh.visible = showAurora;
+  refs.auroraSecondary.visible = showAurora;
+  refs.auroraMat.color.setHex(palette.auroraPrimary);
+  refs.auroraSecondaryMat.color.setHex(palette.auroraSecondary);
+
+  // Highway deck material styles
+  switch (cfg.roadStyle) {
+    case 'obsidian':
+      refs.asphaltMat.map = null;
+      refs.asphaltMat.color.setHex(0x0b0f17);
+      refs.asphaltMat.roughness = 0.24;
+      refs.asphaltMat.metalness = 0.85;
+      refs.asphaltMat.transparent = false;
+      refs.asphaltMat.opacity = 1;
+      refs.curbMat.color.setHex(0x334155);
+      refs.curbMat.metalness = 0.85;
+      refs.skirtMat.color.setHex(0x05080d);
+      refs.neonMat.color.set(accent);
+      break;
+    case 'crystal':
+      refs.asphaltMat.map = null;
+      refs.asphaltMat.color.set(accent);
+      refs.asphaltMat.roughness = 0.12;
+      refs.asphaltMat.metalness = 0.25;
+      refs.asphaltMat.transparent = true;
+      refs.asphaltMat.opacity = 0.42;
+      refs.curbMat.color.setHex(0xcbd5e1);
+      refs.curbMat.metalness = 0.4;
+      refs.skirtMat.color.setHex(palette.mountainColor);
+      refs.neonMat.color.set(accent);
+      break;
+    case 'gold':
+      refs.asphaltMat.map = refs.asphaltTex;
+      refs.asphaltMat.color.setHex(0xf1f5f9);
+      refs.asphaltMat.roughness = 0.55;
+      refs.asphaltMat.metalness = 0.35;
+      refs.asphaltMat.transparent = false;
+      refs.asphaltMat.opacity = 1;
+      refs.curbMat.color.setHex(0xf59e0b);
+      refs.curbMat.metalness = 0.9;
+      refs.skirtMat.color.setHex(0x1c1917);
+      refs.neonMat.color.setHex(0xfbbf24);
+      break;
+    default:
+      // 'neon'
+      refs.asphaltMat.map = refs.asphaltTex;
+      refs.asphaltMat.color.setHex(palette.isLight ? 0xe2e8f0 : 0xffffff);
+      refs.asphaltMat.roughness = 0.8;
+      refs.asphaltMat.metalness = 0.15;
+      refs.asphaltMat.transparent = false;
+      refs.asphaltMat.opacity = 1;
+      refs.curbMat.color.setHex(palette.isLight ? 0x94a3b8 : 0x3b697c);
+      refs.curbMat.metalness = 0.35;
+      refs.skirtMat.color.setHex(palette.mountainColor);
+      refs.neonMat.color.set(accent);
+      break;
+  }
+  refs.asphaltMat.needsUpdate = true;
+
+  // Path accent glow color
+  refs.trailMat.color.set(accent);
+  refs.trailMat.emissive.set(accent);
+  refs.gantryAccentMat.color.set(accent);
+  refs.gantryAccentMat.emissive.set(accent);
+  refs.groundAuraMat.color.set(accent);
+  refs.wakeMat.color.set(accent);
+
+  // Detail toggles
+  refs.chevronGroup.visible = cfg.showChevrons;
+  refs.pylonGroup.visible = cfg.showPylons;
+
+  refs.pylonMetas.forEach((pm) => {
+    if (pm.lit) pm.bulbMat.color.set(accent);
+  });
+
+  checkpointMetas.forEach((m) => {
+    const col = m.reached ? accent : '#f59e0b';
+    m.pinMat.color.set(col);
+    m.pinMat.emissive.set(col);
+    m.haloMat.color.set(col);
+    m.ringBurstMat.color.set(accent);
+  });
 }
 
 const ROAD_SAMPLES = 400;
@@ -199,21 +388,28 @@ export default function GoalJourney3DCanvas({
   avatarConfig,
   goalName,
   rewards = [],
+  roadmapConfig = DEFAULT_ROADMAP_CONFIG,
   onSelectCheckpoint,
 }: GoalJourney3DCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const partsRef = useRef<AvatarParts | null>(null);
   const avatarGroupRef = useRef<THREE.Group | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
+  const themeRefs = useRef<LiveThemeRefs | null>(null);
 
   // Latest props in refs so the scene is NOT rebuilt when parents pass inline objects/functions
   const avatarConfigRef = useRef(avatarConfig);
   avatarConfigRef.current = avatarConfig;
   const avatarKey = JSON.stringify(avatarConfig);
+  const roadmapConfigRef = useRef<RoadmapConfig>(roadmapConfig);
+  roadmapConfigRef.current = roadmapConfig;
   const rewardsRef = useRef(rewards);
   rewardsRef.current = rewards;
   const onSelectRef = useRef(onSelectCheckpoint);
   onSelectRef.current = onSelectCheckpoint;
+
+  const activeAccent = resolveRoadmapAccent(roadmapConfig, avatarConfig.tone);
+  const activePalette = ROADMAP_THEMES[roadmapConfig.theme] || ROADMAP_THEMES.ocean;
 
   const [autoRotate, setAutoRotate] = useState(false);
   const autoRotateRef = useRef(false);
@@ -370,32 +566,101 @@ export default function GoalJourney3DCanvas({
     sunLight.position.set(12, 24, 15);
     scene.add(sunLight);
 
-    const rimLight = new THREE.DirectionalLight(0x22d3ee, 1.4);
+    const rimLight = new THREE.DirectionalLight(tone, 1.8);
     rimLight.position.set(-15, 12, -15);
     scene.add(rimLight);
 
-    const bottomGlow = new THREE.DirectionalLight(0x14b8a6, 0.75);
+    const bottomGlow = new THREE.DirectionalLight(0x14b8a6, 0.8);
     bottomGlow.position.set(0, -10, 5);
     scene.add(bottomGlow);
 
-    const avatarAuraLight = new THREE.PointLight(tone, 2.5, 9);
+    const avatarAuraLight = new THREE.PointLight(tone, 3.2, 10);
     scene.add(avatarAuraLight);
 
     /* ── 2. Environment ── */
+    const glowTex = createGlowTexture();
+
     const starGeo = new THREE.BufferGeometry();
-    const starCount = 320;
+    const starCount = 380;
     const starPositions = new Float32Array(starCount * 3);
     for (let i = 0; i < starCount; i++) {
-      starPositions[i * 3] = (Math.random() - 0.5) * 130;
-      starPositions[i * 3 + 1] = 4 + Math.random() * 60;
-      starPositions[i * 3 + 2] = (Math.random() - 0.5) * 130;
+      starPositions[i * 3] = (Math.random() - 0.5) * 140;
+      starPositions[i * 3 + 1] = 4 + Math.random() * 62;
+      starPositions[i * 3 + 2] = (Math.random() - 0.5) * 140;
     }
     starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
-    const starField = new THREE.Points(
-      starGeo,
-      new THREE.PointsMaterial({ color: 0xffffff, size: 0.28, transparent: true, opacity: 0.75 })
-    );
+    const starMat = new THREE.PointsMaterial({
+      color: 0xe0f2fe,
+      size: 0.42,
+      map: glowTex || undefined,
+      transparent: true,
+      opacity: 0.82,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const starField = new THREE.Points(starGeo, starMat);
     scene.add(starField);
+
+    // Floating valley fireflies / ambient dust motes around the highway
+    const fireflyCount = 90;
+    const fireflyGeo = new THREE.BufferGeometry();
+    const fireflyPos = new Float32Array(fireflyCount * 3);
+    const fireflyBaseY = new Float32Array(fireflyCount);
+    for (let i = 0; i < fireflyCount; i++) {
+      const fx = (Math.random() - 0.5) * 46;
+      const fz = (Math.random() - 0.5) * 34;
+      const fy = 0.4 + Math.random() * 6.5;
+      fireflyPos[i * 3] = fx;
+      fireflyPos[i * 3 + 1] = fy;
+      fireflyPos[i * 3 + 2] = fz;
+      fireflyBaseY[i] = fy;
+    }
+    fireflyGeo.setAttribute('position', new THREE.BufferAttribute(fireflyPos, 3));
+    const fireflyMat = new THREE.PointsMaterial({
+      color: tone,
+      size: 0.36,
+      map: glowTex || undefined,
+      transparent: true,
+      opacity: 0.68,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const fireflies = new THREE.Points(fireflyGeo, fireflyMat);
+    scene.add(fireflies);
+
+    // Distant translucent sky aurora ribbon behind the mountain range
+    const auroraCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-42, 13, -38),
+      new THREE.Vector3(-18, 17, -42),
+      new THREE.Vector3(6, 14, -40),
+      new THREE.Vector3(28, 19, -36),
+      new THREE.Vector3(46, 15, -30),
+    ]);
+    const auroraGeo = new THREE.TubeGeometry(auroraCurve, 64, 3.2, 6, false);
+    auroraGeo.scale(1, 1.3, 0.14);
+    const auroraMat = new THREE.MeshBasicMaterial({
+      color: tone,
+      transparent: true,
+      opacity: 0.14,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const auroraMesh = new THREE.Mesh(auroraGeo, auroraMat);
+    scene.add(auroraMesh);
+
+    const auroraSecondaryMat = new THREE.MeshBasicMaterial({
+      color: 0x2dd4bf,
+      transparent: true,
+      opacity: 0.1,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const auroraSecondary = new THREE.Mesh(auroraGeo, auroraSecondaryMat);
+    auroraSecondary.position.set(2, -1.8, -3);
+    auroraSecondary.rotation.y = 0.08;
+    scene.add(auroraSecondary);
 
     const bgGroup = new THREE.Group();
     const mountainMat = new THREE.MeshStandardMaterial({
@@ -421,7 +686,7 @@ export default function GoalJourney3DCanvas({
       bgGroup.add(m);
     });
 
-    const floorGeo = new THREE.PlaneGeometry(90, 90, 1, 1);
+    const floorGeo = new THREE.PlaneGeometry(96, 96, 1, 1);
     floorGeo.rotateX(-Math.PI / 2);
     const floor = new THREE.Mesh(
       floorGeo,
@@ -429,6 +694,16 @@ export default function GoalJourney3DCanvas({
     );
     floor.position.y = -0.4;
     bgGroup.add(floor);
+
+    // Subtle futuristic ground grid under the elevated highway
+    const floorGrid = new THREE.GridHelper(90, 36, 0x0f4c5c, 0x082330);
+    floorGrid.position.y = -0.37;
+    const gridMats = Array.isArray(floorGrid.material) ? floorGrid.material : [floorGrid.material];
+    gridMats.forEach((gm) => {
+      gm.transparent = true;
+      gm.opacity = 0.35;
+    });
+    bgGroup.add(floorGrid);
     scene.add(bgGroup);
 
     /* ── 3. Highway ── */
@@ -534,6 +809,69 @@ export default function GoalJourney3DCanvas({
     const dashGeo = buildDashes(ROAD_CURVE, roadLen);
     roadGroup.add(new THREE.Mesh(dashGeo, dashMat));
 
+    // Animated glowing energy chevrons gliding forward along the traveled road
+    const chevronShape = new THREE.Shape();
+    chevronShape.moveTo(-0.46, -0.2);
+    chevronShape.lineTo(0, 0.24);
+    chevronShape.lineTo(0.46, -0.2);
+    chevronShape.lineTo(0.32, -0.32);
+    chevronShape.lineTo(0, 0.02);
+    chevronShape.lineTo(-0.32, -0.32);
+    chevronShape.closePath();
+    const chevronGeo = new THREE.ShapeGeometry(chevronShape);
+    chevronGeo.rotateX(Math.PI / 2);
+
+    const chevronCount = 10;
+    const chevrons: THREE.Mesh[] = [];
+    const chevronMats: THREE.MeshBasicMaterial[] = [];
+    const chevronGroup = new THREE.Group();
+    for (let i = 0; i < chevronCount; i++) {
+      const cMat = new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.0,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const cm = new THREE.Mesh(chevronGeo, cMat);
+      chevronGroup.add(cm);
+      chevrons.push(cm);
+      chevronMats.push(cMat);
+    }
+    roadGroup.add(chevronGroup);
+
+    // Sleek roadside glowing light pylons alternating along the highway curbs
+    const pylonMetas: RoadPylonMeta[] = [];
+    const pylonGroupRoot = new THREE.Group();
+    const pylonPostMat = new THREE.MeshStandardMaterial({ color: 0x1e3a4a, roughness: 0.4, metalness: 0.72 });
+    const pylonCount = 12;
+    for (let i = 1; i < pylonCount; i++) {
+      const pt = i / pylonCount;
+      const fr = frameAt(ROAD_CURVE, pt, roadLen);
+      const side = i % 2 === 0 ? 1 : -1;
+      const pylonGroup = new THREE.Group();
+      pylonGroup.position.copy(fr.p).addScaledVector(fr.right, side * (TOTAL_HALF_W + 0.08));
+
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.045, 1.35, 8), pylonPostMat);
+      stem.position.y = 0.68;
+      pylonGroup.add(stem);
+
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.04, 0.06), pylonPostMat);
+      arm.position.set(side * 0.14, 1.36, 0);
+      pylonGroup.add(arm);
+
+      const bulbMat = new THREE.MeshBasicMaterial({ color: 0x335e70, transparent: true, opacity: 0.45 });
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), bulbMat);
+      bulb.position.set(side * 0.28, 1.32, 0);
+      pylonGroup.add(bulb);
+
+      pylonGroup.rotation.y = Math.atan2(fr.tangent.x, fr.tangent.z);
+      pylonGroupRoot.add(pylonGroup);
+      pylonMetas.push({ t: pt, bulbMat, lit: false });
+    }
+    roadGroup.add(pylonGroupRoot);
+
     // Support pillars
     const pillarMat = new THREE.MeshStandardMaterial({ color: 0x0e2936, roughness: 0.7, metalness: 0.4 });
     const pillarCapMat = new THREE.MeshStandardMaterial({ color: 0x265466, roughness: 0.3, metalness: 0.8 });
@@ -638,6 +976,25 @@ export default function GoalJourney3DCanvas({
     );
     goalBeam.position.y = 7.0;
     goalGroup.add(goalBeam);
+
+    // Rising golden beacon pulse rings ascending the goal light pillar
+    const goalPulseRings: THREE.Mesh[] = [];
+    for (let i = 0; i < 3; i++) {
+      const pr = new THREE.Mesh(
+        new THREE.TorusGeometry(0.7, 0.04, 10, 32),
+        new THREE.MeshBasicMaterial({
+          color: 0xfbbf24,
+          transparent: true,
+          opacity: 0.5,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      pr.rotation.x = Math.PI / 2;
+      pr.position.y = 1.6 + i * 3.5;
+      goalGroup.add(pr);
+      goalPulseRings.push(pr);
+    }
     scene.add(goalGroup);
 
     /* ── 5. Checkpoints ── */
@@ -702,12 +1059,26 @@ export default function GoalJourney3DCanvas({
         color: pinColor,
         wireframe: true,
         transparent: true,
-        opacity: isReached ? 0.7 : 0.35,
+        opacity: isReached ? 0.78 : 0.38,
       });
-      const halo = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.02, 8, 24), haloMat);
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.022, 8, 24), haloMat);
       halo.position.y = 0.95;
       halo.rotation.x = Math.PI / 2;
       g.add(halo);
+
+      // Unlock shockwave ring (expands when avatar crosses this milestone!)
+      const ringBurstMat = new THREE.MeshBasicMaterial({
+        color: tone,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const ringBurst = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.55, 32), ringBurstMat);
+      ringBurst.rotation.x = -Math.PI / 2;
+      ringBurst.position.y = 0.2;
+      g.add(ringBurst);
 
       cpGroup.add(g);
       checkpointMetas.push({
@@ -716,12 +1087,16 @@ export default function GoalJourney3DCanvas({
         value: milestoneVal,
         reward: rewardText,
         reached: isReached,
+        popTime: 0,
         position: roadsidePos.clone(),
         meshGroup: g,
         pinMesh,
         pinMat,
+        haloMesh: halo,
         haloMat,
         baseMat,
+        ringBurst,
+        ringBurstMat,
       });
     }
     checkpointMetasRef.current = checkpointMetas;
@@ -731,40 +1106,120 @@ export default function GoalJourney3DCanvas({
     scene.add(avatarRoot);
     avatarGroupRef.current = avatarRoot;
 
-    const avatarParts = buildAvatar(cfg, { withPedestal: false, withHoverRing: true });
+    // Enable FULL avatar look including auraEffect on the 3D Journey Roadmap!
+    const avatarParts = buildAvatar(cfg, { withPedestal: false, withHoverRing: true, withAura: true });
     avatarParts.root.scale.set(0.65, 0.65, 0.65);
     avatarRoot.add(avatarParts.root);
     partsRef.current = avatarParts;
 
-    const groundAuraGeo = new THREE.RingGeometry(0.2, 0.85, 32);
+    const groundAuraGeo = new THREE.PlaneGeometry(2.8, 2.8);
     groundAuraGeo.rotateX(-Math.PI / 2);
-    const groundAura = new THREE.Mesh(
-      groundAuraGeo,
-      new THREE.MeshBasicMaterial({
-        color: tone,
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.6,
-        depthWrite: false,
-      })
-    );
+    const groundAuraMat = new THREE.MeshBasicMaterial({
+      map: glowTex || undefined,
+      color: tone,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.65,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const groundAura = new THREE.Mesh(groundAuraGeo, groundAuraMat);
     scene.add(groundAura);
 
-    /* ── 7. Celebration sparkles ── */
-    const sparkCount = 80;
+    // Expanding golden shockwave ring for celebration cheer
+    const cheerRingMat = new THREE.MeshBasicMaterial({
+      color: 0xfbbf24,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const cheerRing = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.72, 48), cheerRingMat);
+    cheerRing.rotation.x = -Math.PI / 2;
+    scene.add(cheerRing);
+
+    /* ── 7. Celebration sparkles & slipstream wake ── */
+    const sparkCount = 96;
     const sparkGeo = new THREE.BufferGeometry();
     const sparkPositions = new Float32Array(sparkCount * 3);
     const sparkVelocities: THREE.Vector3[] = [];
     for (let i = 0; i < sparkCount; i++) {
       sparkVelocities.push(
-        new THREE.Vector3((Math.random() - 0.5) * 4.0, 1.5 + Math.random() * 4.5, (Math.random() - 0.5) * 4.0)
+        new THREE.Vector3((Math.random() - 0.5) * 4.2, 1.8 + Math.random() * 4.8, (Math.random() - 0.5) * 4.2)
       );
     }
     sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPositions, 3));
-    const sparkMat = new THREE.PointsMaterial({ color: 0xffd166, size: 0.35, transparent: true, opacity: 0 });
+    const sparkMat = new THREE.PointsMaterial({
+      color: 0xffd166,
+      size: 0.45,
+      map: glowTex || undefined,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
     const sparkles = new THREE.Points(sparkGeo, sparkMat);
     sparkles.frustumCulled = false;
     scene.add(sparkles);
+
+    // Trailing energy wake particles behind moving avatar
+    const wakeCount = 36;
+    const wakeGeo = new THREE.BufferGeometry();
+    const wakePos = new Float32Array(wakeCount * 3);
+    const wakeLife = new Float32Array(wakeCount);
+    wakeGeo.setAttribute('position', new THREE.BufferAttribute(wakePos, 3));
+    const wakeMat = new THREE.PointsMaterial({
+      color: tone,
+      size: 0.34,
+      map: glowTex || undefined,
+      transparent: true,
+      opacity: 0.75,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const wakePoints = new THREE.Points(wakeGeo, wakeMat);
+    wakePoints.frustumCulled = false;
+    scene.add(wakePoints);
+    let wakeCursor = 0;
+
+    // Register live theme references & apply current roadmap customization immediately
+    const liveRefs: LiveThemeRefs = {
+      scene,
+      renderer,
+      fog: scene.fog as THREE.FogExp2,
+      sunLight,
+      rimLight,
+      bottomGlow,
+      avatarAuraLight,
+      floorMat: floor.material as THREE.MeshStandardMaterial,
+      mountainMat,
+      floorGrid,
+      starField,
+      starMat,
+      fireflies,
+      fireflyMat,
+      auroraMesh,
+      auroraMat,
+      auroraSecondary,
+      auroraSecondaryMat,
+      asphaltMat,
+      asphaltTex,
+      curbMat,
+      skirtMat,
+      edgeLineMat,
+      neonMat,
+      trailMat,
+      gantryAccentMat,
+      chevronGroup,
+      pylonGroup: pylonGroupRoot,
+      pylonMetas,
+      groundAuraMat,
+      wakeMat,
+      chevronMats,
+    };
+    themeRefs.current = liveRefs;
+    applyRoadmapTheme(liveRefs, roadmapConfigRef.current, tone, checkpointMetas);
 
     /* ── 8. Raycasting (listener on the container so pointer capture can't swallow clicks) ── */
     const raycaster = new THREE.Raycaster();
@@ -839,10 +1294,69 @@ export default function GoalJourney3DCanvas({
       currentFractionRef.current = Math.abs(diff) < 0.0003 ? targetFractionRef.current : cur0 + diff * (1 - Math.exp(-delta * 2.6));
       const cur = currentFractionRef.current;
       const t = mapT(cur);
+      const travelVelocity = Math.abs(cur - cur0) / Math.max(delta, 0.001);
+      const travelIntensity = Math.min(1, travelVelocity * 8);
 
       // Traveled track (starts at 0 and ends at the avatar)
       const activeSegments = Math.max(1, Math.min(ROAD_SAMPLES, Math.floor(t * ROAD_SAMPLES)));
       trailGeo.setDrawRange(0, activeSegments * 6);
+
+      // Dynamic ambient speed & accent from live roadmap customization
+      const liveCfg = roadmapConfigRef.current;
+      const speedMult = ROADMAP_SPEEDS.find((s) => s.id === liveCfg.ambientSpeed)?.mult ?? 1.0;
+      const liveAccent = resolveRoadmapAccent(liveCfg, tone);
+      const livePalette = ROADMAP_THEMES[liveCfg.theme] || ROADMAP_THEMES.ocean;
+      const envT = elapsed * speedMult;
+
+      // Pulsing neon shimmer along the road trim & traveled strip
+      trailMat.emissiveIntensity = 1.35 + Math.sin(envT * 3.5) * 0.35 + travelIntensity * 0.6;
+      neonMat.opacity = 0.72 + Math.sin(envT * 2.8) * 0.2;
+      gantryAccentMat.emissiveIntensity = 0.75 + Math.sin(envT * 3.0) * 0.35;
+
+      // Animated energy chevrons gliding forward along the traveled road
+      for (let i = 0; i < chevronCount; i++) {
+        const cm = chevrons[i];
+        const cMat = cm.material as THREE.MeshBasicMaterial;
+        const phase = (i / chevronCount + envT * 0.22) % 1;
+        const cu = phase * t;
+        if (cu < 0.03 || t < 0.08) {
+          cMat.opacity = 0;
+          continue;
+        }
+        const cFrame = frameAt(ROAD_CURVE, cu, roadLen);
+        cm.position.copy(cFrame.p).addScaledVector(cFrame.normal, 0.055);
+        cm.rotation.order = 'YXZ';
+        cm.rotation.set(
+          -Math.asin(Math.max(-0.5, Math.min(0.5, cFrame.tangent.y))),
+          Math.atan2(cFrame.tangent.x, cFrame.tangent.z),
+          0
+        );
+        const fadeEdge = Math.sin(phase * Math.PI);
+        cMat.opacity = fadeEdge * (0.45 + travelIntensity * 0.35);
+      }
+
+      // Dynamic roadside light pylons illuminate brightly as the avatar passes them
+      pylonMetas.forEach((pm) => {
+        const shouldLit = t >= pm.t;
+        if (shouldLit !== pm.lit) {
+          pm.lit = shouldLit;
+          pm.bulbMat.color.set(shouldLit ? liveAccent : '#335e70');
+          pm.bulbMat.opacity = shouldLit ? 0.98 : 0.42;
+        }
+      });
+
+      // Ambient sky aurora gentle undulation + drifting fireflies
+      const auroraBase = livePalette.isLight ? 0.08 : 0.11;
+      auroraMat.opacity = auroraBase + Math.sin(envT * 0.7) * 0.045;
+      auroraSecondaryMat.opacity = auroraBase * 0.75 + Math.cos(envT * 0.55) * 0.035;
+      auroraMesh.position.y = Math.sin(envT * 0.35) * 0.8;
+      starField.rotation.y = envT * 0.008;
+
+      const fArr = fireflyGeo.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < fireflyCount; i++) {
+        fArr.setY(i, fireflyBaseY[i] + Math.sin(envT * 1.1 + i * 0.8) * 0.38);
+      }
+      fArr.needsUpdate = true;
 
       ROAD_CURVE.getPointAt(t, posOnCurve);
 
@@ -852,7 +1366,9 @@ export default function GoalJourney3DCanvas({
       dYaw = Math.atan2(Math.sin(dYaw), Math.cos(dYaw));
       smoothYaw += dYaw * (1 - Math.exp(-delta * 7));
 
-      let avatarYOffset = AVATAR_BASE_Y + Math.sin(elapsed * 2.6) * 0.04;
+      let avatarYOffset =
+        AVATAR_BASE_Y +
+        Math.sin(elapsed * (2.6 + travelIntensity * 5.0)) * (0.045 + travelIntensity * 0.055);
 
       // Celebration
       const cel = celebrationRef.current;
@@ -862,11 +1378,15 @@ export default function GoalJourney3DCanvas({
           sparkPositions.fill(0);
         }
         cel.time += delta;
-        // ease-out spin: fast burst that settles instead of snapping
         const k = Math.min(1, cel.time / 1.8);
         const spin = (1 - Math.pow(1 - k, 3)) * Math.PI * 4;
         avatarRoot.rotation.set(0, smoothYaw + spin, 0);
-        avatarYOffset += Math.abs(Math.sin(Math.min(cel.time, 1.6) * 6.0)) * 0.55 * (1 - k * 0.6);
+        avatarYOffset += Math.abs(Math.sin(Math.min(cel.time, 1.6) * 6.0)) * 0.58 * (1 - k * 0.55);
+
+        cheerRing.position.set(posOnCurve.x, posOnCurve.y + CURB_H + 0.05, posOnCurve.z);
+        const ringScale = 0.6 + cel.time * 2.8;
+        cheerRing.scale.set(ringScale, ringScale, 1);
+        cheerRingMat.opacity = Math.max(0, 0.85 - cel.time * 0.55);
 
         sparkles.position.copy(posOnCurve).y += 1.2;
         sparkMat.opacity = Math.max(0, 1.0 - cel.time / 2.2);
@@ -880,16 +1400,43 @@ export default function GoalJourney3DCanvas({
         if (cel.time > 2.2) {
           cel.active = false;
           sparkMat.opacity = 0;
+          cheerRingMat.opacity = 0;
         }
       } else {
         avatarRoot.rotation.set(0, smoothYaw, 0);
+        cheerRingMat.opacity = 0;
       }
 
       avatarRoot.position.set(posOnCurve.x, posOnCurve.y + avatarYOffset, posOnCurve.z);
-      avatarAuraLight.position.set(posOnCurve.x, posOnCurve.y + 1.2, posOnCurve.z);
-      groundAura.position.set(posOnCurve.x, posOnCurve.y + CURB_H + 0.02, posOnCurve.z);
-      groundAura.rotation.y = elapsed * 1.2;
+      avatarAuraLight.position.set(posOnCurve.x, posOnCurve.y + 1.35, posOnCurve.z);
+      avatarAuraLight.intensity = 2.9 + travelIntensity * 1.4 + Math.sin(elapsed * 4) * 0.35;
+      groundAura.position.set(posOnCurve.x, posOnCurve.y + CURB_H + 0.025, posOnCurve.z);
+      const auraPulse = 1 + Math.sin(elapsed * 3.5) * 0.08 + travelIntensity * 0.16;
+      groundAura.scale.set(auraPulse, auraPulse, 1);
       focusRef.current.copy(posOnCurve);
+
+      // Trailing energy wake particles behind moving avatar
+      const wakeAttr = wakeGeo.attributes.position as THREE.BufferAttribute;
+      if (travelIntensity > 0.06 || Math.random() < 0.25) {
+        const idx = wakeCursor % wakeCount;
+        wakeCursor++;
+        wakeAttr.setXYZ(
+          idx,
+          posOnCurve.x + (Math.random() - 0.5) * 0.6,
+          posOnCurve.y + 0.35 + Math.random() * 0.65,
+          posOnCurve.z + (Math.random() - 0.5) * 0.6
+        );
+        wakeLife[idx] = 1.0;
+      }
+      for (let i = 0; i < wakeCount; i++) {
+        if (wakeLife[i] > 0) {
+          wakeLife[i] = Math.max(0, wakeLife[i] - delta * (travelIntensity > 0.06 ? 1.5 : 1.1));
+          wakeAttr.setY(i, wakeAttr.getY(i) + delta * 0.45);
+        } else {
+          wakeAttr.setY(i, -99);
+        }
+      }
+      wakeAttr.needsUpdate = true;
 
       // Blink
       blinkIn -= delta;
@@ -898,29 +1445,58 @@ export default function GoalJourney3DCanvas({
         blinkIn = 2.5 + Math.random() * 3.0;
       }
       blinkLeft -= delta;
-      avatarParts.eyes.children.forEach((eye) => (eye.scale.y = blinkLeft > 0 ? 0.12 : 1.0));
 
-      // Goal & checkpoint animation + live reached-state updates
-      trophyCore.rotation.y = elapsed * 1.5;
-      trophyCore.rotation.x = Math.sin(elapsed) * 0.3;
-      trophyRing1.rotation.y = -elapsed * 0.8;
-      trophyRing2.rotation.z = elapsed * 1.2;
+      // FULL shared character animation (head tilt, arms, travel stride, wings, cape, jetpack, halo, aura FX!)
+      animateAvatarParts(avatarParts, elapsed, delta, {
+        expression: cfg.expression || 'happy',
+        celebrating: cel.active,
+        blinkOpen: blinkLeft <= 0,
+        travelSpeed: travelIntensity,
+      });
 
+      // Goal monument animation + rising golden pulse rings
+      trophyCore.rotation.y = elapsed * 1.6;
+      trophyCore.rotation.x = Math.sin(elapsed * 1.2) * 0.32;
+      trophyRing1.rotation.y = -elapsed * 1.0;
+      trophyRing2.rotation.z = elapsed * 1.3;
+      goalPulseRings.forEach((pr, idx) => {
+        const cycle = (elapsed * 0.48 + idx / goalPulseRings.length) % 1;
+        pr.position.y = 0.6 + cycle * 9.5;
+        const sc = 0.75 + cycle * 0.9;
+        pr.scale.set(sc, sc, 1);
+        (pr.material as THREE.MeshBasicMaterial).opacity = Math.sin(cycle * Math.PI) * 0.62;
+      });
+
+      // Checkpoint live animation + unlock shockwave & pop bounce
       checkpointMetasRef.current.forEach((m) => {
         const reached = cur >= m.f - 0.002;
         if (reached !== m.reached) {
           m.reached = reached;
-          const col = reached ? tone : '#f59e0b';
+          if (reached) m.popTime = 1.0;
+          const col = reached ? liveAccent : '#f59e0b';
           m.pinMat.color.set(col);
           m.pinMat.emissive.set(col);
-          m.pinMat.emissiveIntensity = reached ? 1.1 : 0.5;
+          m.pinMat.emissiveIntensity = reached ? 1.2 : 0.5;
           m.haloMat.color.set(col);
-          m.haloMat.opacity = reached ? 0.7 : 0.35;
+          m.haloMat.opacity = reached ? 0.78 : 0.38;
           m.baseMat.color.setHex(reached ? 0x0f4c5c : 0x0b222e);
           m.pinMesh.geometry = reached ? geoReached : geoPending;
         }
-        m.pinMesh.rotation.y = elapsed * 1.8;
-        m.pinMesh.position.y = 0.95 + Math.sin(elapsed * 2 + m.index) * 0.04;
+        if (m.popTime > 0) {
+          m.popTime = Math.max(0, m.popTime - delta * 1.35);
+          const p = 1 - m.popTime;
+          const bounce = 1 + Math.sin(p * Math.PI) * 0.48;
+          m.pinMesh.scale.setScalar(bounce);
+          const burstScale = 0.6 + p * 3.4;
+          m.ringBurst.scale.set(burstScale, burstScale, 1);
+          m.ringBurstMat.opacity = Math.max(0, m.popTime * 0.85);
+        } else {
+          m.pinMesh.scale.setScalar(1);
+          m.ringBurstMat.opacity = 0;
+        }
+        m.pinMesh.rotation.y = elapsed * (m.reached ? 2.2 : 1.5);
+        m.pinMesh.position.y = 0.95 + Math.sin(elapsed * 2.2 + m.index) * 0.055;
+        m.haloMesh.rotation.z = -elapsed * 1.4;
       });
 
       // Camera
@@ -966,12 +1542,24 @@ export default function GoalJourney3DCanvas({
       resizeObserver.disconnect();
       container.removeEventListener('click', handleClickCanvas);
       disposeObject(scene);
-      [asphaltGeo, trailGeo, dashGeo, ...curbGeos, ...skirtGeos, ...edgeGeos, ...neonGeos, ...colGeoCache].forEach((g) =>
-        g.dispose()
-      );
+      [
+        asphaltGeo,
+        trailGeo,
+        dashGeo,
+        chevronGeo,
+        auroraGeo,
+        fireflyGeo,
+        wakeGeo,
+        ...curbGeos,
+        ...skirtGeos,
+        ...edgeGeos,
+        ...neonGeos,
+        ...colGeoCache,
+      ].forEach((g) => g.dispose());
       geoReached.dispose();
       geoPending.dispose();
       asphaltTex.dispose();
+      if (glowTex) glowTex.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
@@ -979,10 +1567,17 @@ export default function GoalJourney3DCanvas({
       partsRef.current = null;
       avatarGroupRef.current = null;
       cameraRef.current = null;
+      themeRefs.current = null;
     };
     // Rebuild only when the avatar look, checkpoint count or target actually change
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [avatarKey, numCheckpoints, target, inspectCheckpoint, triggerCelebration]);
+
+  /* ── Live Roadmap Customization Updates (no scene rebuild!) ── */
+  useEffect(() => {
+    if (!themeRefs.current) return;
+    applyRoadmapTheme(themeRefs.current, roadmapConfig, avatarConfig.tone, checkpointMetasRef.current);
+  }, [roadmapConfig, avatarConfig.tone]);
 
   /* ────────────────────────── DRAG & TOUCH CONTROLS ────────────────────────── */
   const handlePointerDown = (e: React.PointerEvent) => {
@@ -1029,15 +1624,32 @@ export default function GoalJourney3DCanvas({
     } catch {}
   };
 
-  const handleWheel = (e: React.WheelEvent) => {
-    e.stopPropagation();
-    const dir = e.deltaY > 0 ? 1 : -1;
-    if (cameraModeRef.current === 'free') {
-      orbitRef.current.radius = Math.max(5, Math.min(32, orbitRef.current.radius + dir * 1.2));
-    } else if (cameraModeRef.current === 'follow') {
-      zoomRef.current = Math.max(0.55, Math.min(2.2, zoomRef.current + dir * 0.1));
-    }
-  };
+  /* ── Non-passive Wheel Listener (stops page scrolling while zooming canvas) ── */
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const dir = e.deltaY > 0 ? 1 : -1;
+      if (cameraModeRef.current === 'free') {
+        orbitRef.current.radius = Math.max(5, Math.min(32, orbitRef.current.radius + dir * 1.2));
+      } else if (cameraModeRef.current === 'follow') {
+        zoomRef.current = Math.max(0.55, Math.min(2.2, zoomRef.current + dir * 0.1));
+      } else {
+        const vec = cameraTargetPos.current.clone().sub(cameraTargetLook.current);
+        const len = vec.length();
+        const nextLen = Math.max(5, Math.min(45, len + dir * 2.0));
+        if (len > 0.01) {
+          cameraTargetPos.current.copy(cameraTargetLook.current).addScaledVector(vec.divideScalar(len), nextLen);
+        }
+      }
+    };
+
+    container.addEventListener('wheel', onWheel, { passive: false });
+    return () => container.removeEventListener('wheel', onWheel);
+  }, []);
 
   /* ── Checkpoints quick scrubber ── */
   const checkpointList = useMemo(() => {
@@ -1081,7 +1693,7 @@ export default function GoalJourney3DCanvas({
         borderRadius: 20,
         overflow: 'hidden',
         border: '1px solid var(--line)',
-        background: '#041016',
+        background: activePalette.skyMid,
         boxShadow: '0 16px 38px rgba(2, 10, 14, 0.5)',
         display: 'flex',
         flexDirection: 'column',
@@ -1093,8 +1705,7 @@ export default function GoalJourney3DCanvas({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        onWheel={handleWheel}
-        style={{ width: '100%', flex: 1, cursor: 'grab', touchAction: 'none' }}
+        style={{ width: '100%', flex: 1, cursor: 'grab', touchAction: 'none', overscrollBehavior: 'contain' }}
       />
 
       {/* HUD badge */}
@@ -1126,8 +1737,8 @@ export default function GoalJourney3DCanvas({
                 width: 8,
                 height: 8,
                 borderRadius: '50%',
-                background: avatarConfig.tone,
-                boxShadow: `0 0 10px ${avatarConfig.tone}`,
+                background: activeAccent,
+                boxShadow: `0 0 10px ${activeAccent}`,
               }}
             />
             <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-muted)', letterSpacing: '0.04em' }}>
@@ -1135,7 +1746,7 @@ export default function GoalJourney3DCanvas({
             </span>
           </div>
           <div style={{ fontSize: 18, fontWeight: 800, color: '#fff', marginTop: 2 }}>
-            {Math.round(fraction * target)} <span style={{ fontSize: 13, color: avatarConfig.tone }}>{unit}</span>
+            {Math.round(fraction * target)} <span style={{ fontSize: 13, color: activeAccent }}>{unit}</span>
             <span style={{ fontSize: 13, color: '#94a3b8', fontWeight: 500, marginLeft: 6 }}>
               / {target} {unit}
             </span>
@@ -1150,10 +1761,10 @@ export default function GoalJourney3DCanvas({
           onClick={triggerCelebration}
           title="Cheer & celebrate"
           style={{
-            background: celebrating ? avatarConfig.tone : 'rgba(7, 25, 34, 0.86)',
+            background: celebrating ? activeAccent : 'rgba(7, 25, 34, 0.86)',
             backdropFilter: 'blur(8px)',
-            color: celebrating ? '#fff' : avatarConfig.tone,
-            border: `1px solid ${celebrating ? avatarConfig.tone : 'rgba(34, 211, 238, 0.2)'}`,
+            color: celebrating ? '#fff' : activeAccent,
+            border: `1px solid ${celebrating ? activeAccent : 'rgba(34, 211, 238, 0.2)'}`,
             borderRadius: 12,
             padding: '8px 12px',
             display: 'flex',
@@ -1281,9 +1892,9 @@ export default function GoalJourney3DCanvas({
               if (meta) inspectCheckpoint(meta);
             }}
             style={{
-              background: cp.reached ? `${avatarConfig.tone}22` : 'rgba(255,255,255,0.06)',
+              background: cp.reached ? `${activeAccent}22` : 'rgba(255,255,255,0.06)',
               color: cp.reached ? '#fff' : '#94a3b8',
-              border: `1px solid ${cp.reached ? avatarConfig.tone : 'rgba(255,255,255,0.12)'}`,
+              border: `1px solid ${cp.reached ? activeAccent : 'rgba(255,255,255,0.12)'}`,
               borderRadius: 8,
               padding: '4px 10px',
               fontSize: 12,

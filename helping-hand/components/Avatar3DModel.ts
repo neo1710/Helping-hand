@@ -112,7 +112,7 @@ export function hairCap(mat: THREE.Material, hairlineY = HAIRLINE_Y, thickness =
 }
 
 /** Generate a soft radial glow CanvasTexture (used for studio floor glow & particles). */
-function createGlowTexture(innerHex = 'rgba(255,255,255,0.9)', outerHex = 'rgba(255,255,255,0)') {
+export function createGlowTexture(innerHex = 'rgba(255,255,255,0.9)', outerHex = 'rgba(255,255,255,0)') {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
   canvas.width = 128;
@@ -1363,11 +1363,162 @@ export interface AvatarParts {
 export interface BuildAvatarOptions {
   withPedestal?: boolean;
   withHoverRing?: boolean;
+  withAura?: boolean;
+}
+
+export interface AvatarAnimateOptions {
+  expression?: string;
+  celebrating?: boolean;
+  waving?: boolean;
+  waveTime?: number;
+  blinkOpen?: boolean;
+  travelSpeed?: number; // 0 = idle, >0 = moving forward along roadmap
+}
+
+/** Shared full-character animation loop used in Studio, Profile, and 3D Journey Roadmap. */
+export function animateAvatarParts(
+  parts: AvatarParts,
+  t: number,
+  delta: number,
+  opts: AvatarAnimateOptions = {}
+) {
+  const {
+    expression = 'happy',
+    celebrating = false,
+    waving = false,
+    waveTime = 0,
+    blinkOpen = true,
+    travelSpeed = 0,
+  } = opts;
+
+  const moveBoost = Math.min(1, Math.max(0, travelSpeed));
+
+  // Blink (with slightly relaxed eyelids for 'chill')
+  const openScale = expression === 'chill' ? 0.72 : 1;
+  const eyeScaleY = blinkOpen ? openScale : 0.12;
+  parts.eyes.children.forEach((eye) => {
+    eye.scale.y = eyeScaleY;
+  });
+
+  // Gentle head breathing tilt (slightly more dynamic when traveling)
+  parts.headGroup.rotation.z = Math.sin(t * (1.3 + moveBoost * 1.4)) * (0.035 + moveBoost * 0.025);
+  parts.headGroup.rotation.x = Math.sin(t * (0.9 + moveBoost * 2.2)) * 0.025 + moveBoost * 0.06;
+
+  // Arm motion: celebration raise, wave emote, active travel pump, or calm idle sway
+  if (celebrating) {
+    parts.leftArm.rotation.z = -2.35 + Math.sin(t * 10) * 0.16;
+    parts.rightArm.rotation.z = 2.35 - Math.sin(t * 10) * 0.16;
+    parts.leftArm.rotation.x = 0;
+    parts.rightArm.rotation.x = 0;
+  } else if (waving) {
+    parts.rightArm.rotation.z = 2.2 + Math.sin(waveTime * 14) * 0.35;
+    parts.leftArm.rotation.z = Math.sin(t * 2.0) * 0.06;
+    parts.leftArm.rotation.x = 0;
+    parts.rightArm.rotation.x = 0;
+  } else if (moveBoost > 0.04) {
+    const stride = Math.sin(t * 9.5) * 0.52 * moveBoost;
+    parts.leftArm.rotation.x = stride;
+    parts.rightArm.rotation.x = -stride;
+    parts.leftArm.rotation.z = -0.12 * moveBoost + Math.sin(t * 2.0) * 0.04;
+    parts.rightArm.rotation.z = 0.12 * moveBoost - Math.sin(t * 2.0) * 0.04;
+  } else {
+    parts.leftArm.rotation.x *= 0.85;
+    parts.rightArm.rotation.x *= 0.85;
+    parts.leftArm.rotation.z = Math.sin(t * 1.8) * 0.06;
+    parts.rightArm.rotation.z = -Math.sin(t * 1.8) * 0.06;
+  }
+
+  // Forward lean during travel
+  parts.bodyGroup.rotation.x = moveBoost * 0.14;
+  parts.backGear.rotation.x = moveBoost * 0.16;
+
+  // Floating halo hover & counter-rotation
+  const halo = parts.accessory.getObjectByName('floatingHalo');
+  const haloInner = parts.accessory.getObjectByName('floatingHaloInner');
+  if (halo) {
+    const hy = 1.42 + Math.sin(t * 3.0) * 0.06;
+    halo.position.y = hy;
+    halo.rotation.z = t * (0.6 + moveBoost * 1.4);
+    if (haloInner) {
+      haloInner.position.y = hy;
+      haloInner.rotation.z = -t * (0.9 + moveBoost * 1.6);
+    }
+  }
+
+  // Holo wings flap faster when traveling or celebrating
+  const wingLeft = parts.backGear.getObjectByName('wingLeft');
+  const wingRight = parts.backGear.getObjectByName('wingRight');
+  if (wingLeft && wingRight) {
+    const flapSpeed = celebrating ? 9.0 : 3.2 + moveBoost * 4.5;
+    const flapAmp = celebrating ? 0.34 : 0.14 + moveBoost * 0.16;
+    const flap = Math.sin(t * flapSpeed) * flapAmp;
+    wingLeft.rotation.y = flap;
+    wingRight.rotation.y = -flap;
+  }
+
+  // Cape billows back stronger while moving
+  const cape = parts.backGear.getObjectByName('animatedCape');
+  if (cape) {
+    cape.rotation.x = 0.24 + moveBoost * 0.32 + Math.sin(t * (2.4 + moveBoost * 5.0)) * (0.065 + moveBoost * 0.08);
+  }
+
+  // Jetpack flames flare dramatically during travel or cheer
+  parts.backGear.children.forEach((child) => {
+    if (child.name === 'jetFlame') {
+      const base = celebrating ? 1.45 : 0.82 + moveBoost * 0.85;
+      child.scale.y = base + Math.sin(t * 24 + child.position.x * 5) * 0.3;
+    }
+  });
+
+  // Dynamic aura FX animations
+  const auraRing1 = parts.aura.getObjectByName('auraRing1');
+  const auraRing2 = parts.aura.getObjectByName('auraRing2');
+  if (auraRing1) auraRing1.rotation.z = t * (0.85 + moveBoost * 1.2);
+  if (auraRing2) auraRing2.rotation.z = -t * (0.65 + moveBoost * 1.1);
+
+  const auraOrbs = parts.aura.getObjectByName('auraOrbs');
+  if (auraOrbs) {
+    auraOrbs.rotation.y = t * (1.1 + moveBoost * 1.5);
+    auraOrbs.children.forEach((orb, idx) => {
+      orb.position.y = (idx % 2 === 0 ? 0.35 : -0.45) + Math.sin(t * 2.8 + idx * 1.5) * 0.22;
+    });
+  }
+
+  const sparkles = parts.aura.getObjectByName('auraSparkles') as THREE.Points | undefined;
+  if (sparkles) {
+    sparkles.rotation.y = t * (0.25 + moveBoost * 0.6);
+    const pos = sparkles.geometry.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) {
+      let py = pos.getY(i) + delta * (0.52 + moveBoost * 0.65);
+      if (py > 2.0) py = -1.35;
+      pos.setY(i, py);
+    }
+    pos.needsUpdate = true;
+  }
+
+  const flames = parts.aura.getObjectByName('auraFlames') as THREE.Points | undefined;
+  if (flames) {
+    flames.rotation.y = t * (0.65 + moveBoost * 0.8);
+    const pos = flames.geometry.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) {
+      let py = pos.getY(i) + delta * (1.05 + moveBoost * 0.9);
+      if (py > 1.05) py = -1.35;
+      pos.setY(i, py);
+    }
+    pos.needsUpdate = true;
+  }
+
+  const flameRing = parts.aura.getObjectByName('auraFlameRing');
+  if (flameRing) {
+    const pulse = 1 + Math.sin(t * 6) * 0.05 + moveBoost * 0.08;
+    flameRing.scale.set(pulse, pulse, 1);
+  }
 }
 
 export function buildAvatar(cfg: AvatarConfig, options: BuildAvatarOptions = { withPedestal: true }): AvatarParts {
   const root = new THREE.Group();
-  const { withPedestal = true, withHoverRing = false } = options;
+  const { withPedestal = true, withHoverRing = false, withAura } = options;
+  const showAura = withAura ?? withPedestal;
 
   /* ── Shared Materials ── */
   const toneMat = new THREE.MeshStandardMaterial({ color: cfg.tone, roughness: 0.35, metalness: 0.2 });
@@ -1470,7 +1621,7 @@ export function buildAvatar(cfg: AvatarConfig, options: BuildAvatarOptions = { w
   /* ── Aura FX ── */
   const aura = new THREE.Group();
   root.add(aura);
-  buildAuraEffect(aura, withPedestal ? (cfg.auraEffect || 'ring') : 'none', cfg.tone);
+  buildAuraEffect(aura, showAura ? (cfg.auraEffect || 'ring') : 'none', cfg.tone);
 
   /* ── Head ── */
   const headGroup = new THREE.Group();

@@ -15,6 +15,18 @@ export interface ICustomAvatar {
   expression?: string;
 }
 
+export interface IRoadmapConfig {
+  theme: string;
+  accentMode: string;
+  accentColor: string;
+  roadStyle: string;
+  envEffect: string;
+  showChevrons: boolean;
+  showPylons: boolean;
+  showGrid: boolean;
+  ambientSpeed: string;
+}
+
 export interface IUser extends Document {
   auth0Id: string;
   username: string;
@@ -23,6 +35,7 @@ export interface IUser extends Document {
   picture: string;
   bio: string;
   customAvatar?: ICustomAvatar;
+  roadmapTheme?: IRoadmapConfig;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -79,6 +92,17 @@ const UserSchema = new Schema<IUser>(
       backGear: { type: String, default: 'none' },
       auraEffect: { type: String, default: 'ring' },
       expression: { type: String, default: 'happy' },
+    },
+    roadmapTheme: {
+      theme: { type: String, default: 'ocean' },
+      accentMode: { type: String, default: 'avatar' },
+      accentColor: { type: String, default: '#06b6d4' },
+      roadStyle: { type: String, default: 'neon' },
+      envEffect: { type: String, default: 'aurora' },
+      showChevrons: { type: Boolean, default: true },
+      showPylons: { type: Boolean, default: true },
+      showGrid: { type: Boolean, default: true },
+      ambientSpeed: { type: String, default: 'normal' },
     },
   },
   { timestamps: true }

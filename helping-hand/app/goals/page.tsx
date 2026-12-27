@@ -509,6 +509,7 @@ export default function GoalsPage() {
               const daysUntilStart = isUpcoming ? Math.max(1, Math.ceil((new Date(goal.startDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24))) : 0;
               const av = goal.customAvatar?.skin || goal.customAvatar?.tone
                 ? {
+                    ...goal.customAvatar,
                     name: goal.customAvatar.name || 'Hero',
                     tone: goal.customAvatar.tone || '#06b6d4',
                     skin: goal.customAvatar.skin || '#f0c4a0',

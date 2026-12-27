@@ -13,6 +13,7 @@ import {
   buildBackGear,
   buildAuraEffect,
   buildExpression,
+  animateAvatarParts,
   disposeObject,
   DEFAULT_EYE_COLOR,
   DEFAULT_OUTFIT_COLOR,
@@ -187,117 +188,32 @@ export default function Avatar3DCanvas({
       // Subtle breathing float
       let y = Math.sin(t * FLOAT_SPEED) * FLOAT_HEIGHT;
 
-      // Blink (with slightly relaxed eyelids for 'chill')
+      // Blink
       blinkIn -= delta;
       if (blinkIn <= 0) {
         blinkLeft = 0.12;
         blinkIn = 2.8 + Math.random() * 2.6;
       }
       blinkLeft -= delta;
-      const openScale = expressionRef.current === 'chill' ? 0.72 : 1;
-      const eyeScaleY = blinkLeft > 0 ? 0.12 : openScale;
-      parts.eyes.children.forEach((eye) => {
-        eye.scale.y = eyeScaleY;
-      });
 
-      // Gentle head breathing tilt
-      parts.headGroup.rotation.z = Math.sin(t * 1.3) * 0.035;
-      parts.headGroup.rotation.x = Math.sin(t * 0.9) * 0.025;
-
-      // Arm idle sway, wave emote, or celebration raise
+      // Full character animation (head tilt, arms, wave, cheer, wings, cape, jetpack, halo, aura FX)
       const wave = waveRef.current;
       const spin = spinRef.current;
-      if (spin.active) {
-        parts.leftArm.rotation.z = -2.4;
-        parts.rightArm.rotation.z = 2.4;
-      } else if (wave.active) {
+      if (wave.active && !spin.active) {
         wave.time += delta;
-        parts.rightArm.rotation.z = 2.2 + Math.sin(wave.time * 14) * 0.35;
-        parts.leftArm.rotation.z = Math.sin(t * 2.0) * 0.06;
         if (wave.time > 1.8) {
           wave.active = false;
           wave.time = 0;
         }
-      } else {
-        parts.leftArm.rotation.z = Math.sin(t * 1.8) * 0.06;
-        parts.rightArm.rotation.z = -Math.sin(t * 1.8) * 0.06;
       }
 
-      // Dynamic accessory & back gear micro-animations
-      const halo = parts.accessory.getObjectByName('floatingHalo');
-      const haloInner = parts.accessory.getObjectByName('floatingHaloInner');
-      if (halo) {
-        const hy = 1.42 + Math.sin(t * 3.0) * 0.06;
-        halo.position.y = hy;
-        halo.rotation.z = t * 0.6;
-        if (haloInner) {
-          haloInner.position.y = hy;
-          haloInner.rotation.z = -t * 0.9;
-        }
-      }
-
-      const wingLeft = parts.backGear.getObjectByName('wingLeft');
-      const wingRight = parts.backGear.getObjectByName('wingRight');
-      if (wingLeft && wingRight) {
-        const flap = Math.sin(t * 3.2) * 0.14;
-        wingLeft.rotation.y = flap;
-        wingRight.rotation.y = -flap;
-      }
-
-      const cape = parts.backGear.getObjectByName('animatedCape');
-      if (cape) {
-        cape.rotation.x = 0.24 + Math.sin(t * 2.4) * 0.065;
-      }
-
-      parts.backGear.children.forEach((child) => {
-        if (child.name === 'jetFlame') {
-          child.scale.y = 0.8 + Math.sin(t * 22 + child.position.x * 5) * 0.32;
-        }
+      animateAvatarParts(parts, t, delta, {
+        expression: expressionRef.current,
+        celebrating: spin.active,
+        waving: wave.active && !spin.active,
+        waveTime: wave.time,
+        blinkOpen: blinkLeft <= 0,
       });
-
-      // Dynamic aura FX animations
-      const auraRing1 = parts.aura.getObjectByName('auraRing1');
-      const auraRing2 = parts.aura.getObjectByName('auraRing2');
-      if (auraRing1) auraRing1.rotation.z = t * 0.85;
-      if (auraRing2) auraRing2.rotation.z = -t * 0.65;
-
-      const auraOrbs = parts.aura.getObjectByName('auraOrbs');
-      if (auraOrbs) {
-        auraOrbs.rotation.y = t * 1.1;
-        auraOrbs.children.forEach((orb, idx) => {
-          orb.position.y = (idx % 2 === 0 ? 0.35 : -0.45) + Math.sin(t * 2.8 + idx * 1.5) * 0.22;
-        });
-      }
-
-      const sparkles = parts.aura.getObjectByName('auraSparkles') as THREE.Points | undefined;
-      if (sparkles) {
-        sparkles.rotation.y = t * 0.25;
-        const pos = sparkles.geometry.attributes.position as THREE.BufferAttribute;
-        for (let i = 0; i < pos.count; i++) {
-          let py = pos.getY(i) + delta * 0.52;
-          if (py > 2.0) py = -1.35;
-          pos.setY(i, py);
-        }
-        pos.needsUpdate = true;
-      }
-
-      const flames = parts.aura.getObjectByName('auraFlames') as THREE.Points | undefined;
-      if (flames) {
-        flames.rotation.y = t * 0.65;
-        const pos = flames.geometry.attributes.position as THREE.BufferAttribute;
-        for (let i = 0; i < pos.count; i++) {
-          let py = pos.getY(i) + delta * 1.05;
-          if (py > 1.05) py = -1.35;
-          pos.setY(i, py);
-        }
-        pos.needsUpdate = true;
-      }
-
-      const flameRing = parts.aura.getObjectByName('auraFlameRing');
-      if (flameRing) {
-        const pulse = 1 + Math.sin(t * 6) * 0.05;
-        flameRing.scale.set(pulse, pulse, 1);
-      }
 
       // Celebration spin jump
       if (spin.active) {

@@ -3,7 +3,20 @@ import { useRef, useEffect, useState, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import Avatar, { AVATAR_CONFIGS, AvatarConfig } from './Avatar';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FiAward, FiLock, FiCheckCircle, FiBox, FiMap } from 'react-icons/fi';
+import { FiAward, FiLock, FiCheckCircle, FiBox, FiMap, FiSliders, FiRotateCcw, FiCheck } from 'react-icons/fi';
+import {
+  DEFAULT_ROADMAP_CONFIG,
+  ROADMAP_THEMES,
+  ROADMAP_THEME_LIST,
+  ROADMAP_ROAD_STYLES,
+  ROADMAP_ENV_EFFECTS,
+  ROADMAP_SPEEDS,
+  ROADMAP_ACCENT_SWATCHES,
+  ROADMAP_STORAGE_KEY,
+  resolveRoadmapAccent,
+  sanitizeRoadmapConfig,
+  type RoadmapConfig,
+} from '@/lib/roadmapThemes';
 
 // Dynamically load Three.js 3D Goal Journey on client side
 const GoalJourney3DCanvas = dynamic(() => import('./GoalJourney3DCanvas'), {
@@ -55,15 +68,7 @@ interface JourneyMapProps {
   checkpoints: number;
   avatarIndex?: number;
   avatarConfig?: AvatarConfig;
-  customAvatar?: {
-    name?: string;
-    tone?: string;
-    skin?: string;
-    hairStyle?: string;
-    hairColor?: string;
-    accessory?: string;
-    expression?: string;
-  };
+  customAvatar?: Partial<AvatarConfig>;
   goalName: string;
   rewards?: CheckpointRewardItem[];
 }
@@ -136,20 +141,92 @@ export default function GoalJourneyMap({
   goalName,
   rewards = [],
 }: JourneyMapProps) {
-  // Use custom companion if defined, otherwise preset config
-  const av = customAvatar?.skin || customAvatar?.tone
+  // Use custom companion if defined (preserving ALL 3D & 2D fields!), otherwise preset config
+  const av: AvatarConfig = customAvatar?.skin || customAvatar?.tone
     ? {
         name: customAvatar.name || 'Hero',
         tone: customAvatar.tone || '#06b6d4',
         skin: customAvatar.skin || '#f0c4a0',
         hairStyle: customAvatar.hairStyle || 'short',
         hairColor: customAvatar.hairColor || '#2b2118',
+        eyesColor: customAvatar.eyesColor || '#1a1a2e',
+        clothingStyle: customAvatar.clothingStyle || 'hoodie',
+        outfitColor: customAvatar.outfitColor || '#1e293b',
         accessory: customAvatar.accessory || 'none',
+        backGear: customAvatar.backGear || 'none',
+        auraEffect: customAvatar.auraEffect || 'ring',
         expression: customAvatar.expression || 'happy',
       }
     : avatarConfig || (AVATAR_CONFIGS[avatarIndex] ?? AVATAR_CONFIGS[0]);
 
   const [viewMode, setViewMode] = useState<'3d' | '2d'>('3d');
+  const [showCustomizer, setShowCustomizer] = useState(false);
+  const [roadmapConfig, setRoadmapConfig] = useState<RoadmapConfig>(DEFAULT_ROADMAP_CONFIG);
+  const [saveHint, setSaveHint] = useState<'idle' | 'saved'>('idle');
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Hydrate saved roadmap customization (localStorage instant + MongoDB sync)
+  useEffect(() => {
+    let active = true;
+
+    Promise.resolve().then(() => {
+      if (!active) return;
+      try {
+        const cached = localStorage.getItem(ROADMAP_STORAGE_KEY);
+        if (cached) setRoadmapConfig(sanitizeRoadmapConfig(JSON.parse(cached)));
+      } catch {}
+    });
+
+    fetch('/api/user/roadmap')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data?.roadmapTheme) return;
+        const clean = sanitizeRoadmapConfig(data.roadmapTheme);
+        setRoadmapConfig(clean);
+        try {
+          localStorage.setItem(ROADMAP_STORAGE_KEY, JSON.stringify(clean));
+        } catch {}
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      if (hintTimerRef.current) clearTimeout(hintTimerRef.current);
+    };
+  }, []);
+
+  const updateRoadmap = (patch: Partial<RoadmapConfig>) => {
+    setRoadmapConfig((prev) => {
+      const next = { ...prev, ...patch };
+      try {
+        localStorage.setItem(ROADMAP_STORAGE_KEY, JSON.stringify(next));
+      } catch {}
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = setTimeout(() => {
+        fetch('/api/user/roadmap', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(next),
+        })
+          .then((res) => {
+            if (!res.ok) return;
+            setSaveHint('saved');
+            if (hintTimerRef.current) clearTimeout(hintTimerRef.current);
+            hintTimerRef.current = setTimeout(() => setSaveHint('idle'), 1600);
+          })
+          .catch(() => {});
+      }, 450);
+      return next;
+    });
+  };
+
+  const resetRoadmap = () => updateRoadmap(DEFAULT_ROADMAP_CONFIG);
+
+  const activePalette = ROADMAP_THEMES[roadmapConfig.theme] || ROADMAP_THEMES.ocean;
+  const activeAccent = resolveRoadmapAccent(roadmapConfig, av.tone);
+  const shimmerSpeed = roadmapConfig.ambientSpeed === 'hyper' ? 1.15 : roadmapConfig.ambientSpeed === 'calm' ? 3.4 : 2.1;
 
   const pathRef = useRef<SVGPathElement>(null);
   const [pathLen, setPathLen] = useState(1500);
@@ -206,8 +283,8 @@ export default function GoalJourneyMap({
               width: 10,
               height: 10,
               borderRadius: '50%',
-              background: av.tone,
-              boxShadow: `0 0 10px ${av.tone}`,
+              background: activeAccent,
+              boxShadow: `0 0 10px ${activeAccent}`,
             }}
           />
           <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)' }}>
@@ -224,59 +301,404 @@ export default function GoalJourneyMap({
           </span>
         </div>
 
-        <div
-          style={{
-            display: 'inline-flex',
-            background: 'var(--surface-raised)',
-            padding: 3,
-            borderRadius: 12,
-            border: '1px solid var(--line)',
-          }}
-        >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <button
             type="button"
-            onClick={() => setViewMode('3d')}
+            onClick={() => setShowCustomizer((v) => !v)}
             style={{
-              padding: '5px 12px',
-              borderRadius: 9,
-              border: 'none',
-              background: viewMode === '3d' ? 'var(--brand)' : 'transparent',
-              color: viewMode === '3d' ? '#fff' : 'var(--ink-muted)',
+              padding: '6px 12px',
+              borderRadius: 12,
+              border: `1px solid ${showCustomizer ? activeAccent : 'var(--line)'}`,
+              background: showCustomizer ? `${activeAccent}22` : 'var(--surface-raised)',
+              color: showCustomizer ? activeAccent : 'var(--ink)',
               fontSize: 12,
               fontWeight: 700,
               cursor: 'pointer',
-              display: 'flex',
+              display: 'inline-flex',
               alignItems: 'center',
               gap: 6,
               transition: 'all 0.15s ease',
             }}
           >
-            <FiBox style={{ fontSize: 13 }} />
-            <span>3D World</span>
+            <FiSliders style={{ fontSize: 13 }} />
+            <span>Customize</span>
           </button>
-          <button
-            type="button"
-            onClick={() => setViewMode('2d')}
+
+          <div
             style={{
-              padding: '5px 12px',
-              borderRadius: 9,
-              border: 'none',
-              background: viewMode === '2d' ? 'var(--brand)' : 'transparent',
-              color: viewMode === '2d' ? '#fff' : 'var(--ink-muted)',
-              fontSize: 12,
-              fontWeight: 700,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              transition: 'all 0.15s ease',
+              display: 'inline-flex',
+              background: 'var(--surface-raised)',
+              padding: 3,
+              borderRadius: 12,
+              border: '1px solid var(--line)',
             }}
           >
-            <FiMap style={{ fontSize: 13 }} />
-            <span>2D Map</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('3d')}
+              style={{
+                padding: '5px 12px',
+                borderRadius: 9,
+                border: 'none',
+                background: viewMode === '3d' ? 'var(--brand)' : 'transparent',
+                color: viewMode === '3d' ? '#fff' : 'var(--ink-muted)',
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+                transition: 'all 0.15s ease',
+              }}
+            >
+              <FiBox style={{ fontSize: 13 }} />
+              <span>3D World</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('2d')}
+              style={{
+                padding: '5px 12px',
+                borderRadius: 9,
+                border: 'none',
+                background: viewMode === '2d' ? 'var(--brand)' : 'transparent',
+                color: viewMode === '2d' ? '#fff' : 'var(--ink-muted)',
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+                transition: 'all 0.15s ease',
+              }}
+            >
+              <FiMap style={{ fontSize: 13 }} />
+              <span>2D Map</span>
+            </button>
+          </div>
         </div>
       </div>
+
+      {/* ── Collapsible Live Roadmap Customizer Panel ── */}
+      <AnimatePresence>
+        {showCustomizer && (
+          <motion.div
+            initial={{ opacity: 0, height: 0, y: -6 }}
+            animate={{ opacity: 1, height: 'auto', y: 0 }}
+            exit={{ opacity: 0, height: 0, y: -6 }}
+            transition={{ duration: 0.22, ease: 'easeOut' }}
+            style={{ overflow: 'hidden' }}
+          >
+            <div
+              style={{
+                background: 'var(--surface-raised)',
+                border: `1px solid ${activeAccent}44`,
+                borderRadius: 16,
+                padding: '14px 16px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 14,
+                boxShadow: `0 10px 26px rgba(2, 10, 14, 0.25), 0 0 20px ${activeAccent}12`,
+              }}
+            >
+              {/* Panel Header */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                <div style={{ fontSize: 12.5, fontWeight: 800, color: 'var(--ink)', letterSpacing: '0.02em' }}>
+                  Roadmap Appearance
+                  {saveHint === 'saved' && (
+                    <span
+                      style={{
+                        marginLeft: 10,
+                        fontSize: 11,
+                        fontWeight: 700,
+                        color: '#10b981',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                      }}
+                    >
+                      <FiCheck /> Saved
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={resetRoadmap}
+                  style={{
+                    background: 'transparent',
+                    border: '1px solid var(--line)',
+                    color: 'var(--ink-muted)',
+                    borderRadius: 8,
+                    padding: '4px 10px',
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                  }}
+                >
+                  <FiRotateCcw style={{ fontSize: 11 }} />
+                  <span>Reset</span>
+                </button>
+              </div>
+
+              {/* World Biome Themes */}
+              <div>
+                <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 7 }}>
+                  World Theme
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(112px, 1fr))', gap: 8 }}>
+                  {ROADMAP_THEME_LIST.map((t) => {
+                    const selected = roadmapConfig.theme === t.id;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => updateRoadmap({ theme: t.id })}
+                        style={{
+                          background: selected ? `${t.accent}1e` : 'var(--surface)',
+                          border: `1.5px solid ${selected ? t.accent : 'var(--line)'}`,
+                          borderRadius: 11,
+                          padding: '7px 9px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 8,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                          transition: 'all 0.15s ease',
+                        }}
+                      >
+                        <span
+                          style={{
+                            width: 18,
+                            height: 18,
+                            borderRadius: 6,
+                            background: t.swatch,
+                            border: '1px solid rgba(255,255,255,0.28)',
+                            flexShrink: 0,
+                          }}
+                        />
+                        <span style={{ fontSize: 11.5, fontWeight: selected ? 800 : 600, color: 'var(--ink)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {t.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Second Row: Highway Style + Atmosphere + Speed */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
+                {/* Road Style */}
+                <div>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>
+                    Highway Deck
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                    {ROADMAP_ROAD_STYLES.map((rs) => {
+                      const active = roadmapConfig.roadStyle === rs.id;
+                      return (
+                        <button
+                          key={rs.id}
+                          type="button"
+                          title={rs.desc}
+                          onClick={() => updateRoadmap({ roadStyle: rs.id })}
+                          style={{
+                            padding: '5px 10px',
+                            borderRadius: 9,
+                            border: `1.5px solid ${active ? activeAccent : 'var(--line)'}`,
+                            background: active ? `${activeAccent}20` : 'var(--surface)',
+                            color: active ? activeAccent : 'var(--ink)',
+                            fontSize: 11.5,
+                            fontWeight: active ? 800 : 600,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {rs.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Atmosphere */}
+                <div>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>
+                    Sky Atmosphere
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                    {ROADMAP_ENV_EFFECTS.map((ef) => {
+                      const active = roadmapConfig.envEffect === ef.id;
+                      return (
+                        <button
+                          key={ef.id}
+                          type="button"
+                          onClick={() => updateRoadmap({ envEffect: ef.id })}
+                          style={{
+                            padding: '5px 10px',
+                            borderRadius: 9,
+                            border: `1.5px solid ${active ? activeAccent : 'var(--line)'}`,
+                            background: active ? `${activeAccent}20` : 'var(--surface)',
+                            color: active ? activeAccent : 'var(--ink)',
+                            fontSize: 11.5,
+                            fontWeight: active ? 800 : 600,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {ef.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Motion Speed */}
+                <div>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>
+                    Motion Vibe
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                    {ROADMAP_SPEEDS.map((sp) => {
+                      const active = roadmapConfig.ambientSpeed === sp.id;
+                      return (
+                        <button
+                          key={sp.id}
+                          type="button"
+                          onClick={() => updateRoadmap({ ambientSpeed: sp.id })}
+                          style={{
+                            padding: '5px 10px',
+                            borderRadius: 9,
+                            border: `1.5px solid ${active ? activeAccent : 'var(--line)'}`,
+                            background: active ? `${activeAccent}20` : 'var(--surface)',
+                            color: active ? activeAccent : 'var(--ink)',
+                            fontSize: 11.5,
+                            fontWeight: active ? 800 : 600,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {sp.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Third Row: Accent Color + Toggleable Details */}
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                    Path Accent:
+                  </span>
+                  {(
+                    [
+                      { id: 'avatar', label: 'Avatar' },
+                      { id: 'theme', label: 'World' },
+                      { id: 'custom', label: 'Custom' },
+                    ] as const
+                  ).map((m) => {
+                    const active = roadmapConfig.accentMode === m.id;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => updateRoadmap({ accentMode: m.id })}
+                        style={{
+                          padding: '4px 9px',
+                          borderRadius: 8,
+                          border: `1px solid ${active ? activeAccent : 'var(--line)'}`,
+                          background: active ? `${activeAccent}22` : 'var(--surface)',
+                          color: active ? activeAccent : 'var(--ink-muted)',
+                          fontSize: 11.5,
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {m.label}
+                      </button>
+                    );
+                  })}
+
+                  {roadmapConfig.accentMode === 'custom' && (
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                      {ROADMAP_ACCENT_SWATCHES.map((hex) => (
+                        <button
+                          key={hex}
+                          type="button"
+                          onClick={() => updateRoadmap({ accentMode: 'custom', accentColor: hex })}
+                          aria-label={hex}
+                          style={{
+                            width: 22,
+                            height: 22,
+                            borderRadius: '50%',
+                            background: hex,
+                            border: roadmapConfig.accentColor.toLowerCase() === hex.toLowerCase() ? '2.5px solid #fff' : '1.5px solid rgba(255,255,255,0.25)',
+                            cursor: 'pointer',
+                          }}
+                        />
+                      ))}
+                      <label
+                        title="Custom accent color"
+                        style={{
+                          width: 22,
+                          height: 22,
+                          borderRadius: '50%',
+                          background: 'conic-gradient(#f43f5e, #f59e0b, #10b981, #06b6d4, #8b5cf6, #ec4899, #f43f5e)',
+                          border: '1.5px solid rgba(255,255,255,0.4)',
+                          position: 'relative',
+                          overflow: 'hidden',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <input
+                          type="color"
+                          value={roadmapConfig.accentColor}
+                          onChange={(e) => updateRoadmap({ accentMode: 'custom', accentColor: e.target.value })}
+                          style={{ position: 'absolute', opacity: 0, inset: 0, width: '100%', height: '100%', cursor: 'pointer' }}
+                        />
+                      </label>
+                    </div>
+                  )}
+                </div>
+
+                {/* Toggle Chips */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                  {(
+                    [
+                      { key: 'showChevrons', label: 'Chevrons' },
+                      { key: 'showPylons', label: 'Lamps' },
+                      { key: 'showGrid', label: 'Grid' },
+                    ] as const
+                  ).map(({ key, label }) => {
+                    const on = roadmapConfig[key];
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => updateRoadmap({ [key]: !on })}
+                        style={{
+                          padding: '4px 10px',
+                          borderRadius: 999,
+                          border: `1px solid ${on ? activeAccent : 'var(--line)'}`,
+                          background: on ? `${activeAccent}22` : 'transparent',
+                          color: on ? activeAccent : 'var(--ink-subtle)',
+                          fontSize: 11,
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {on ? '● ' : '○ '}
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* ── Main Roadmap View (3D or 2D) ── */}
       <div style={{ position: 'relative' }}>
@@ -289,6 +711,7 @@ export default function GoalJourneyMap({
             avatarConfig={av as AvatarConfig}
             goalName={goalName}
             rewards={rewards}
+            roadmapConfig={roadmapConfig}
             onSelectCheckpoint={(info) => setActiveModalReward(info)}
           />
         ) : (
@@ -298,7 +721,7 @@ export default function GoalJourneyMap({
               borderRadius: 20,
               overflow: 'hidden',
               border: '1px solid var(--line)',
-              background: '#041016',
+              background: activePalette.skyMid,
               paddingTop: 16,
             }}
           >
@@ -310,15 +733,15 @@ export default function GoalJourneyMap({
             >
               <defs>
                 <linearGradient id="jm-sky" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%"   stopColor="#02090d" />
-                  <stop offset="55%"  stopColor="#041016" />
-                  <stop offset="100%" stopColor="#092430" />
+                  <stop offset="0%"   stopColor={activePalette.skyTop} />
+                  <stop offset="55%"  stopColor={activePalette.skyMid} />
+                  <stop offset="100%" stopColor={activePalette.skyBot} />
                 </linearGradient>
 
                 <linearGradient id="jm-trail" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%"   stopColor={av.tone}   stopOpacity="0.45" />
-                  <stop offset="55%"  stopColor="#22d3ee"   stopOpacity="0.92" />
-                  <stop offset="100%" stopColor="#5eead4"   stopOpacity="1"   />
+                  <stop offset="0%"   stopColor={activeAccent} stopOpacity="0.55" />
+                  <stop offset="60%"  stopColor={activeAccent} stopOpacity="0.95" />
+                  <stop offset="100%" stopColor="#ffffff"      stopOpacity="0.92" />
                 </linearGradient>
 
                 <filter id="jm-glow" x="-20%" y="-20%" width="140%" height="140%">
@@ -330,36 +753,62 @@ export default function GoalJourneyMap({
                   <feGaussianBlur in="SourceGraphic" stdDeviation="10" result="blur" />
                   <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
                 </filter>
+
+                <mask id="jm-trail-mask">
+                  <path
+                    d={ROAD_D}
+                    fill="none"
+                    stroke="white"
+                    strokeWidth="14"
+                    strokeLinecap="round"
+                    strokeDasharray={trailDash}
+                  />
+                </mask>
               </defs>
 
               {/* Sky */}
               <rect width="1200" height="520" fill="url(#jm-sky)" />
 
-              {/* Stars */}
-              {STARS.map((s, i) => (
-                <circle key={i} cx={s.cx} cy={s.cy} r={s.r} fill="white" opacity={s.op} />
+              {/* Stars (twinkling) */}
+              {roadmapConfig.envEffect !== 'none' && !activePalette.isLight && STARS.map((s, i) => (
+                <motion.circle
+                  key={i}
+                  cx={s.cx}
+                  cy={s.cy}
+                  r={s.r}
+                  fill="white"
+                  animate={i % 3 === 0 ? { opacity: [s.op * 0.4, Math.min(1, s.op * 1.6), s.op * 0.4] } : undefined}
+                  initial={{ opacity: s.op }}
+                  transition={i % 3 === 0 ? { duration: (2.4 + (i % 5) * 0.6) / (roadmapConfig.ambientSpeed === 'hyper' ? 1.7 : roadmapConfig.ambientSpeed === 'calm' ? 0.6 : 1), repeat: Infinity, ease: 'easeInOut' } : undefined}
+                />
               ))}
 
-              {/* Moon */}
-              <circle cx="1100" cy="60" r="28" fill="#eaf6fa" opacity="0.08" />
-              <circle cx="1113" cy="54" r="22" fill="#041016" opacity="1" />
+              {/* Moon / Sun */}
+              {activePalette.isLight ? (
+                <circle cx="1090" cy="68" r="32" fill="#fde047" opacity="0.65" />
+              ) : (
+                <>
+                  <circle cx="1100" cy="60" r="28" fill="#eaf6fa" opacity="0.09" />
+                  <circle cx="1113" cy="54" r="22" fill={activePalette.skyTop} opacity="1" />
+                </>
+              )}
 
               {/* Far hills */}
               <path d="M0 360 Q150 290 320 330 Q480 270 660 320 Q840 270 1020 310 Q1120 290 1200 305 L1200 520 L0 520 Z"
-                fill="#071a23" opacity="0.92" />
+                fill={activePalette.hillFar} opacity="0.92" />
               {/* Mid hills */}
               <path d="M0 410 Q200 370 400 395 Q580 360 780 390 Q960 360 1200 385 L1200 520 L0 520 Z"
-                fill="#09212c" opacity="0.95" />
+                fill={activePalette.hillMid} opacity="0.95" />
               {/* Ground */}
               <path d="M0 468 Q300 455 600 468 Q900 458 1200 468 L1200 520 L0 520 Z"
-                fill="#061720" />
+                fill={activePalette.ground} />
 
               {/* Road: shadow border */}
-              <path d={ROAD_D} fill="none" stroke="#030b10" strokeWidth="46" strokeLinecap="round" strokeLinejoin="round" />
+              <path d={ROAD_D} fill="none" stroke={roadmapConfig.roadStyle === 'gold' ? '#b45309' : activePalette.roadBorder} strokeWidth="46" strokeLinecap="round" strokeLinejoin="round" />
               {/* Road: surface */}
-              <path d={ROAD_D} fill="none" stroke="#0e2c3a" strokeWidth="36" strokeLinecap="round" strokeLinejoin="round" />
+              <path d={ROAD_D} fill="none" stroke={roadmapConfig.roadStyle === 'crystal' ? activeAccent : roadmapConfig.roadStyle === 'obsidian' ? '#0f172a' : activePalette.roadSurface} strokeOpacity={roadmapConfig.roadStyle === 'crystal' ? '0.45' : '1'} strokeWidth="36" strokeLinecap="round" strokeLinejoin="round" />
               {/* Road: lane markings */}
-              <path d={ROAD_D} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="2"
+              <path d={ROAD_D} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="2"
                 strokeDasharray="22 28" strokeLinecap="round" />
 
               {/* Trail glow (wide, soft) */}
@@ -386,11 +835,26 @@ export default function GoalJourneyMap({
                 filter="url(#jm-glow)"
                 style={{ transition: 'stroke-dasharray 0.9s cubic-bezier(0.4,0,0.2,1)' }}
               />
+              {/* Flowing energy shimmer gliding along traveled route */}
+              {roadmapConfig.showChevrons && fraction > 0.02 && (
+                <motion.path
+                  d={ROAD_D}
+                  fill="none"
+                  stroke="#ffffff"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeOpacity="0.65"
+                  strokeDasharray="10 38"
+                  mask="url(#jm-trail-mask)"
+                  animate={{ strokeDashoffset: [0, -96] }}
+                  transition={{ duration: shimmerSpeed, repeat: Infinity, ease: 'linear' }}
+                />
+              )}
 
               {/* Start dot */}
-              <circle cx="90" cy="455" r="16" fill={av.tone} opacity="0.15" />
-              <circle cx="90" cy="455" r="9"  fill="#0e2c3a" stroke={av.tone} strokeWidth="2" />
-              <circle cx="90" cy="455" r="4"  fill={av.tone} />
+              <circle cx="90" cy="455" r="16" fill={activeAccent} opacity="0.18" />
+              <circle cx="90" cy="455" r="9"  fill={activePalette.roadSurface} stroke={activeAccent} strokeWidth="2" />
+              <circle cx="90" cy="455" r="4"  fill={activeAccent} />
 
               {/* Checkpoint markers */}
               {cpFractions.map((f, i) => {
@@ -417,17 +881,17 @@ export default function GoalJourneyMap({
                     <circle cx={p.x} cy={p.y} r="24" fill="transparent" />
 
                     {reached && (
-                      <circle cx={p.x} cy={p.y} r="18" fill={av.tone} opacity="0.25" />
+                      <circle cx={p.x} cy={p.y} r="18" fill={activeAccent} opacity="0.25" />
                     )}
                     <circle
                       cx={p.x}
                       cy={p.y}
                       r={reached ? 11 : 9}
-                      fill={reached ? av.tone : '#0e2c3a'}
+                      fill={reached ? activeAccent : activePalette.roadSurface}
                       stroke={reached ? '#fff' : '#1d4e61'}
                       strokeWidth={reached ? '2.5' : '1.5'}
                       style={{
-                        filter: reached ? `drop-shadow(0 0 10px ${av.tone})` : 'none',
+                        filter: reached ? `drop-shadow(0 0 10px ${activeAccent})` : 'none',
                         transition: 'all 0.5s ease',
                       }}
                     />
@@ -481,16 +945,23 @@ export default function GoalJourneyMap({
 
               {/* Goal flag */}
               <g filter="url(#jm-flag-glow)">
-                <circle cx="1100" cy="140" r="42" fill={av.tone} opacity="0.08" />
-                <circle cx="1100" cy="140" r="28" fill="#0e2c3a" stroke={av.tone} strokeWidth="1.5" strokeOpacity="0.55" />
+                <motion.circle
+                  cx="1100"
+                  cy="140"
+                  r="42"
+                  fill={activeAccent}
+                  animate={{ r: [32, 54, 32], opacity: [0.16, 0.04, 0.16] }}
+                  transition={{ duration: 2.8, repeat: Infinity, ease: 'easeInOut' }}
+                />
+                <circle cx="1100" cy="140" r="28" fill={activePalette.roadSurface} stroke={activeAccent} strokeWidth="1.5" strokeOpacity="0.65" />
               </g>
-              <line x1="1094" y1="154" x2="1094" y2="108" stroke="#eaf6fa" strokeWidth="2.5" strokeLinecap="round" />
-              <path d="M1094 108 L1124 118 L1094 128 Z" fill={av.tone} />
-              <ellipse cx="1094" cy="155" rx="8" ry="3" fill="#041016" opacity="0.7" />
-              <text x="1094" y="175" textAnchor="middle" fill={av.tone} fontSize="11" fontFamily="Inter, sans-serif" fontWeight="700" letterSpacing="0.08em">GOAL</text>
-              <text x="1094" y="190" textAnchor="middle" fill="#eaf6fa" fontSize="12" fontFamily="Inter, sans-serif" fontWeight="600">{target}{unit}</text>
+              <line x1="1094" y1="154" x2="1094" y2="108" stroke={activePalette.isLight ? '#0f172a' : '#eaf6fa'} strokeWidth="2.5" strokeLinecap="round" />
+              <path d="M1094 108 L1124 118 L1094 128 Z" fill={activeAccent} />
+              <ellipse cx="1094" cy="155" rx="8" ry="3" fill={activePalette.skyTop} opacity="0.7" />
+              <text x="1094" y="175" textAnchor="middle" fill={activeAccent} fontSize="11" fontFamily="Inter, sans-serif" fontWeight="700" letterSpacing="0.08em">GOAL</text>
+              <text x="1094" y="190" textAnchor="middle" fill={activePalette.isLight ? '#0f172a' : '#eaf6fa'} fontSize="12" fontFamily="Inter, sans-serif" fontWeight="600">{target}{unit}</text>
 
-              <text x="90" y="478" textAnchor="middle" fill="#6b93a5" fontSize="11"
+              <text x="90" y="478" textAnchor="middle" fill={activePalette.labelMuted} fontSize="11"
                 fontFamily="Inter, sans-serif" fontWeight="600" letterSpacing="0.06em">START</text>
             </svg>
 
@@ -701,7 +1172,7 @@ export default function GoalJourneyMap({
         }}
       >
         {[
-          { color: av.tone, label: 'Traveled Route' },
+          { color: activeAccent, label: 'Traveled Route' },
           { color: '#334763', label: 'Path Ahead' },
           { color: '#ffd166', label: 'Unlocked Milestones' },
           { color: '#f59e0b', label: 'Upcoming Rewards (Tap pins)' },
