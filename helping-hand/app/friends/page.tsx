@@ -138,10 +138,12 @@ function FriendsContent() {
   const [isWide, setIsWide] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
 
-  // Search state
+  // Search state (exact username or email only)
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<SearchUserItem[]>([]);
   const [searching, setSearching] = useState(false);
+  const [hasSearched, setHasSearched] = useState(false);
+  const [searchHint, setSearchHint] = useState('');
   const [busyIds, setBusyIds] = useState<Record<string, boolean>>({});
   const [feedback, setFeedback] = useState<{ text: string; tone: 'success' | 'error' } | null>(null);
 
@@ -323,30 +325,46 @@ function FriendsContent() {
     }
   }, [messages.length, selectedFriendId]);
 
-  // Search users (debounced) when on Find Friends tab
-  useEffect(() => {
-    if (!user || activeTab !== 'find') return;
-    let active = true;
-    const timer = setTimeout(async () => {
-      setSearching(true);
-      try {
-        const res = await fetch(`/api/friends/search?q=${encodeURIComponent(searchQuery.trim())}`);
-        const data = await res.json();
-        if (active && res.ok) {
-          setSearchResults(data.users || []);
-        }
-      } catch {
-        // ignore
-      } finally {
-        if (active) setSearching(false);
-      }
-    }, 250);
+  const handleExactUserSearch = useCallback(async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const trimmed = searchQuery.trim().toLowerCase();
+    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
+    const cleanUsername = trimmed.replace(/^@/, '');
+    const isUsername = /^[a-z0-9_]{3,30}$/.test(cleanUsername);
 
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [user, activeTab, searchQuery]);
+    if (!trimmed) {
+      setSearchResults([]);
+      setHasSearched(false);
+      setSearchHint('Enter an exact @username or email address.');
+      return;
+    }
+
+    if (!isEmail && !isUsername) {
+      setSearchResults([]);
+      setHasSearched(false);
+      setSearchHint('Please enter a valid @username (3–30 chars: letters, numbers, _) or full email address.');
+      return;
+    }
+
+    setSearchHint('');
+    setSearching(true);
+    setHasSearched(true);
+    try {
+      const res = await fetch(`/api/friends/search?q=${encodeURIComponent(trimmed)}`);
+      const data = await res.json();
+      if (res.ok) {
+        setSearchResults(data.users || []);
+      } else {
+        setSearchResults([]);
+        setSearchHint(data.error || 'Search failed.');
+      }
+    } catch {
+      setSearchResults([]);
+      setSearchHint('Network error while searching.');
+    } finally {
+      setSearching(false);
+    }
+  }, [searchQuery]);
 
   // Subscribe to real-time SSE events
   useEffect(() => {
@@ -1914,38 +1932,104 @@ function FriendsContent() {
         {/* ─────────── TAB 4: FIND FRIENDS ─────────── */}
         {!loading && activeTab === 'find' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-            <div style={{ position: 'relative', maxWidth: 540 }}>
-              <FiSearch
+            <form
+              onSubmit={handleExactUserSearch}
+              style={{
+                display: 'flex',
+                gap: 10,
+                flexWrap: 'wrap',
+                maxWidth: 620,
+              }}
+            >
+              <div style={{ position: 'relative', flex: '1 1 260px' }}>
+                <FiSearch
+                  style={{
+                    position: 'absolute',
+                    left: 14,
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    color: 'var(--ink-muted)',
+                    fontSize: 17,
+                  }}
+                />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    if (searchHint) setSearchHint('');
+                    if (!e.target.value.trim()) {
+                      setHasSearched(false);
+                      setSearchResults([]);
+                    }
+                  }}
+                  placeholder="Enter exact @username or email address..."
+                  style={{
+                    width: '100%',
+                    padding: '12px 16px 12px 42px',
+                    borderRadius: 14,
+                    border: '1.5px solid var(--line)',
+                    background: 'var(--surface)',
+                    color: 'var(--ink)',
+                    fontSize: 14.5,
+                    outline: 'none',
+                    minHeight: 46,
+                  }}
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={searching}
                 style={{
-                  position: 'absolute',
-                  left: 14,
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  color: 'var(--ink-muted)',
-                  fontSize: 17,
-                }}
-              />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search users by @username or display name..."
-                style={{
-                  width: '100%',
-                  padding: '12px 16px 12px 42px',
+                  background: 'var(--brand-gradient)',
+                  color: '#fff',
+                  border: 'none',
                   borderRadius: 14,
-                  border: '1.5px solid var(--line)',
-                  background: 'var(--surface)',
-                  color: 'var(--ink)',
-                  fontSize: 14.5,
-                  outline: 'none',
+                  padding: '0 22px',
                   minHeight: 46,
+                  fontWeight: 700,
+                  fontSize: 14,
+                  cursor: searching ? 'not-allowed' : 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 7,
+                  opacity: searching ? 0.7 : 1,
                 }}
-              />
-            </div>
+              >
+                <FiSearch style={{ fontSize: 15 }} />
+                <span>{searching ? 'Searching...' : 'Find'}</span>
+              </button>
+            </form>
+
+            {searchHint && (
+              <div style={{ color: '#f59e0b', fontSize: 13.5, fontWeight: 600 }}>
+                {searchHint}
+              </div>
+            )}
 
             {searching ? (
-              <div style={{ color: 'var(--ink-muted)', fontSize: 14 }}>Searching members...</div>
+              <div style={{ color: 'var(--ink-muted)', fontSize: 14 }}>Looking up exact match...</div>
+            ) : !hasSearched ? (
+              <div
+                style={{
+                  background: 'var(--surface)',
+                  border: '1px solid var(--line)',
+                  borderRadius: 16,
+                  padding: '36px 20px',
+                  textAlign: 'center',
+                  color: 'var(--ink-muted)',
+                  fontSize: 14,
+                  maxWidth: 620,
+                }}
+              >
+                <FiSearch style={{ fontSize: 30, color: 'var(--brand)', marginBottom: 10 }} />
+                <div style={{ fontWeight: 800, color: 'var(--ink)', fontSize: 15.5, marginBottom: 6 }}>
+                  Private Friend Lookup
+                </div>
+                <p style={{ margin: 0, lineHeight: 1.55 }}>
+                  For everyone&apos;s privacy, we don&apos;t show a public list of all users. Enter a friend&apos;s exact <strong>@username</strong> or <strong>email address</strong> above to find them and send a request.
+                </p>
+              </div>
             ) : searchResults.length === 0 ? (
               <div
                 style={{
@@ -1956,9 +2040,10 @@ function FriendsContent() {
                   textAlign: 'center',
                   color: 'var(--ink-muted)',
                   fontSize: 14,
+                  maxWidth: 620,
                 }}
               >
-                No matching users found. Try another username or name.
+                No user found matching that exact username or email address. Double-check the spelling and try again.
               </div>
             ) : (
               <div

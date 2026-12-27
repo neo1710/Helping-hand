@@ -6,10 +6,6 @@ import { getOrCreateCurrentUser, handleApiAuthError } from '@/lib/userHelper';
 import { sanitizeUserSummary, type RelationshipStatus } from '@/lib/friendships';
 import { isUserOnline } from '@/lib/realtime';
 
-function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
 export async function GET(req: NextRequest) {
   try {
     const currentUser = await getOrCreateCurrentUser();
@@ -18,61 +14,65 @@ export async function GET(req: NextRequest) {
     const meStr = String(me);
 
     const { searchParams } = new URL(req.url);
-    const rawQuery = (searchParams.get('q') || '').trim().replace(/^@/, '');
+    const rawQuery = (searchParams.get('q') || '').trim().toLowerCase();
 
-    const userFilter: Record<string, unknown> = {
-      _id: { $ne: me },
-    };
-
-    if (rawQuery.length > 0) {
-      const rx = new RegExp(escapeRegex(rawQuery), 'i');
-      userFilter.$or = [{ username: rx }, { name: rx }];
+    if (!rawQuery) {
+      return NextResponse.json({ users: [], requiresQuery: true });
     }
 
-    const candidates = await User.find(userFilter)
+    const isEmailQuery = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawQuery);
+    const cleanUsername = rawQuery.replace(/^@/, '');
+    const isUsernameQuery = /^[a-z0-9_]{3,30}$/.test(cleanUsername);
+
+    // Only allow exact email or exact username lookups — never list or fuzzy-search users.
+    if (!isEmailQuery && !isUsernameQuery) {
+      return NextResponse.json({ users: [], requiresQuery: true });
+    }
+
+    const lookupFilter: Record<string, unknown> = isEmailQuery
+      ? { email: rawQuery }
+      : { username: cleanUsername };
+
+    const matched = await User.findOne({
+      _id: { $ne: me },
+      ...lookupFilter,
+    })
       .select('username name picture bio customAvatar createdAt')
-      .sort({ createdAt: -1 })
-      .limit(rawQuery ? 15 : 12)
       .lean();
 
-    if (candidates.length === 0) {
+    if (!matched) {
       return NextResponse.json({ users: [] });
     }
 
-    const candidateIds = candidates.map((u) => u._id);
-
-    const relationships = await Friendship.find({
+    const matchedId = String(matched._id);
+    const rel = await Friendship.findOne({
       $or: [
-        { requester: me, recipient: { $in: candidateIds } },
-        { recipient: me, requester: { $in: candidateIds } },
+        { requester: me, recipient: matched._id },
+        { recipient: me, requester: matched._id },
       ],
     })
       .select('_id requester recipient status')
       .lean();
 
-    const relMap = new Map<string, { status: RelationshipStatus; friendshipId: string }>();
-    for (const rel of relationships) {
-      const isRequester = String(rel.requester) === meStr;
-      const otherId = String(isRequester ? rel.recipient : rel.requester);
-      let status: RelationshipStatus = 'none';
+    let status: RelationshipStatus = 'none';
+    let friendshipId: string | null = null;
+    if (rel) {
+      friendshipId = String(rel._id);
       if (rel.status === 'accepted') status = 'friends';
-      else if (isRequester) status = 'outgoing_pending';
+      else if (String(rel.requester) === meStr) status = 'outgoing_pending';
       else status = 'incoming_pending';
-      relMap.set(otherId, { status, friendshipId: String(rel._id) });
     }
 
-    const users = candidates.map((u) => {
-      const id = String(u._id);
-      const rel = relMap.get(id);
-      return {
-        ...sanitizeUserSummary(u),
-        friendshipStatus: rel?.status || 'none',
-        friendshipId: rel?.friendshipId || null,
-        online: rel?.status === 'friends' ? isUserOnline(id) : false,
-      };
+    return NextResponse.json({
+      users: [
+        {
+          ...sanitizeUserSummary(matched),
+          friendshipStatus: status,
+          friendshipId,
+          online: status === 'friends' ? isUserOnline(matchedId) : false,
+        },
+      ],
     });
-
-    return NextResponse.json({ users });
   } catch (err: unknown) {
     console.error('GET /api/friends/search error:', err);
     return handleApiAuthError(err, 'Failed to search users');
