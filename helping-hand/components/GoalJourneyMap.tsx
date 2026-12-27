@@ -4,6 +4,8 @@ import dynamic from 'next/dynamic';
 import Avatar, { AVATAR_CONFIGS, AvatarConfig } from './Avatar';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FiAward, FiLock, FiCheckCircle, FiBox, FiMap, FiSliders, FiRotateCcw, FiCheck } from 'react-icons/fi';
+import { useUser } from '@auth0/nextjs-auth0/client';
+import { Canvas3DSkeleton } from './Skeleton';
 import {
   DEFAULT_ROADMAP_CONFIG,
   ROADMAP_THEMES,
@@ -22,36 +24,11 @@ import {
 const GoalJourney3DCanvas = dynamic(() => import('./GoalJourney3DCanvas'), {
   ssr: false,
   loading: () => (
-    <div
-      style={{
-        width: '100%',
-        minHeight: 440,
-        height: 'clamp(440px, 58vh, 600px)',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: '#041016',
-        borderRadius: 20,
-        border: '1px solid var(--line)',
-        color: 'var(--brand)',
-        fontSize: 14,
-        fontWeight: 700,
-        gap: 12,
-      }}
-    >
-      <div
-        style={{
-          width: 36,
-          height: 36,
-          borderRadius: '50%',
-          border: '3px solid var(--brand)',
-          borderTopColor: 'transparent',
-          animation: 'spin 0.8s linear infinite',
-        }}
-      />
-      <span>Initializing 3D Journey Studio...</span>
-    </div>
+    <Canvas3DSkeleton
+      height="clamp(440px, 58vh, 600px)"
+      borderRadius={20}
+      label="Initializing 3D Journey World..."
+    />
   ),
 });
 
@@ -159,6 +136,7 @@ export default function GoalJourneyMap({
       }
     : avatarConfig || (AVATAR_CONFIGS[avatarIndex] ?? AVATAR_CONFIGS[0]);
 
+  const { user } = useUser();
   const [viewMode, setViewMode] = useState<'3d' | '2d'>('3d');
   const [showCustomizer, setShowCustomizer] = useState(false);
   const [roadmapConfig, setRoadmapConfig] = useState<RoadmapConfig>(DEFAULT_ROADMAP_CONFIG);
@@ -166,7 +144,7 @@ export default function GoalJourneyMap({
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Hydrate saved roadmap customization (localStorage instant + MongoDB sync)
+  // Hydrate saved roadmap customization (localStorage instant + MongoDB sync when signed in)
   useEffect(() => {
     let active = true;
 
@@ -178,24 +156,26 @@ export default function GoalJourneyMap({
       } catch {}
     });
 
-    fetch('/api/user/roadmap')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!active || !data?.roadmapTheme) return;
-        const clean = sanitizeRoadmapConfig(data.roadmapTheme);
-        setRoadmapConfig(clean);
-        try {
-          localStorage.setItem(ROADMAP_STORAGE_KEY, JSON.stringify(clean));
-        } catch {}
-      })
-      .catch(() => {});
+    if (user) {
+      fetch('/api/user/roadmap')
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!active || !data?.roadmapTheme) return;
+          const clean = sanitizeRoadmapConfig(data.roadmapTheme);
+          setRoadmapConfig(clean);
+          try {
+            localStorage.setItem(ROADMAP_STORAGE_KEY, JSON.stringify(clean));
+          } catch {}
+        })
+        .catch(() => {});
+    }
 
     return () => {
       active = false;
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
       if (hintTimerRef.current) clearTimeout(hintTimerRef.current);
     };
-  }, []);
+  }, [user]);
 
   const updateRoadmap = (patch: Partial<RoadmapConfig>) => {
     setRoadmapConfig((prev) => {
@@ -203,21 +183,23 @@ export default function GoalJourneyMap({
       try {
         localStorage.setItem(ROADMAP_STORAGE_KEY, JSON.stringify(next));
       } catch {}
-      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-      saveTimerRef.current = setTimeout(() => {
-        fetch('/api/user/roadmap', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(next),
-        })
-          .then((res) => {
-            if (!res.ok) return;
-            setSaveHint('saved');
-            if (hintTimerRef.current) clearTimeout(hintTimerRef.current);
-            hintTimerRef.current = setTimeout(() => setSaveHint('idle'), 1600);
+      if (user) {
+        if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = setTimeout(() => {
+          fetch('/api/user/roadmap', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(next),
           })
-          .catch(() => {});
-      }, 450);
+            .then((res) => {
+              if (!res.ok) return;
+              setSaveHint('saved');
+              if (hintTimerRef.current) clearTimeout(hintTimerRef.current);
+              hintTimerRef.current = setTimeout(() => setSaveHint('idle'), 1600);
+            })
+            .catch(() => {});
+        }, 450);
+      }
       return next;
     });
   };

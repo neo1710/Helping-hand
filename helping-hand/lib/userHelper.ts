@@ -1,6 +1,27 @@
+import { NextResponse } from 'next/server';
 import connectDB from './mongodb';
 import User, { IUser } from './models/User';
 import { auth0 } from './auth0';
+
+export class AuthRequiredError extends Error {
+  readonly status = 401;
+  constructor(message = 'Please sign in to continue.') {
+    super(message);
+    this.name = 'AuthRequiredError';
+  }
+}
+
+export function isAuthError(err: unknown): err is AuthRequiredError {
+  return err instanceof AuthRequiredError || (err instanceof Error && err.name === 'AuthRequiredError');
+}
+
+export function handleApiAuthError(err: unknown, fallbackMessage: string) {
+  if (isAuthError(err)) {
+    return NextResponse.json({ error: err.message }, { status: 401 });
+  }
+  const message = err instanceof Error ? err.message : fallbackMessage;
+  return NextResponse.json({ error: message }, { status: 500 });
+}
 
 export async function generateUniqueUsername(candidate: string): Promise<string> {
   let clean = candidate
@@ -23,27 +44,30 @@ export async function generateUniqueUsername(candidate: string): Promise<string>
   return username;
 }
 
-export async function getOrCreateCurrentUser(): Promise<IUser> {
+/**
+ * Returns the logged-in user (creating a MongoDB profile on first login),
+ * or null if the visitor is not signed in. Use for public read-only routes.
+ */
+export async function getOptionalCurrentUser(): Promise<IUser | null> {
+  let session;
+  try {
+    session = await auth0.getSession();
+  } catch (err) {
+    console.warn('Auth0 getSession error in getOptionalCurrentUser:', err);
+    return null;
+  }
+
+  if (!session?.user?.sub) {
+    return null;
+  }
+
   await connectDB();
 
-  let auth0Id = 'demo-user-local';
-  let email = 'demo@helpinghand.local';
-  let name = 'Demo Adventurer';
-  let picture = '';
-  let nickname = 'demo_hero';
-
-  try {
-    const session = await auth0.getSession();
-    if (session?.user?.sub) {
-      auth0Id = session.user.sub;
-      email = session.user.email || '';
-      name = session.user.name || session.user.nickname || 'Adventurer';
-      picture = session.user.picture || '';
-      nickname = session.user.nickname || '';
-    }
-  } catch (err) {
-    console.warn('Auth0 getSession error in getOrCreateCurrentUser:', err);
-  }
+  const auth0Id = session.user.sub;
+  const email = session.user.email || '';
+  const name = session.user.name || session.user.nickname || 'Adventurer';
+  const picture = session.user.picture || '';
+  const nickname = session.user.nickname || '';
 
   let user = await User.findOne({ auth0Id });
 
@@ -64,3 +88,14 @@ export async function getOrCreateCurrentUser(): Promise<IUser> {
   return user;
 }
 
+/**
+ * Strictly requires an authenticated Auth0 session.
+ * Throws AuthRequiredError (HTTP 401) when called without signing in.
+ */
+export async function getOrCreateCurrentUser(): Promise<IUser> {
+  const user = await getOptionalCurrentUser();
+  if (!user) {
+    throw new AuthRequiredError('Please sign in to continue.');
+  }
+  return user;
+}

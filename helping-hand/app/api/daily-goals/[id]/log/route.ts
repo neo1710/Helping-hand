@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import connectDB from '@/lib/mongodb';
 import DailyGoal from '@/lib/models/DailyGoal';
 import DailyGoalLog from '@/lib/models/DailyGoalLog';
-import { getOrCreateCurrentUser } from '@/lib/userHelper';
+import { getOrCreateCurrentUser, handleApiAuthError } from '@/lib/userHelper';
 import {
   applyStreakTransition,
   computeStreaks,
@@ -204,8 +204,7 @@ export async function POST(req: NextRequest, context: RouteContext) {
     });
     return NextResponse.json({ dailyGoal: enriched });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to log daily progress';
     console.error('POST /api/daily-goals/[id]/log error:', err);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return handleApiAuthError(err, 'Failed to log daily progress');
   }
 }

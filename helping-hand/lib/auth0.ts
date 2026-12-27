@@ -23,11 +23,9 @@ export const auth0 = new Auth0Client({
 });
 
 /**
- * Returns the authenticated Auth0 user ID (sub).
- * If the user is not signed in or is testing locally, defaults to 'demo-user-local'
- * so goal creation and fetching work seamlessly without blocking testing.
+ * Returns the authenticated Auth0 user ID (sub), or null if the user is not signed in.
  */
-export async function getCurrentUserId(): Promise<string> {
+export async function getCurrentUserId(): Promise<string | null> {
   try {
     const session = await auth0.getSession();
     if (session?.user?.sub) {
@@ -37,6 +35,5 @@ export async function getCurrentUserId(): Promise<string> {
     console.warn('Auth0 getSession warning:', err);
   }
 
-  // Fallback to local demo user for testing
-  return 'demo-user-local';
+  return null;
 }

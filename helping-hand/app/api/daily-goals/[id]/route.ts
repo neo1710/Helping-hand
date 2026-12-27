@@ -7,7 +7,7 @@ import DailyGoal, {
   DailyGoalStatus,
 } from '@/lib/models/DailyGoal';
 import DailyGoalLog from '@/lib/models/DailyGoalLog';
-import { getOrCreateCurrentUser } from '@/lib/userHelper';
+import { getOrCreateCurrentUser, handleApiAuthError } from '@/lib/userHelper';
 import {
   applyStreakTransition,
   getLocalDateKey,
@@ -49,9 +49,8 @@ export async function GET(req: NextRequest, context: RouteContext) {
 
     return NextResponse.json({ dailyGoal, dateKey });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to load daily goal';
     console.error('GET /api/daily-goals/[id] error:', err);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return handleApiAuthError(err, 'Failed to load daily goal');
   }
 }
 
@@ -175,9 +174,8 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
 
     return NextResponse.json({ dailyGoal: enriched });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to update daily goal';
     console.error('PATCH /api/daily-goals/[id] error:', err);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return handleApiAuthError(err, 'Failed to update daily goal');
   }
 }
 
@@ -207,8 +205,7 @@ export async function DELETE(_req: NextRequest, context: RouteContext) {
 
     return NextResponse.json({ success: true, deletedId: String(deleted._id) });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to delete daily goal';
     console.error('DELETE /api/daily-goals/[id] error:', err);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return handleApiAuthError(err, 'Failed to delete daily goal');
   }
 }

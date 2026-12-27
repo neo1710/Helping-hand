@@ -2,22 +2,26 @@ import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import Goal, { ICheckpointReward } from '@/lib/models/Goal';
 import '@/lib/models/User';
-import { getOrCreateCurrentUser } from '@/lib/userHelper';
+import { getOrCreateCurrentUser, getOptionalCurrentUser, handleApiAuthError } from '@/lib/userHelper';
 
 export async function GET(req: NextRequest) {
   try {
     await connectDB();
-    const currentUser = await getOrCreateCurrentUser();
     const { searchParams } = new URL(req.url);
 
     const parent = searchParams.get('parent') || ''; // 'my' | 'public' | ''
     const subtype = searchParams.get('subtype') || searchParams.get('type') || 'all';
+    const currentUser = await getOptionalCurrentUser();
+
+    if (parent === 'my' && !currentUser) {
+      return NextResponse.json({ error: 'Please sign in to view your goals.' }, { status: 401 });
+    }
 
     const now = new Date();
 
     let query: Record<string, unknown> = {};
 
-    if (parent === 'my') {
+    if (parent === 'my' && currentUser) {
       // "My Goals": ONLY goals where user is creator OR an ACTIVE member
       // Until user joins any public goal, it will NEVER appear in the "my" section!
       const userIsMemberOrCreator = {
@@ -61,39 +65,47 @@ export async function GET(req: NextRequest) {
       };
 
       // Not created by current user and not already joined by current user as active
-      const notJoinedYet = {
-        creator: { $ne: currentUser._id },
-        creatorUserId: { $ne: currentUser.auth0Id },
-        userId: { $ne: currentUser.auth0Id },
-        members: {
-          $not: {
-            $elemMatch: {
-              auth0Id: currentUser.auth0Id,
-              status: 'active',
+      const notJoinedYet = currentUser
+        ? {
+            creator: { $ne: currentUser._id },
+            creatorUserId: { $ne: currentUser.auth0Id },
+            userId: { $ne: currentUser.auth0Id },
+            members: {
+              $not: {
+                $elemMatch: {
+                  auth0Id: currentUser.auth0Id,
+                  status: 'active',
+                },
+              },
             },
-          },
-        },
-      };
+          }
+        : null;
 
-      if (subtype && subtype !== 'all') {
-        query = {
-          $and: [
-            isPublicType,
-            notJoinedYet,
-            { goalType: subtype },
-          ],
-        };
-      } else {
-        query = {
-          $and: [
-            isPublicType,
-            notJoinedYet,
-          ],
-        };
-      }
+      const conditions: Record<string, unknown>[] = [isPublicType];
+      if (notJoinedYet) conditions.push(notJoinedYet);
+      if (subtype && subtype !== 'all') conditions.push({ goalType: subtype });
+      query = conditions.length === 1 ? isPublicType : { $and: conditions };
     } else {
       // Default / fallback
-      if (subtype === 'personal') {
+      if (!currentUser) {
+        if (subtype === 'personal' || subtype === 'my') {
+          return NextResponse.json({ error: 'Please sign in to view personal goals.' }, { status: 401 });
+        }
+        if (subtype === 'collaborative') {
+          query = { goalType: 'collaborative', accessType: { $ne: 'invite_only' } };
+        } else if (subtype === 'competitive') {
+          query = { goalType: 'competitive', accessType: { $ne: 'invite_only' } };
+        } else if (subtype === 'open') {
+          query = { goalType: 'open', endDate: { $gte: now } };
+        } else {
+          query = {
+            $or: [
+              { goalType: { $in: ['collaborative', 'competitive'] }, accessType: { $ne: 'invite_only' } },
+              { goalType: 'open', endDate: { $gte: now } },
+            ],
+          };
+        }
+      } else if (subtype === 'personal') {
         query = {
           goalType: 'personal',
           $or: [
@@ -146,13 +158,12 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       goals: goals || [],
-      currentUserId: currentUser.auth0Id,
-      currentUsername: currentUser.username,
+      currentUserId: currentUser?.auth0Id || null,
+      currentUsername: currentUser?.username || null,
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to fetch goals';
     console.error('GET /api/goals error:', err);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return handleApiAuthError(err, 'Failed to fetch goals');
   }
 }
 
@@ -279,8 +290,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ goal: populatedGoal }, { status: 201 });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to create goal';
     console.error('POST /api/goals error:', err);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return handleApiAuthError(err, 'Failed to create goal');
   }
 }

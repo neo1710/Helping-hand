@@ -20,8 +20,11 @@ import {
   FiLock,
 } from 'react-icons/fi';
 import { HiSparkles } from 'react-icons/hi2';
+import { useUser } from '@auth0/nextjs-auth0/client';
 import Navbar from '@/components/Navbar';
 import Avatar, { AVATAR_CONFIGS } from '@/components/Avatar';
+import { GoalCardsSkeleton } from '@/components/Skeleton';
+import { SignInPrompt } from '@/components/AuthGate';
 
 interface Goal {
   _id: string;
@@ -111,6 +114,7 @@ function getGoalTypeIcon(type: string) {
 
 export default function GoalsPage() {
   const router = useRouter();
+  const { user, isLoading: authLoading } = useUser();
   const [parentTab, setParentTab] = useState<'my' | 'public'>('my');
   const [subTab, setSubTab] = useState('all');
 
@@ -123,11 +127,13 @@ export default function GoalsPage() {
 
   const fetchGoals = (parent: 'my' | 'public', subtype: string) => {
     setLoading(true);
+    setError('');
     fetch(`/api/goals?parent=${parent}&subtype=${subtype}`)
       .then(async r => {
         const data = await r.json();
         if (!r.ok) {
           setError(data.error || 'Failed to load goals.');
+          setGoals([]);
         } else {
           setGoals(data.goals || []);
           if (data.currentUserId) setCurrentUserId(data.currentUserId);
@@ -141,8 +147,15 @@ export default function GoalsPage() {
   };
 
   useEffect(() => {
+    if (authLoading) return;
+    if (parentTab === 'my' && !user) {
+      setLoading(false);
+      setGoals([]);
+      setError('');
+      return;
+    }
     fetchGoals(parentTab, subTab);
-  }, [parentTab, subTab]);
+  }, [parentTab, subTab, user, authLoading]);
 
   const handleParentTabChange = (newParent: 'my' | 'public') => {
     setParentTab(newParent);
@@ -150,6 +163,10 @@ export default function GoalsPage() {
   };
 
   const handleQuickJoin = async (goal: Goal) => {
+    if (!user) {
+      router.push(`/auth/login?returnTo=${encodeURIComponent('/goals')}`);
+      return;
+    }
     setJoiningId(goal._id);
     try {
       const res = await fetch(`/api/goals/${goal._id}/join`, { method: 'POST' });
@@ -398,25 +415,21 @@ export default function GoalsPage() {
           </div>
         )}
 
-        {/* Loading Spinner */}
-        {loading && (
-          <div style={{ display: 'flex', justifyContent: 'center', padding: '60px 0' }}>
-            <motion.div
-              animate={{ rotate: 360 }}
-              transition={{ repeat: Infinity, duration: 0.9, ease: 'linear' }}
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: '50%',
-                border: '3px solid var(--line)',
-                borderTopColor: 'var(--brand)',
-              }}
-            />
-          </div>
-        )}
+        {/* Auth Gate on "My Goals" when signed out */}
+        {!authLoading && parentTab === 'my' && !user ? (
+          <SignInPrompt
+            title="Sign in to view your goals"
+            description="Log in to create personal, team, or competitive goals and track your daily progress. You can still browse Public Goals without signing in."
+            returnTo="/goals"
+            compact
+          />
+        ) : (
+          <>
+            {/* Loading Skeleton */}
+            {(loading || (parentTab === 'my' && authLoading)) && <GoalCardsSkeleton count={6} />}
 
-        {/* Empty State */}
-        {!loading && goals.length === 0 && (
+            {/* Empty State */}
+            {!loading && !(parentTab === 'my' && authLoading) && goals.length === 0 && (
           <div
             style={{
               textAlign: 'center',
@@ -810,6 +823,8 @@ export default function GoalsPage() {
               );
             })}
           </div>
+        )}
+          </>
         )}
       </main>
     </div>

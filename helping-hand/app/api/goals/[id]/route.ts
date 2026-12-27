@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import connectDB from '@/lib/mongodb';
 import Goal from '@/lib/models/Goal';
 import '@/lib/models/User';
-import { getOrCreateCurrentUser } from '@/lib/userHelper';
+import { getOrCreateCurrentUser, getOptionalCurrentUser, handleApiAuthError } from '@/lib/userHelper';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -18,7 +18,7 @@ export async function GET(_req: NextRequest, context: RouteContext) {
     }
 
     await connectDB();
-    const currentUser = await getOrCreateCurrentUser();
+    const currentUser = await getOptionalCurrentUser();
 
     const goal = await Goal.findById(id)
       .populate('creator', 'username name picture bio')
@@ -29,6 +29,12 @@ export async function GET(_req: NextRequest, context: RouteContext) {
       return NextResponse.json({ error: 'Goal not found' }, { status: 404 });
     }
 
+    // Protect private/personal or invite-only goals from signed-out visitors
+    const isPrivateGoal = goal.goalType === 'personal' || goal.accessType === 'invite_only';
+    if (isPrivateGoal && !currentUser) {
+      return NextResponse.json({ error: 'Please sign in to view this goal.' }, { status: 401 });
+    }
+
     // Check if goal is expired or upcoming
     const now = new Date();
     const isUpcoming = new Date(goal.startDate) > now;
@@ -36,16 +42,19 @@ export async function GET(_req: NextRequest, context: RouteContext) {
     const isExpired = isEnded;
 
     // Find current user's membership
-    const userMember = goal.members?.find(
-      m =>
-        m.auth0Id === currentUser.auth0Id ||
-        (m.user && String((m.user as { _id?: unknown })._id || m.user) === String(currentUser._id))
-    );
+    const userMember = currentUser
+      ? goal.members?.find(
+          m =>
+            m.auth0Id === currentUser.auth0Id ||
+            (m.user && String((m.user as { _id?: unknown })._id || m.user) === String(currentUser._id))
+        )
+      : undefined;
 
-    const isCreator =
-      goal.creatorUserId === currentUser.auth0Id ||
-      String(goal.creator?._id || goal.creator) === String(currentUser._id) ||
-      userMember?.role === 'creator';
+    const isCreator = currentUser
+      ? goal.creatorUserId === currentUser.auth0Id ||
+        String(goal.creator?._id || goal.creator) === String(currentUser._id) ||
+        userMember?.role === 'creator'
+      : false;
 
     // Compute leaderboard / rankings for competitive and open goals
     const activeMembers = (goal.members || [])
@@ -68,10 +77,10 @@ export async function GET(_req: NextRequest, context: RouteContext) {
 
     return NextResponse.json({
       goal,
-      currentUserId: currentUser.auth0Id,
-      currentUsername: currentUser.username,
-      currentUserProfile: currentUser,
-      currentUserAvatar: currentUser.customAvatar || null,
+      currentUserId: currentUser?.auth0Id || null,
+      currentUsername: currentUser?.username || null,
+      currentUserProfile: currentUser || null,
+      currentUserAvatar: currentUser?.customAvatar || null,
       isCreator,
       isUpcoming,
       isEnded,
@@ -81,9 +90,8 @@ export async function GET(_req: NextRequest, context: RouteContext) {
       rankings: activeMembers,
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to fetch goal';
     console.error('GET /api/goals/[id] error:', err);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return handleApiAuthError(err, 'Failed to fetch goal');
   }
 }
 
@@ -329,9 +337,8 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
 
     return NextResponse.json({ goal: populated });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to update goal';
     console.error('PATCH /api/goals/[id] error:', err);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return handleApiAuthError(err, 'Failed to update goal');
   }
 }
 
@@ -363,8 +370,7 @@ export async function DELETE(_req: NextRequest, context: RouteContext) {
     await Goal.findByIdAndDelete(id);
     return NextResponse.json({ message: 'Goal deleted successfully' });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to delete goal';
     console.error('DELETE /api/goals/[id] error:', err);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return handleApiAuthError(err, 'Failed to delete goal');
   }
 }

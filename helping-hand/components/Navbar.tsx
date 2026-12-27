@@ -54,9 +54,11 @@ export default function Navbar() {
   }, []);
 
   useEffect(() => {
+    if (!user) return;
+    let active = true;
     fetch('/api/notifications')
       .then(async (r) => {
-        if (r.ok) {
+        if (r.ok && active) {
           const data = await r.json();
           if (typeof data.pendingActionCount === 'number') {
             setPendingCount(data.pendingActionCount);
@@ -64,7 +66,10 @@ export default function Navbar() {
         }
       })
       .catch(() => {});
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   const navLinks = [
     { href: '/goals', label: 'Goals' },

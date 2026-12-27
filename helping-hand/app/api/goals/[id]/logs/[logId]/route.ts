@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import connectDB from '@/lib/mongodb';
 import Goal from '@/lib/models/Goal';
 import '@/lib/models/User';
-import { getOrCreateCurrentUser } from '@/lib/userHelper';
+import { getOrCreateCurrentUser, handleApiAuthError } from '@/lib/userHelper';
 
 interface RouteContext {
   params: Promise<{ id: string; logId: string }>;
@@ -164,9 +164,8 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
       goal: populated,
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to update log entry';
     console.error('PATCH /api/goals/[id]/logs/[logId] error:', err);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return handleApiAuthError(err, 'Failed to update log entry');
   }
 }
 
@@ -272,9 +271,8 @@ export async function DELETE(_req: NextRequest, context: RouteContext) {
       goal: populated,
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to delete log entry';
     console.error('DELETE /api/goals/[id]/logs/[logId] error:', err);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return handleApiAuthError(err, 'Failed to delete log entry');
   }
 }
 

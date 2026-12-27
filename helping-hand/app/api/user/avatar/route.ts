@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
-import { getOrCreateCurrentUser } from '@/lib/userHelper';
+import { getOrCreateCurrentUser, handleApiAuthError } from '@/lib/userHelper';
 
 // GET: Retrieve the logged-in user's custom avatar
 export async function GET() {
@@ -29,9 +29,8 @@ export async function GET() {
       hasCustomAvatar: Boolean(currentUser.customAvatar?.name),
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to fetch avatar';
     console.error('GET /api/user/avatar error:', err);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return handleApiAuthError(err, 'Failed to fetch avatar');
   }
 }
 
@@ -79,9 +78,8 @@ export async function POST(req: NextRequest) {
       customAvatar: currentUser.customAvatar,
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to save avatar';
     console.error('POST /api/user/avatar error:', err);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return handleApiAuthError(err, 'Failed to save avatar');
   }
 }
 

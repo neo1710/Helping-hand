@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import User from '@/lib/models/User';
 import Goal from '@/lib/models/Goal';
-import { getOrCreateCurrentUser } from '@/lib/userHelper';
+import { getOptionalCurrentUser } from '@/lib/userHelper';
 
 interface RouteContext {
   params: Promise<{ username: string }>;
@@ -17,7 +17,7 @@ export async function GET(_req: NextRequest, context: RouteContext) {
     }
 
     await connectDB();
-    const currentUser = await getOrCreateCurrentUser();
+    const currentUser = await getOptionalCurrentUser();
 
     const cleanUsername = String(username).trim().toLowerCase();
 
@@ -30,7 +30,7 @@ export async function GET(_req: NextRequest, context: RouteContext) {
       return NextResponse.json({ error: 'User profile not found' }, { status: 404 });
     }
 
-    const isSelf = targetUser.username === currentUser.username;
+    const isSelf = Boolean(currentUser && targetUser.username === currentUser.username);
 
     // Fetch goals where targetUser is creator or an active member
     const userParticipationQuery = {

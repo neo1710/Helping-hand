@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import connectDB from '@/lib/mongodb';
 import Goal from '@/lib/models/Goal';
 import User from '@/lib/models/User';
-import { getOrCreateCurrentUser } from '@/lib/userHelper';
+import { getOrCreateCurrentUser, handleApiAuthError } from '@/lib/userHelper';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -99,9 +99,8 @@ export async function POST(req: NextRequest, context: RouteContext) {
       message: `Invitation successfully sent to @${targetUser.username}!`,
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to send invitation';
     console.error('POST /api/goals/[id]/invite error:', err);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return handleApiAuthError(err, 'Failed to send invitation');
   }
 }
 

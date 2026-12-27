@@ -18,31 +18,17 @@ import {
   FiZap,
 } from 'react-icons/fi';
 import { HiSparkles } from 'react-icons/hi2';
+import { useUser } from '@auth0/nextjs-auth0/client';
+import { FiLogIn } from 'react-icons/fi';
 import Navbar from '@/components/Navbar';
 import Avatar, { AvatarConfig } from '@/components/Avatar';
+import { Canvas3DSkeleton } from '@/components/Skeleton';
 
 // Dynamically load Three.js 3D viewport on client side only
 const Avatar3DCanvas = dynamic(() => import('@/components/Avatar3DCanvas'), {
   ssr: false,
   loading: () => (
-    <div
-      style={{
-        width: '100%',
-        height: '100%',
-        minHeight: 380,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'var(--surface)',
-        borderRadius: 24,
-        border: '1px solid var(--line)',
-        color: 'var(--brand)',
-        fontSize: 14,
-        fontWeight: 700,
-      }}
-    >
-      Initializing 3D Studio...
-    </div>
+    <Canvas3DSkeleton height="100%" borderRadius={24} label="Initializing 3D Studio..." />
   ),
 });
 
@@ -337,6 +323,7 @@ type StudioTab = 'style' | 'hair' | 'face' | 'gear' | 'aura';
 
 export default function CustomAvatarStudioPage() {
   const router = useRouter();
+  const { user, isLoading: authLoading } = useUser();
 
   const [avatar, setAvatar] = useState<AvatarConfig>({
     name: 'My Custom Companion',
@@ -357,8 +344,9 @@ export default function CustomAvatarStudioPage() {
   const [saving, setSaving] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
 
-  // Load saved avatar on mount
+  // Load saved avatar on mount (only when authenticated)
   useEffect(() => {
+    if (!user) return;
     async function loadSavedAvatar() {
       try {
         const res = await fetch('/api/user/avatar');
@@ -377,7 +365,7 @@ export default function CustomAvatarStudioPage() {
       }
     }
     loadSavedAvatar();
-  }, []);
+  }, [user]);
 
   const handleSaveAvatar = async (redirectTarget?: string) => {
     setSaving(true);
@@ -1029,61 +1017,94 @@ export default function CustomAvatarStudioPage() {
                 paddingTop: 18,
               }}
             >
-              <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                type="button"
-                onClick={() => handleSaveAvatar()}
-                disabled={saving}
-                style={{
-                  width: '100%',
-                  padding: '14px 22px',
-                  borderRadius: 12,
-                  background: 'var(--brand-gradient)',
-                  color: '#fff',
-                  border: 'none',
-                  fontWeight: 800,
-                  fontSize: 14.5,
-                  cursor: saving ? 'not-allowed' : 'pointer',
-                  opacity: saving ? 0.7 : 1,
-                  minHeight: 48,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 8,
-                  boxShadow: `0 6px 22px ${avatar.tone}44`,
-                }}
-              >
-                <FiCheck style={{ fontSize: 18 }} />
-                <span>{saving ? 'Saving Companion...' : 'Save as Active Companion'}</span>
-              </motion.button>
+              {!authLoading && !user ? (
+                <>
+                  <a
+                    href="/auth/login?returnTo=%2Favatar"
+                    style={{
+                      width: '100%',
+                      padding: '14px 22px',
+                      borderRadius: 12,
+                      background: 'var(--brand-gradient)',
+                      color: '#fff',
+                      textDecoration: 'none',
+                      border: 'none',
+                      fontWeight: 800,
+                      fontSize: 14.5,
+                      minHeight: 48,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 8,
+                      boxShadow: `0 6px 22px ${avatar.tone}44`,
+                    }}
+                  >
+                    <FiLogIn style={{ fontSize: 18 }} />
+                    <span>Sign In to Save Your Avatar</span>
+                  </a>
+                  <p style={{ fontSize: 12, color: 'var(--ink-muted)', textAlign: 'center' }}>
+                    Preview freely — sign in to save your companion & use it on goals.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <motion.button
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    type="button"
+                    onClick={() => handleSaveAvatar()}
+                    disabled={saving || authLoading}
+                    style={{
+                      width: '100%',
+                      padding: '14px 22px',
+                      borderRadius: 12,
+                      background: 'var(--brand-gradient)',
+                      color: '#fff',
+                      border: 'none',
+                      fontWeight: 800,
+                      fontSize: 14.5,
+                      cursor: saving || authLoading ? 'not-allowed' : 'pointer',
+                      opacity: saving || authLoading ? 0.7 : 1,
+                      minHeight: 48,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 8,
+                      boxShadow: `0 6px 22px ${avatar.tone}44`,
+                    }}
+                  >
+                    <FiCheck style={{ fontSize: 18 }} />
+                    <span>{saving ? 'Saving Companion...' : 'Save as Active Companion'}</span>
+                  </motion.button>
 
-              <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                type="button"
-                onClick={() => handleSaveAvatar('/goals/new')}
-                disabled={saving}
-                style={{
-                  width: '100%',
-                  padding: '12px 20px',
-                  borderRadius: 12,
-                  background: 'transparent',
-                  color: 'var(--ink)',
-                  border: '1.5px solid var(--line)',
-                  fontWeight: 700,
-                  fontSize: 13.5,
-                  cursor: 'pointer',
-                  minHeight: 44,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 8,
-                }}
-              >
-                <FiPlusCircle style={{ fontSize: 16, color: avatar.tone }} />
-                <span>Save & Create New Goal With This Avatar</span>
-              </motion.button>
+                  <motion.button
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    type="button"
+                    onClick={() => handleSaveAvatar('/goals/new')}
+                    disabled={saving || authLoading}
+                    style={{
+                      width: '100%',
+                      padding: '12px 20px',
+                      borderRadius: 12,
+                      background: 'transparent',
+                      color: 'var(--ink)',
+                      border: '1.5px solid var(--line)',
+                      fontWeight: 700,
+                      fontSize: 13.5,
+                      cursor: saving || authLoading ? 'not-allowed' : 'pointer',
+                      minHeight: 44,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 8,
+                    }}
+                  >
+                    <FiPlusCircle style={{ fontSize: 16, color: avatar.tone }} />
+                    <span>Save & Create New Goal With This Avatar</span>
+                  </motion.button>
+                </>
+              )}
             </div>
           </div>
         </div>

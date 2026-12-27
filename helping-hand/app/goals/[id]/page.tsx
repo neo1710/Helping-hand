@@ -28,6 +28,8 @@ import {
 import Navbar from '@/components/Navbar';
 import Avatar, { AvatarConfig } from '@/components/Avatar';
 import GoalJourneyMap, { CheckpointRewardItem } from '@/components/GoalJourneyMap';
+import { GoalJourneySkeleton } from '@/components/Skeleton';
+import { SignInPrompt } from '@/components/AuthGate';
 
 interface LogEntry {
   _id?: string;
@@ -125,8 +127,9 @@ export default function GoalJourneyPage() {
   return (
     <Suspense
       fallback={
-        <div style={{ minHeight: '100vh', background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--brand)' }}>
-          <p>Loading journey roadmap...</p>
+        <div style={{ minHeight: '100vh', background: 'transparent' }}>
+          <Navbar />
+          <GoalJourneySkeleton />
         </div>
       }
     >
@@ -153,6 +156,7 @@ function GoalJourneyContent() {
   const [rankings, setRankings] = useState<RankingItem[]>([]);
 
   const [loading, setLoading] = useState(true);
+  const [authRequired, setAuthRequired] = useState(false);
   const [error, setError] = useState('');
 
   // Logging progress state
@@ -225,6 +229,8 @@ function GoalJourneyContent() {
         setMembershipStatus(data.membershipStatus || 'none');
         setUserProgress(data.userProgress ?? data.goal.progress);
         setRankings(data.rankings || []);
+      } else if (res.status === 401) {
+        setAuthRequired(true);
       } else {
         setError(data.error || 'Goal not found.');
       }
@@ -484,8 +490,23 @@ function GoalJourneyContent() {
 
   if (loading) {
     return (
-      <div style={{ minHeight: '100vh', background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--brand)' }}>
-        <p>Loading journey...</p>
+      <div style={{ minHeight: '100vh', background: 'transparent' }}>
+        <Navbar />
+        <GoalJourneySkeleton />
+      </div>
+    );
+  }
+
+  if (authRequired) {
+    return (
+      <div style={{ minHeight: '100vh', background: 'transparent', color: 'var(--ink)' }}>
+        <Navbar />
+        <div style={{ padding: '0 16px' }}>
+          <SignInPrompt
+            title="Sign in to view this goal"
+            description="This goal is private or requires an account. Please sign in to view your journey and log progress."
+          />
+        </div>
       </div>
     );
   }

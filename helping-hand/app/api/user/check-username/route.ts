@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import User from '@/lib/models/User';
-import { getOrCreateCurrentUser } from '@/lib/userHelper';
+import { getOrCreateCurrentUser, handleApiAuthError } from '@/lib/userHelper';
 
 export async function GET(req: NextRequest) {
   try {
@@ -32,8 +32,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ available: true });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Error checking username';
-    return NextResponse.json({ error: message }, { status: 500 });
+    return handleApiAuthError(err, 'Error checking username');
   }
 }
 

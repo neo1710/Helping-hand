@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 import connectDB from '@/lib/mongodb';
 import Goal from '@/lib/models/Goal';
-import { getOrCreateCurrentUser } from '@/lib/userHelper';
+import { getOrCreateCurrentUser, handleApiAuthError } from '@/lib/userHelper';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -120,9 +120,8 @@ export async function POST(_req: NextRequest, context: RouteContext) {
       return NextResponse.json({ message: 'Join request sent! The creator will review your request.' });
     }
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to join goal';
     console.error('POST /api/goals/[id]/join error:', err);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return handleApiAuthError(err, 'Failed to join goal');
   }
 }
 

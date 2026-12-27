@@ -627,3 +627,42 @@ input[type="date"] {
   }
 }
 
+/* ==========================================================================
+   Shimmer Loading Skeletons
+   ========================================================================== */
+@keyframes hh-skeleton-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.hh-skeleton {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    90deg,
+    var(--surface-raised) 0%,
+    rgba(34, 211, 238, 0.08) 45%,
+    var(--line) 50%,
+    rgba(34, 211, 238, 0.08) 55%,
+    var(--surface-raised) 100%
+  );
+  background-size: 220% 100%;
+  animation: hh-skeleton-shimmer 1.55s ease-in-out infinite;
+}
+
+[data-theme="light"] .hh-skeleton {
+  background: linear-gradient(
+    90deg,
+    #e6f2f6 0%,
+    #f1f8fb 45%,
+    #d4e6ec 50%,
+    #f1f8fb 55%,
+    #e6f2f6 100%
+  );
+  background-size: 220% 100%;
+}
+

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import DailyGoal, { DAILY_GOAL_ICON_KEYS, DailyGoalIcon } from '@/lib/models/DailyGoal';
-import { getOrCreateCurrentUser } from '@/lib/userHelper';
+import { getOrCreateCurrentUser, handleApiAuthError } from '@/lib/userHelper';
 import {
   DAILY_LOG_RETENTION_DAYS,
   getLocalDateKey,
@@ -52,9 +52,8 @@ export async function GET(req: NextRequest) {
       },
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to fetch daily goals';
     console.error('GET /api/daily-goals error:', err);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return handleApiAuthError(err, 'Failed to fetch daily goals');
   }
 }
 
@@ -114,8 +113,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ dailyGoal }, { status: 201 });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to create daily goal';
     console.error('POST /api/daily-goals error:', err);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return handleApiAuthError(err, 'Failed to create daily goal');
   }
 }

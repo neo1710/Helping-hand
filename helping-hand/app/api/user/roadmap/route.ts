@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
-import { getOrCreateCurrentUser } from '@/lib/userHelper';
+import { getOrCreateCurrentUser, handleApiAuthError } from '@/lib/userHelper';
 import { DEFAULT_ROADMAP_CONFIG, sanitizeRoadmapConfig } from '@/lib/roadmapThemes';
 
 export async function GET() {
@@ -13,8 +13,7 @@ export async function GET() {
 
     return NextResponse.json({ roadmapTheme });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to fetch roadmap theme';
-    return NextResponse.json({ error: message }, { status: 500 });
+    return handleApiAuthError(err, 'Failed to fetch roadmap theme');
   }
 }
 
@@ -33,7 +32,6 @@ export async function POST(req: NextRequest) {
       roadmapTheme: currentUser.roadmapTheme,
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to save roadmap theme';
-    return NextResponse.json({ error: message }, { status: 500 });
+    return handleApiAuthError(err, 'Failed to save roadmap theme');
   }
 }

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import User from '@/lib/models/User';
 import Goal from '@/lib/models/Goal';
-import { getOrCreateCurrentUser } from '@/lib/userHelper';
+import { getOrCreateCurrentUser, handleApiAuthError } from '@/lib/userHelper';
 
 export async function GET() {
   try {
@@ -45,9 +45,8 @@ export async function GET() {
       invitations: pendingInvites,
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to fetch user profile';
     console.error('GET /api/user/profile error:', err);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return handleApiAuthError(err, 'Failed to fetch user profile');
   }
 }
 
@@ -103,9 +102,8 @@ export async function PUT(req: NextRequest) {
       user: currentUser,
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to update profile';
     console.error('PUT /api/user/profile error:', err);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return handleApiAuthError(err, 'Failed to update profile');
   }
 }
 

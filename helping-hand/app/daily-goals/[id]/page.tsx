@@ -20,10 +20,13 @@ import {
   FiAlertCircle,
   FiClock,
 } from 'react-icons/fi';
+import { useUser } from '@auth0/nextjs-auth0/client';
 import Navbar from '@/components/Navbar';
 import DailyGoalTimer from '@/components/daily-goals/DailyGoalTimer';
 import DailyGoalModal, { DailyGoalFormValues } from '@/components/daily-goals/DailyGoalModal';
 import { getDailyGoalIconOption } from '@/components/daily-goals/dailyGoalIcons';
+import { DailyGoalDetailSkeleton } from '@/components/Skeleton';
+import { SignInPrompt } from '@/components/AuthGate';
 import type { DailyGoalDTO, DailyGoalDayStatusDTO } from '@/lib/dailyGoalServer';
 import {
   formatAmount,
@@ -41,8 +44,7 @@ export default function DailyGoalDetailPage() {
         <div style={{ minHeight: '100vh', background: 'transparent' }}>
           <Navbar />
           <main style={{ maxWidth: 1080, margin: '0 auto', padding: '32px 24px' }}>
-            <div style={{ height: 96, borderRadius: 18, background: 'var(--surface)', border: '1px solid var(--line)', opacity: 0.6, marginBottom: 16 }} />
-            <div style={{ height: 340, borderRadius: 24, background: 'var(--surface)', border: '1px solid var(--line)', opacity: 0.6 }} />
+            <DailyGoalDetailSkeleton />
           </main>
         </div>
       }
@@ -56,6 +58,7 @@ function DailyGoalDetailContent() {
   const params = useParams<{ id: string }>();
   const id = typeof params?.id === 'string' ? params.id : '';
   const router = useRouter();
+  const { user, isLoading: authLoading } = useUser();
 
   const [dateKey, setDateKey] = useState<string>('');
   const [goal, setGoal] = useState<DailyGoalDTO | null>(null);
@@ -81,6 +84,7 @@ function DailyGoalDetailContent() {
   }, []);
 
   useEffect(() => {
+    if (authLoading || !user) return;
     let active = true;
     const today = getLocalDateKey();
     fetch(`/api/daily-goals/${encodeURIComponent(id)}?date=${encodeURIComponent(today)}`)
@@ -106,7 +110,7 @@ function DailyGoalDetailContent() {
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id, user, authLoading]);
 
   const handleLogAction = useCallback(
     async (payload: {
@@ -230,6 +234,32 @@ function DailyGoalDetailContent() {
       ? Math.min(100, Math.round((goal.todayLog.completedAmount / goal.target) * 100))
       : 0;
 
+  if (authLoading) {
+    return (
+      <div style={{ minHeight: '100vh', background: 'transparent' }}>
+        <Navbar />
+        <main style={{ maxWidth: 1080, margin: '0 auto', padding: '32px 24px' }}>
+          <DailyGoalDetailSkeleton />
+        </main>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div style={{ minHeight: '100vh', background: 'transparent' }}>
+        <Navbar />
+        <div style={{ padding: '0 16px' }}>
+          <SignInPrompt
+            title="Sign in to view this daily goal"
+            description="Daily goals are private to your account. Sign in to track your streaks and focus timer."
+            returnTo={`/daily-goals/${id}`}
+          />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div style={{ minHeight: '100vh', background: 'transparent' }}>
       <Navbar />
@@ -295,10 +325,7 @@ function DailyGoalDetailContent() {
         </div>
 
         {loading ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <div style={{ height: 96, borderRadius: 18, background: 'var(--surface)', border: '1px solid var(--line)', opacity: 0.6 }} />
-            <div style={{ height: 340, borderRadius: 24, background: 'var(--surface)', border: '1px solid var(--line)', opacity: 0.6 }} />
-          </div>
+          <DailyGoalDetailSkeleton />
         ) : error || !goal ? (
           <div
             style={{

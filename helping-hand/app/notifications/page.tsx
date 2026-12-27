@@ -12,7 +12,10 @@ import {
   FiArrowRight,
   FiCheckCircle,
 } from 'react-icons/fi';
+import { useUser } from '@auth0/nextjs-auth0/client';
 import Navbar from '@/components/Navbar';
+import { NotificationsSkeleton } from '@/components/Skeleton';
+import { SignInPrompt } from '@/components/AuthGate';
 
 interface InvitedGoal {
   _id: string;
@@ -56,6 +59,7 @@ interface ReceivedRequest {
 }
 
 export default function NotificationsPage() {
+  const { user, isLoading: authLoading } = useUser();
   const [activeTab, setActiveTab] = useState<'invites' | 'incoming' | 'sent'>('invites');
   const [invitations, setInvitations] = useState<InvitedGoal[]>([]);
   const [sentRequests, setSentRequests] = useState<SentRequestGoal[]>([]);
@@ -83,8 +87,9 @@ export default function NotificationsPage() {
   };
 
   useEffect(() => {
+    if (authLoading || !user) return;
     fetchNotifications();
-  }, []);
+  }, [user, authLoading]);
 
   const handleRespondInvite = async (goalId: string, action: 'accept' | 'reject') => {
     try {
@@ -143,6 +148,32 @@ export default function NotificationsPage() {
       alert('Error cancelling request');
     }
   };
+
+  if (authLoading) {
+    return (
+      <div style={{ minHeight: '100vh', background: 'transparent' }}>
+        <Navbar />
+        <main style={{ maxWidth: 900, margin: '0 auto', padding: 'clamp(16px, 3vw, 32px) clamp(14px, 3vw, 24px)' }}>
+          <NotificationsSkeleton count={4} />
+        </main>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div style={{ minHeight: '100vh', background: 'transparent' }}>
+        <Navbar />
+        <div style={{ padding: '0 16px' }}>
+          <SignInPrompt
+            title="Sign in to view notifications"
+            description="Log in to manage your goal invitations, incoming join requests, and sent requests."
+            returnTo="/notifications"
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div style={{ minHeight: '100vh', background: 'transparent' }}>
@@ -325,12 +356,8 @@ export default function NotificationsPage() {
           </button>
         </div>
 
-        {/* Loading state */}
-        {loading && (
-          <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--ink-muted)' }}>
-            Loading notification updates...
-          </div>
-        )}
+        {/* Loading skeleton */}
+        {loading && <NotificationsSkeleton count={4} />}
 
         {/* Error notice */}
         {error && (

@@ -10,16 +10,20 @@ import {
   FiClock,
   FiAlertCircle,
 } from 'react-icons/fi';
+import { useUser } from '@auth0/nextjs-auth0/client';
 import Navbar from '@/components/Navbar';
 import DailyGoalCard from '@/components/daily-goals/DailyGoalCard';
 import DailyGoalModal, { DailyGoalFormValues } from '@/components/daily-goals/DailyGoalModal';
 import { DAILY_GOAL_STARTERS, getDailyGoalIconOption } from '@/components/daily-goals/dailyGoalIcons';
+import { DailyGoalCardsSkeleton } from '@/components/Skeleton';
+import { SignInPrompt } from '@/components/AuthGate';
 import type { DailyGoalDTO } from '@/lib/dailyGoalServer';
 import { formatReadableDate, getLocalDateKey, formatAmount } from '@/lib/dailyGoalUtils';
 
 type FilterTab = 'active' | 'completed' | 'paused';
 
 export default function DailyGoalsPage() {
+  const { user, isLoading: authLoading } = useUser();
   const [dateKey, setDateKey] = useState<string>('');
   const [goals, setGoals] = useState<DailyGoalDTO[]>([]);
   const [loading, setLoading] = useState(true);
@@ -44,6 +48,7 @@ export default function DailyGoalsPage() {
   }, []);
 
   useEffect(() => {
+    if (authLoading || !user) return;
     let active = true;
     const today = getLocalDateKey();
     fetch(`/api/daily-goals?date=${encodeURIComponent(today)}`)
@@ -68,7 +73,7 @@ export default function DailyGoalsPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [user, authLoading]);
 
   const summary = useMemo(() => {
     const activeGoals = goals.filter((g) => g.status === 'active');
@@ -234,6 +239,32 @@ export default function DailyGoalsPage() {
     },
     { id: 'paused', label: 'Paused', count: goals.filter((g) => g.status === 'paused').length },
   ];
+
+  if (authLoading) {
+    return (
+      <div style={{ minHeight: '100vh', background: 'transparent' }}>
+        <Navbar />
+        <main style={{ maxWidth: 1120, margin: '0 auto', padding: 'clamp(16px, 3vw, 32px) clamp(14px, 3vw, 24px)' }}>
+          <DailyGoalCardsSkeleton count={3} />
+        </main>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div style={{ minHeight: '100vh', background: 'transparent' }}>
+        <Navbar />
+        <div style={{ padding: '0 16px' }}>
+          <SignInPrompt
+            title="Sign in to track daily goals"
+            description="Log in to create recurring habits, start focus timers, build streaks, and save your daily logs."
+            returnTo="/daily-goals"
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div style={{ minHeight: '100vh', background: 'transparent' }}>
@@ -508,26 +539,7 @@ export default function DailyGoalsPage() {
 
         {/* Loading skeleton */}
         {loading ? (
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 360px), 1fr))',
-              gap: 16,
-            }}
-          >
-            {[0, 1, 2].map((i) => (
-              <div
-                key={i}
-                style={{
-                  height: 210,
-                  borderRadius: 18,
-                  background: 'var(--surface)',
-                  border: '1px solid var(--line)',
-                  opacity: 0.6,
-                }}
-              />
-            ))}
-          </div>
+          <DailyGoalCardsSkeleton count={3} />
         ) : goals.length === 0 ? (
           /* First-time Empty State with Starter Templates */
           <motion.div

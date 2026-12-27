@@ -3,7 +3,10 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { FiTarget, FiAward, FiMail, FiArrowLeft, FiCheck, FiUser, FiSmile } from 'react-icons/fi';
+import { useUser } from '@auth0/nextjs-auth0/client';
 import Navbar from '@/components/Navbar';
+import { ProfileSkeleton } from '@/components/Skeleton';
+import { SignInPrompt } from '@/components/AuthGate';
 
 interface UserProfile {
   _id: string;
@@ -29,6 +32,7 @@ interface Invitation {
 }
 
 export default function ProfilePage() {
+  const { user, isLoading: authLoading } = useUser();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [stats, setStats] = useState({ goalsCreated: 0, goalsCompleted: 0 });
   const [invitations, setInvitations] = useState<Invitation[]>([]);
@@ -69,8 +73,9 @@ export default function ProfilePage() {
   };
 
   useEffect(() => {
+    if (authLoading || !user) return;
     fetchProfile();
-  }, []);
+  }, [user, authLoading]);
 
   // Debounced username availability check
   useEffect(() => {
@@ -160,6 +165,32 @@ export default function ProfilePage() {
     }
   };
 
+  if (authLoading) {
+    return (
+      <div style={{ minHeight: '100vh', background: 'transparent' }}>
+        <Navbar />
+        <main style={{ maxWidth: 1000, margin: '0 auto', padding: 'clamp(16px, 3vw, 32px) clamp(14px, 3vw, 24px)' }}>
+          <ProfileSkeleton />
+        </main>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div style={{ minHeight: '100vh', background: 'transparent' }}>
+        <Navbar />
+        <div style={{ padding: '0 16px' }}>
+          <SignInPrompt
+            title="Sign in to view your profile"
+            description="Log in to manage your username, bio, custom avatar, and personal goal achievements."
+            returnTo="/profile"
+          />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div style={{ minHeight: '100vh', background: 'transparent' }}>
       <Navbar />
@@ -205,9 +236,7 @@ export default function ProfilePage() {
         </div>
 
         {loading ? (
-          <div style={{ padding: '60px 0', textAlign: 'center', color: 'var(--ink-muted)' }}>
-            Loading profile...
-          </div>
+          <ProfileSkeleton />
         ) : error && !profile ? (
           <div
             style={{

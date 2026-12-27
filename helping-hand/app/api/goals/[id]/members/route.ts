@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 import connectDB from '@/lib/mongodb';
 import Goal from '@/lib/models/Goal';
-import { getOrCreateCurrentUser } from '@/lib/userHelper';
+import { getOrCreateCurrentUser, handleApiAuthError } from '@/lib/userHelper';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -119,9 +119,8 @@ export async function POST(req: NextRequest, context: RouteContext) {
 
     return NextResponse.json({ error: 'Unauthorized or invalid action' }, { status: 400 });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Failed to process member action';
     console.error('POST /api/goals/[id]/members error:', err);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return handleApiAuthError(err, 'Failed to process member action');
   }
 }
 

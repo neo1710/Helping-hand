@@ -18,8 +18,11 @@ import {
   FiCalendar,
 } from 'react-icons/fi';
 import { HiSparkles } from 'react-icons/hi2';
+import { useUser } from '@auth0/nextjs-auth0/client';
 import Navbar from '@/components/Navbar';
 import Avatar, { AvatarConfig } from '@/components/Avatar';
+import { SignInPrompt } from '@/components/AuthGate';
+import { AuthGateSkeleton } from '@/components/Skeleton';
 
 const UNITS = ['km', 'hours', 'books', 'sessions', '₹', 'steps', 'pages', 'reps', 'kg'];
 
@@ -80,6 +83,7 @@ const DEFAULT_REWARD_IDEAS = [
 
 export default function NewGoalPage() {
   const router = useRouter();
+  const { user, isLoading: authLoading } = useUser();
 
   const [form, setForm] = useState({
     name: '',
@@ -99,8 +103,9 @@ export default function NewGoalPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // Fetch custom avatar if created
+  // Fetch custom avatar if created & signed in
   useEffect(() => {
+    if (!user) return;
     async function loadUserAvatar() {
       try {
         const res = await fetch('/api/user/avatar');
@@ -113,7 +118,7 @@ export default function NewGoalPage() {
       }
     }
     loadUserAvatar();
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     const today = new Date();
@@ -232,6 +237,30 @@ export default function NewGoalPage() {
       setLoading(false);
     }
   };
+
+  if (authLoading) {
+    return (
+      <div style={{ minHeight: '100vh', background: 'transparent' }}>
+        <Navbar />
+        <AuthGateSkeleton />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div style={{ minHeight: '100vh', background: 'transparent' }}>
+        <Navbar />
+        <div style={{ padding: '0 16px' }}>
+          <SignInPrompt
+            title="Sign in to create a goal"
+            description="Log in or create an account to launch personal, collaborative, competitive, or open goals with your 3D companion."
+            returnTo="/goals/new"
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div style={{ minHeight: '100vh', background: 'transparent' }}>

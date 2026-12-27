@@ -17,41 +17,13 @@ import {
 } from 'react-icons/fi';
 import Navbar from '@/components/Navbar';
 import Avatar, { AvatarConfig } from '@/components/Avatar';
+import { Canvas3DSkeleton, ProfileSkeleton } from '@/components/Skeleton';
 
 // Dynamically load Three.js 3D viewport on client side only
 const Avatar3DCanvas = dynamic(() => import('@/components/Avatar3DCanvas'), {
   ssr: false,
   loading: () => (
-    <div
-      style={{
-        width: '100%',
-        height: '100%',
-        minHeight: 420,
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'var(--surface)',
-        borderRadius: 24,
-        border: '1px solid var(--line)',
-        color: 'var(--brand)',
-        fontSize: 14,
-        fontWeight: 700,
-        gap: 12,
-      }}
-    >
-      <div
-        style={{
-          width: 36,
-          height: 36,
-          border: '3px solid var(--line)',
-          borderTopColor: 'var(--brand)',
-          borderRadius: '50%',
-          animation: 'spin 1s linear infinite',
-        }}
-      />
-      <span>Loading 3D Avatar Studio...</span>
-    </div>
+    <Canvas3DSkeleton height="100%" borderRadius={24} label="Loading 3D Avatar Studio..." />
   ),
 });
 
@@ -101,10 +73,10 @@ function ProfileContent() {
 
   if (loading) {
     return (
-      <div style={{ minHeight: '100vh', background: 'transparent', color: 'var(--brand)' }}>
+      <div style={{ minHeight: '100vh', background: 'transparent', color: 'var(--ink)' }}>
         <Navbar />
-        <main style={{ maxWidth: 840, margin: '60px auto', textAlign: 'center' }}>
-          <p>Loading profile...</p>
+        <main style={{ maxWidth: 1040, margin: '0 auto', padding: 'clamp(20px, 4vw, 36px) clamp(16px, 3vw, 24px) 80px' }}>
+          <ProfileSkeleton />
         </main>
       </div>
     );
