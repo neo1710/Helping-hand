@@ -16,8 +16,8 @@ import {
 import { HiSparkles } from 'react-icons/hi2';
 import Navbar from '@/components/Navbar';
 import BrandLogo from '@/components/BrandLogo';
-import Avatar, { AVATAR_CONFIGS } from '@/components/Avatar';
 import HeroShowcase from '@/components/HeroShowcase';
+import LandingAvatarShowcase3D from '@/components/LandingAvatarShowcase3D';
 
 const PARTICLES = [
   { x: 6, y: 20, size: 5, color: '#0ea5e9', duration: 7 },
@@ -94,7 +94,6 @@ const STEPS = [
 ];
 
 export default function HomePage() {
-  const [selectedAvatar, setSelectedAvatar] = useState(0);
   const [isLight, setIsLight] = useState(false);
 
   useEffect(() => {
@@ -581,85 +580,21 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ── AVATAR SHOWCASE ── */}
-      <section style={{ padding: 'clamp(56px, 7vw, 88px) clamp(16px, 3vw, 28px)', maxWidth: 1240, margin: '0 auto' }}>
-        <div style={{ textAlign: 'center', marginBottom: 42 }}>
-          <p style={{ color: 'var(--brand)', fontWeight: 700, fontSize: 12, letterSpacing: 2, textTransform: 'uppercase', marginBottom: 12 }}>
-            CUSTOM COMPANIONS
+      {/* ── 3D INTERACTIVE AVATAR SHOWCASE ── */}
+      <section style={{ padding: 'clamp(44px, 7vw, 88px) clamp(14px, 3vw, 28px)', maxWidth: 1240, margin: '0 auto' }}>
+        <div style={{ textAlign: 'center', marginBottom: 'clamp(24px, 4vw, 42px)' }}>
+          <p style={{ color: 'var(--brand)', fontWeight: 700, fontSize: 'var(--text-xs)', letterSpacing: 2, textTransform: 'uppercase', marginBottom: 10 }}>
+            INTERACTIVE 3D COMPANIONS
           </p>
           <h2 style={{ fontSize: 'var(--text-h1)', fontWeight: 800, letterSpacing: '-0.03em', color: 'var(--ink)' }}>
-            Choose your <span className="gradient-text">avatar</span>
+            Choose your <span className="gradient-text">3D avatar</span>
           </h2>
-          <p style={{ color: 'var(--ink-muted)', marginTop: 10, fontSize: 'var(--text-body)', maxWidth: 520, margin: '10px auto 0' }}>
-            Select an avatar that represents you. They travel every step of your journey map.
+          <p style={{ color: 'var(--ink-muted)', fontSize: 'var(--text-body)', maxWidth: 540, margin: '10px auto 0' }}>
+            Pick a hero, spin them in 360°, trigger live animations, and watch them travel every step of your journey map.
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: 'clamp(10px, 2.2vw, 18px)', justifyContent: 'center', flexWrap: 'wrap' }}>
-          {AVATAR_CONFIGS.map((av, i) => {
-            const isSelected = selectedAvatar === i;
-            return (
-              <motion.div
-                key={i}
-                whileHover={{ scale: 1.07, y: -4 }}
-                whileTap={{ scale: 0.96 }}
-                onClick={() => setSelectedAvatar(i)}
-                style={{
-                  background: isSelected ? 'var(--brand-soft)' : 'var(--surface)',
-                  border: isSelected ? `2px solid ${av.tone}` : '1px solid var(--line)',
-                  borderRadius: 'var(--card-radius)',
-                  padding: 'clamp(11px, 2.6vw, 20px) clamp(10px, 2.2vw, 18px)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  gap: 8,
-                  cursor: 'pointer',
-                  minWidth: 'clamp(82px, 22vw, 128px)',
-                  boxShadow: isSelected ? `0 0 24px ${av.tone}4d` : 'var(--card-shadow)',
-                  transition: 'background 0.25s, border-color 0.25s, box-shadow 0.25s',
-                }}
-              >
-                <div
-                  style={{
-                    padding: 3,
-                    borderRadius: '50%',
-                    background: `linear-gradient(135deg, ${av.tone}, ${av.tone}66)`,
-                    boxShadow: `0 0 16px ${av.tone}44`,
-                  }}
-                >
-                  <Avatar {...av} size={52} />
-                </div>
-                <div
-                  style={{
-                    fontSize: 'var(--text-xs)',
-                    fontWeight: 700,
-                    color: isSelected ? av.tone : 'var(--ink-muted)',
-                  }}
-                >
-                  {av.name || `Avatar ${i + 1}`}
-                </div>
-              </motion.div>
-            );
-          })}
-        </div>
-
-        <div style={{ textAlign: 'center', marginTop: 34 }}>
-          <Link
-            href="/goals/new"
-            style={{
-              color: 'var(--brand)',
-              textDecoration: 'none',
-              fontWeight: 700,
-              fontSize: 'var(--text-body)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-            }}
-          >
-            <span>Create a goal with your companion</span>
-            <FiArrowRight style={{ fontSize: 16 }} />
-          </Link>
-        </div>
+        <LandingAvatarShowcase3D />
       </section>
 
       {/* ── FOOTER ── */}

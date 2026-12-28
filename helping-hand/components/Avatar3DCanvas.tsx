@@ -82,7 +82,7 @@ interface Avatar3DCanvasProps {
 export default function Avatar3DCanvas({
   config,
   className = '',
-  autoRotateDefault = true,
+  autoRotateDefault = false,
   compact = false,
   hideDock = false,
   badgeLabel = '3D STUDIO',
@@ -525,7 +525,7 @@ export default function Avatar3DCanvas({
         <button
           type="button"
           onClick={() => setAutoRotate((r) => !r)}
-          title={autoRotate ? 'Pause Rotation' : 'Enable 360° Auto-Rotate'}
+          title={autoRotate ? 'Stop Rotation' : 'Rotate 360°'}
           style={{
             background: autoRotate ? 'var(--brand)' : 'transparent',
             color: '#fff',
