@@ -237,11 +237,8 @@ export default function NotificationsPage() {
       <Navbar />
 
       <main
-        style={{
-          maxWidth: 860,
-          margin: '0 auto',
-          padding: 'clamp(20px, 4vw, 48px) clamp(16px, 3vw, 24px) 80px',
-        }}
+        className="hh-page-main"
+        style={{ maxWidth: 860 }}
       >
         {/* Header */}
         <div style={{ marginBottom: 28 }}>
@@ -261,17 +258,10 @@ export default function NotificationsPage() {
             <FiArrowLeft />
             <span>Back to Goals</span>
           </Link>
-          <h1
-            style={{
-              fontSize: 'clamp(26px, 5vw, 38px)',
-              fontWeight: 800,
-              color: 'var(--ink)',
-              letterSpacing: '-1px',
-            }}
-          >
+          <h1 className="hh-page-title">
             Notifications & Requests
           </h1>
-          <p style={{ color: 'var(--ink-muted)', marginTop: 6, fontSize: 'clamp(14px, 2vw, 16px)' }}>
+          <p className="hh-page-subtitle" style={{ marginTop: 5 }}>
             Manage incoming invitations, review join requests for your goals, and track your sent requests.
           </p>
         </div>

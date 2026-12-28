@@ -430,7 +430,7 @@ export default function GoalJourneyMap({
                 <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 7 }}>
                   World Theme
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(112px, 1fr))', gap: 8 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 104px), 1fr))', gap: 8 }}>
                   {ROADMAP_THEME_LIST.map((t) => {
                     const selected = roadmapConfig.theme === t.id;
                     return (
@@ -471,7 +471,7 @@ export default function GoalJourneyMap({
               </div>
 
               {/* Second Row: Highway Style + Atmosphere + Speed */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: 12 }}>
                 {/* Road Style */}
                 <div>
                   <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>

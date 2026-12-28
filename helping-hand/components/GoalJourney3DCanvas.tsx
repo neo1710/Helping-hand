@@ -1708,20 +1708,11 @@ export default function GoalJourney3DCanvas({
         style={{ width: '100%', flex: 1, cursor: 'grab', touchAction: 'none', overscrollBehavior: 'contain' }}
       />
 
-      {/* HUD badge */}
-      <div
-        style={{
-          position: 'absolute',
-          top: 14,
-          left: 14,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 4,
-          pointerEvents: 'none',
-          zIndex: 10,
-        }}
-      >
+      {/* Responsive top bar: HUD badge + Controls (prevents overlap on narrow phones) */}
+      <div className="journey3d-topbar">
+        {/* HUD badge */}
         <div
+          className="journey3d-hud-box"
           style={{
             background: 'rgba(6, 22, 30, 0.86)',
             backdropFilter: 'blur(10px)',
@@ -1741,111 +1732,114 @@ export default function GoalJourney3DCanvas({
                 boxShadow: `0 0 10px ${activeAccent}`,
               }}
             />
-            <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-muted)', letterSpacing: '0.04em' }}>
+            <span style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--ink-muted)', letterSpacing: '0.04em' }}>
               3D HIGHWAY
             </span>
           </div>
-          <div style={{ fontSize: 18, fontWeight: 800, color: '#fff', marginTop: 2 }}>
-            {Math.round(fraction * target)} <span style={{ fontSize: 13, color: activeAccent }}>{unit}</span>
-            <span style={{ fontSize: 13, color: '#94a3b8', fontWeight: 500, marginLeft: 6 }}>
+          <div className="journey3d-hud-value" style={{ fontSize: 18, fontWeight: 800, color: '#fff', marginTop: 2, whiteSpace: 'nowrap' }}>
+            {Math.round(fraction * target)} <span style={{ fontSize: 12, color: activeAccent }}>{unit}</span>
+            <span style={{ fontSize: 12, color: '#94a3b8', fontWeight: 500, marginLeft: 5 }}>
               / {target} {unit}
             </span>
           </div>
         </div>
-      </div>
 
-      {/* Controls */}
-      <div style={{ position: 'absolute', top: 14, right: 14, display: 'flex', gap: 8, zIndex: 10 }}>
-        <button
-          type="button"
-          onClick={triggerCelebration}
-          title="Cheer & celebrate"
-          style={{
-            background: celebrating ? activeAccent : 'rgba(7, 25, 34, 0.86)',
-            backdropFilter: 'blur(8px)',
-            color: celebrating ? '#fff' : activeAccent,
-            border: `1px solid ${celebrating ? activeAccent : 'rgba(34, 211, 238, 0.2)'}`,
-            borderRadius: 12,
-            padding: '8px 12px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            cursor: 'pointer',
-            fontSize: 13,
-            fontWeight: 700,
-            transition: 'all 0.2s ease',
-            boxShadow: '0 4px 14px rgba(0,0,0,0.4)',
-          }}
-        >
-          <HiSparkles style={{ fontSize: 16 }} />
-          <span>Cheer</span>
-        </button>
-
-        <button type="button" onClick={viewAvatar} title="Follow 3D Companion" style={iconBtn(activeCameraMode === 'follow')}>
-          <FiTarget />
-        </button>
-        <button type="button" onClick={viewOverview} title="Full scenic overview" style={iconBtn(activeCameraMode === 'overview')}>
-          <FiMaximize2 />
-        </button>
-
-        {/* Zoom In & Out Controls */}
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            background: 'rgba(7, 25, 34, 0.86)',
-            backdropFilter: 'blur(8px)',
-            borderRadius: 12,
-            border: '1px solid rgba(34, 211, 238, 0.2)',
-            overflow: 'hidden',
-          }}
-        >
+        {/* Controls */}
+        <div className="journey3d-controls">
           <button
             type="button"
-            onClick={handleZoomIn}
-            title="Zoom In (+)"
+            className="journey3d-btn"
+            onClick={triggerCelebration}
+            title="Cheer & celebrate"
             style={{
-              background: 'transparent',
-              color: '#fff',
-              border: 'none',
-              borderRight: '1px solid rgba(255,255,255,0.12)',
-              width: 36,
-              height: 36,
+              background: celebrating ? activeAccent : 'rgba(7, 25, 34, 0.86)',
+              backdropFilter: 'blur(8px)',
+              color: celebrating ? '#fff' : activeAccent,
+              border: `1px solid ${celebrating ? activeAccent : 'rgba(34, 211, 238, 0.2)'}`,
+              borderRadius: 12,
+              padding: '8px 12px',
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'center',
+              gap: 6,
               cursor: 'pointer',
-              fontSize: 16,
-              transition: 'background 0.15s ease',
+              fontSize: 13,
+              fontWeight: 700,
+              transition: 'all 0.2s ease',
+              boxShadow: '0 4px 14px rgba(0,0,0,0.4)',
             }}
           >
-            <FiZoomIn />
+            <HiSparkles style={{ fontSize: 16 }} />
+            <span className="journey3d-cheer-label">Cheer</span>
           </button>
-          <button
-            type="button"
-            onClick={handleZoomOut}
-            title="Zoom Out (-)"
+
+          <button type="button" className="journey3d-btn" onClick={viewAvatar} title="Follow 3D Companion" style={iconBtn(activeCameraMode === 'follow')}>
+            <FiTarget />
+          </button>
+          <button type="button" className="journey3d-btn" onClick={viewOverview} title="Full scenic overview" style={iconBtn(activeCameraMode === 'overview')}>
+            <FiMaximize2 />
+          </button>
+
+          {/* Zoom In & Out Controls */}
+          <div
             style={{
-              background: 'transparent',
-              color: '#fff',
-              border: 'none',
-              width: 36,
-              height: 36,
-              display: 'flex',
+              display: 'inline-flex',
               alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-              fontSize: 16,
-              transition: 'background 0.15s ease',
+              background: 'rgba(7, 25, 34, 0.86)',
+              backdropFilter: 'blur(8px)',
+              borderRadius: 12,
+              border: '1px solid rgba(34, 211, 238, 0.2)',
+              overflow: 'hidden',
             }}
           >
-            <FiZoomOut />
+            <button
+              type="button"
+              className="journey3d-btn"
+              onClick={handleZoomIn}
+              title="Zoom In (+)"
+              style={{
+                background: 'transparent',
+                color: '#fff',
+                border: 'none',
+                borderRight: '1px solid rgba(255,255,255,0.12)',
+                width: 36,
+                height: 36,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                fontSize: 16,
+                transition: 'background 0.15s ease',
+              }}
+            >
+              <FiZoomIn />
+            </button>
+            <button
+              type="button"
+              className="journey3d-btn"
+              onClick={handleZoomOut}
+              title="Zoom Out (-)"
+              style={{
+                background: 'transparent',
+                color: '#fff',
+                border: 'none',
+                width: 36,
+                height: 36,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                fontSize: 16,
+                transition: 'background 0.15s ease',
+              }}
+            >
+              <FiZoomOut />
+            </button>
+          </div>
+
+          <button type="button" className="journey3d-btn" onClick={toggleAutoRotate} title="Toggle Cinematic Auto-Orbit" style={iconBtn(autoRotate)}>
+            <FiRotateCw />
           </button>
         </div>
-
-        <button type="button" onClick={toggleAutoRotate} title="Toggle Cinematic Auto-Orbit" style={iconBtn(autoRotate)}>
-          <FiRotateCw />
-        </button>
       </div>
 
       {/* Milestone scrubber */}

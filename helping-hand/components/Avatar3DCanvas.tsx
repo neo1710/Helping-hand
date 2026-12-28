@@ -503,6 +503,7 @@ export default function Avatar3DCanvas({
       {/* Bottom control dock */}
       {!hideDock && (
       <div
+        className="avatar-dock"
         onPointerDown={(e) => e.stopPropagation()}
         style={{
           position: 'absolute',

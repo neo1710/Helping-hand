@@ -265,25 +265,18 @@ function DailyGoalDetailContent() {
       <Navbar />
 
       <main
-        style={{
-          maxWidth: 1080,
-          margin: '0 auto',
-          padding: 'clamp(20px, 3vw, 36px) clamp(16px, 3vw, 36px) 80px',
-          boxSizing: 'border-box',
-        }}
+        className="hh-page-main"
+        style={{ maxWidth: 1080 }}
       >
         {/* Toast */}
         <AnimatePresence>
           {toast && (
             <motion.div
+              className="hh-page-toast"
               initial={{ opacity: 0, y: -16 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -16 }}
               style={{
-                position: 'fixed',
-                top: 84,
-                right: 24,
-                zIndex: 1300,
                 padding: '11px 16px',
                 borderRadius: 12,
                 background:
@@ -389,11 +382,9 @@ function DailyGoalDetailContent() {
                 <div style={{ minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <h1
+                      className="hh-page-title"
                       style={{
-                        fontSize: 'clamp(24px, 4vw, 34px)',
-                        fontWeight: 800,
-                        color: 'var(--ink)',
-                        letterSpacing: '-0.8px',
+                        letterSpacing: '-0.025em',
                       }}
                     >
                       {goal.title}
@@ -519,8 +510,8 @@ function DailyGoalDetailContent() {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
-                gap: 14,
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 155px), 1fr))',
+                gap: 12,
               }}
             >
               <div style={statCardStyle}>
@@ -604,13 +595,7 @@ function DailyGoalDetailContent() {
                   </div>
                 </div>
 
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(10, minmax(0, 1fr))',
-                    gap: 6,
-                  }}
-                >
+                <div className="daily-activity-grid">
                   {last30.map((day) => {
                     const hasPartial = !day.completed && day.completedAmount > 0;
                     const isSelected = selectedDay?.dateKey === day.dateKey;
@@ -756,7 +741,8 @@ function DailyGoalDetailContent() {
                       placeholder={`Amount (${goal.unit})`}
                       disabled={busy || goal.status === 'paused'}
                       style={{
-                        width: 130,
+                        flex: '1 1 115px',
+                        minWidth: 0,
                         padding: '9px 12px',
                         borderRadius: 10,
                         border: '1px solid var(--line-strong)',
@@ -764,6 +750,7 @@ function DailyGoalDetailContent() {
                         color: 'var(--ink)',
                         fontSize: 13.5,
                         outline: 'none',
+                        minHeight: 42,
                       }}
                     />
                     <input
@@ -774,8 +761,8 @@ function DailyGoalDetailContent() {
                       maxLength={200}
                       disabled={busy || goal.status === 'paused'}
                       style={{
-                        flex: 1,
-                        minWidth: 140,
+                        flex: '2 1 140px',
+                        minWidth: 0,
                         padding: '9px 12px',
                         borderRadius: 10,
                         border: '1px solid var(--line)',
@@ -783,6 +770,7 @@ function DailyGoalDetailContent() {
                         color: 'var(--ink)',
                         fontSize: 13.5,
                         outline: 'none',
+                        minHeight: 42,
                       }}
                     />
                     <button
@@ -990,8 +978,17 @@ function CounterTrackerCard({
         gap: 20,
       }}
     >
-      <div style={{ position: 'relative', width: size, height: size, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
+      <div
+        style={{
+          position: 'relative',
+          width: 'min(216px, 68vw)',
+          aspectRatio: '1',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <svg viewBox={`0 0 ${size} ${size}`} width="100%" height="100%" style={{ transform: 'rotate(-90deg)' }}>
           <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="var(--surface-raised)" strokeWidth={strokeWidth} />
           <circle
             cx={size / 2}
@@ -1121,6 +1118,7 @@ const headerBtnStyle: React.CSSProperties = {
   fontSize: 13,
   fontWeight: 600,
   cursor: 'pointer',
+  minHeight: 40,
 };
 
 const statCardStyle: React.CSSProperties = {

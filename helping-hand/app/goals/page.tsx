@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState, useTransition } from 'react';
 import Link from 'next/link';
-import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -25,16 +24,9 @@ import { useUser } from '@auth0/nextjs-auth0/client';
 import Navbar from '@/components/Navbar';
 import Avatar, { AVATAR_CONFIGS } from '@/components/Avatar';
 import { resolveAvatarConfig } from '@/components/Avatar3DModal';
-import { Canvas3DSkeleton, GoalCardsSkeleton } from '@/components/Skeleton';
+import { GoalCardsSkeleton } from '@/components/Skeleton';
 import { SignInPrompt } from '@/components/AuthGate';
 import { useRealtime } from '@/components/RealtimeProvider';
-
-const Avatar3DCanvas = dynamic(() => import('@/components/Avatar3DCanvas'), {
-  ssr: false,
-  loading: () => (
-    <Canvas3DSkeleton height={220} borderRadius={20} label="Loading your 3D companion..." />
-  ),
-});
 
 interface Goal {
   _id: string;
@@ -211,12 +203,8 @@ export default function GoalsPage() {
       <Navbar />
 
       <main
-        style={{
-          maxWidth: '100%',
-          margin: '0 auto',
-          padding: 'clamp(20px, 3vw, 40px) clamp(16px, 3vw, 44px) 80px',
-          boxSizing: 'border-box',
-        }}
+        className="hh-page-main"
+        style={{ maxWidth: '100%' }}
       >
         {/* Header Row */}
         <div
@@ -224,9 +212,9 @@ export default function GoalsPage() {
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            marginBottom: 28,
+            marginBottom: 'clamp(16px, 2.5vw, 24px)',
             flexWrap: 'wrap',
-            gap: 16,
+            gap: 12,
           }}
         >
           <motion.div
@@ -234,18 +222,10 @@ export default function GoalsPage() {
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.4 }}
           >
-            <h1
-              style={{
-                fontSize: 'clamp(26px, 5vw, 40px)',
-                fontWeight: 800,
-                color: 'var(--ink)',
-                letterSpacing: '-1px',
-                marginBottom: 6,
-              }}
-            >
+            <h1 className="hh-page-title" style={{ marginBottom: 4 }}>
               Goal Journeys
             </h1>
-            <p style={{ color: 'var(--ink-muted)', fontSize: 'clamp(14px, 2vw, 16px)' }}>
+            <p className="hh-page-subtitle">
               {parentTab === 'my'
                 ? 'Your active personal milestones and joined team challenges.'
                 : 'Discover public open challenges, team goals, and competitions to join.'}
@@ -310,86 +290,102 @@ export default function GoalsPage() {
           )}
         </AnimatePresence>
 
-        {/* Live 3D Companion Welcome Banner (when signed in) */}
+        {/* Compact Welcome Strip (replaces bulky 3D avatar card) */}
         {user && parentTab === 'my' && (
-          <div
-            style={{
-              background: 'var(--surface)',
-              border: '1px solid var(--line)',
-              borderRadius: 22,
-              padding: 'clamp(14px, 2.5vw, 20px)',
-              marginBottom: 22,
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))',
-              gap: 18,
-              alignItems: 'center',
-            }}
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25 }}
+            className="hh-welcome-strip"
           >
-            <div style={{ height: 220, borderRadius: 18, overflow: 'hidden', maxWidth: 340, width: '100%' }}>
-              <Avatar3DCanvas
-                config={resolveAvatarConfig(currentUserAvatar, user.name || 'Hero')}
-                compact
-                hideDock
-                badgeLabel={currentUserAvatar?.name || 'MY 3D HERO'}
-              />
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+              <Link
+                href="/avatar"
+                title="Edit your avatar"
+                style={{
+                  display: 'inline-flex',
+                  borderRadius: '50%',
+                  padding: 2,
+                  border: `2px solid ${currentUserAvatar?.tone || 'var(--brand)'}`,
+                  boxShadow: `0 0 12px ${currentUserAvatar?.tone || 'var(--neon-glow)'}44`,
+                  flexShrink: 0,
+                  textDecoration: 'none',
+                }}
+              >
+                <Avatar
+                  config={resolveAvatarConfig(currentUserAvatar, user.name || 'Hero')}
+                  size={40}
+                />
+              </Link>
+              <div style={{ minWidth: 0 }}>
+                <div
+                  style={{
+                    fontSize: 'clamp(0.92rem, 1.8vw, 1.05rem)',
+                    fontWeight: 800,
+                    color: 'var(--ink)',
+                    lineHeight: 1.25,
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                  }}
+                >
+                  Welcome back, {user.name?.split(' ')[0] || 'Hero'}
+                </div>
+                <div style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-muted)', lineHeight: 1.35 }}>
+                  Keep your momentum going today.
+                </div>
+              </div>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div style={{ fontSize: 12, fontWeight: 800, color: 'var(--brand)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                Your Companion is Ready
-              </div>
-              <h2 style={{ fontSize: 'clamp(19px, 3vw, 24px)', fontWeight: 800, color: 'var(--ink)', margin: 0 }}>
-                Welcome back, {user.name?.split(' ')[0] || 'Hero'}!
-              </h2>
-              <p style={{ fontSize: 13.5, color: 'var(--ink-muted)', margin: 0, lineHeight: 1.55, maxWidth: 520 }}>
-                Track your milestones, customize your 3D avatar, or message friends live while conquering your goals together.
-              </p>
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 4 }}>
-                <Link
-                  href="/friends"
-                  style={{
-                    background: 'var(--brand-gradient)',
-                    color: '#fff',
-                    textDecoration: 'none',
-                    padding: '9px 16px',
-                    borderRadius: 11,
-                    fontSize: 13,
-                    fontWeight: 700,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                  }}
-                >
-                  <FiUsers style={{ fontSize: 14 }} />
-                  <span>
-                    Friends & Chat
-                    {pendingFriendRequestsCount + unreadMessagesCount > 0
-                      ? ` (${pendingFriendRequestsCount + unreadMessagesCount})`
-                      : ''}
-                  </span>
-                </Link>
-                <Link
-                  href="/avatar"
-                  style={{
-                    background: 'var(--surface-raised)',
-                    border: '1px solid var(--line)',
-                    color: 'var(--ink)',
-                    textDecoration: 'none',
-                    padding: '9px 15px',
-                    borderRadius: 11,
-                    fontSize: 13,
-                    fontWeight: 700,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                  }}
-                >
-                  <HiSparkles style={{ color: 'var(--brand)' }} />
-                  <span>Edit 3D Avatar</span>
-                </Link>
-              </div>
+            <div className="hh-welcome-actions">
+              <Link
+                href="/friends"
+                style={{
+                  background: 'var(--brand-gradient)',
+                  color: '#fff',
+                  textDecoration: 'none',
+                  padding: '8px 14px',
+                  borderRadius: 10,
+                  fontSize: 'var(--text-sm)',
+                  fontWeight: 700,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  minHeight: 38,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <FiUsers style={{ fontSize: 14 }} />
+                <span>
+                  Friends
+                  {pendingFriendRequestsCount + unreadMessagesCount > 0
+                    ? ` (${pendingFriendRequestsCount + unreadMessagesCount})`
+                    : ''}
+                </span>
+              </Link>
+              <Link
+                href="/avatar"
+                style={{
+                  background: 'var(--surface-raised)',
+                  border: '1px solid var(--line)',
+                  color: 'var(--ink)',
+                  textDecoration: 'none',
+                  padding: '8px 13px',
+                  borderRadius: 10,
+                  fontSize: 'var(--text-sm)',
+                  fontWeight: 700,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  minHeight: 38,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <HiSparkles style={{ color: 'var(--brand)', fontSize: 14 }} />
+                <span>Avatar</span>
+              </Link>
             </div>
-          </div>
+          </motion.div>
         )}
 
         {/* ── PARENT TABS: MY GOALS vs PUBLIC GOALS ── */}

@@ -271,25 +271,18 @@ export default function DailyGoalsPage() {
       <Navbar />
 
       <main
-        style={{
-          maxWidth: 1440,
-          margin: '0 auto',
-          padding: 'clamp(20px, 3vw, 40px) clamp(16px, 3vw, 44px) 80px',
-          boxSizing: 'border-box',
-        }}
+        className="hh-page-main"
+        style={{ maxWidth: 1440 }}
       >
         {/* Toast */}
         <AnimatePresence>
           {toast && (
             <motion.div
+              className="hh-page-toast"
               initial={{ opacity: 0, y: -16 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -16 }}
               style={{
-                position: 'fixed',
-                top: 84,
-                right: 24,
-                zIndex: 1300,
                 padding: '11px 16px',
                 borderRadius: 12,
                 background:
@@ -341,18 +334,10 @@ export default function DailyGoalsPage() {
               <FiRepeat style={{ fontSize: 12 }} />
               <span>{dateKey ? formatReadableDate(dateKey) : 'Today'}</span>
             </div>
-            <h1
-              style={{
-                fontSize: 'clamp(26px, 5vw, 40px)',
-                fontWeight: 800,
-                color: 'var(--ink)',
-                letterSpacing: '-1px',
-                marginBottom: 5,
-              }}
-            >
+            <h1 className="hh-page-title" style={{ marginBottom: 4 }}>
               Daily Goals
             </h1>
-            <p style={{ color: 'var(--ink-muted)', fontSize: 'clamp(14px, 2vw, 16px)' }}>
+            <p className="hh-page-subtitle">
               Private repeating targets that reset fresh every day—build streaks through consistency.
             </p>
           </motion.div>
@@ -388,9 +373,9 @@ export default function DailyGoalsPage() {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-            gap: 14,
-            marginBottom: 24,
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))',
+            gap: 12,
+            marginBottom: 22,
           }}
         >
           <div style={summaryCardStyle}>
@@ -468,12 +453,11 @@ export default function DailyGoalsPage() {
 
         {/* Filter Tabs */}
         <div
+          className="tabs-scroll"
           style={{
-            display: 'flex',
             alignItems: 'center',
             gap: 8,
-            marginBottom: 20,
-            flexWrap: 'wrap',
+            marginBottom: 18,
           }}
         >
           {tabs.map((tab) => {
@@ -495,6 +479,9 @@ export default function DailyGoalsPage() {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 7,
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
+                  minHeight: 40,
                 }}
               >
                 <span>{tab.label}</span>
@@ -586,7 +573,7 @@ export default function DailyGoalsPage() {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))',
                 gap: 12,
                 maxWidth: 780,
                 margin: '0 auto 24px',

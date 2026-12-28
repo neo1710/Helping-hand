@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Auth0Provider } from '@auth0/nextjs-auth0/client';
 import { RealtimeProvider } from '@/components/RealtimeProvider';
+import BottomNav from '@/components/BottomNav';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -13,6 +14,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
+  viewportFit: 'cover',
   themeColor: [
     { media: '(prefers-color-scheme: dark)', color: '#041016' },
     { media: '(prefers-color-scheme: light)', color: '#f3f9fb' },
@@ -46,6 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Auth0Provider>
           <RealtimeProvider>
             {children}
+            <BottomNav />
           </RealtimeProvider>
         </Auth0Provider>
       </body>

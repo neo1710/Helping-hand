@@ -318,17 +318,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       {/* Floating live notification toasts */}
       <div
         aria-live="polite"
-        style={{
-          position: 'fixed',
-          bottom: 20,
-          right: 20,
-          zIndex: 1800,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 10,
-          maxWidth: 'min(360px, calc(100vw - 32px))',
-          pointerEvents: 'none',
-        }}
+        className="hh-toast-stack"
       >
         <AnimatePresence>
           {toasts.map((toast) => (

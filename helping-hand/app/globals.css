@@ -399,6 +399,8 @@ img, svg, canvas {
   input[type="text"],
   input[type="number"],
   input[type="email"],
+  input[type="password"],
+  input[type="search"],
   input[type="date"],
   select,
   textarea {
@@ -664,5 +666,496 @@ input[type="date"] {
     #e6f2f6 100%
   );
   background-size: 220% 100%;
+}
+
+/* ==========================================================================
+   Instagram-Style Bottom Navigation Bar (Mobile & Tablet <= 1120px)
+   ========================================================================== */
+:root {
+  --bottom-nav-offset: 0px;
+}
+
+@media (max-width: 1120px) {
+  :root {
+    --bottom-nav-offset: calc(78px + env(safe-area-inset-bottom, 0px));
+  }
+
+  body {
+    padding-bottom: var(--bottom-nav-offset);
+  }
+
+  body[data-chat-open="true"] {
+    --bottom-nav-offset: 0px;
+    padding-bottom: 0px;
+  }
+}
+
+.hh-bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1050;
+  display: flex;
+  justify-content: center;
+  padding: 0 12px max(10px, env(safe-area-inset-bottom, 0px));
+  pointer-events: none;
+}
+
+.hh-bottom-nav-inner {
+  pointer-events: auto;
+  width: 100%;
+  max-width: 520px;
+  height: 62px;
+  background: rgba(6, 17, 24, 0.94);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(34, 211, 238, 0.22);
+  border-radius: 26px;
+  box-shadow:
+    0 12px 34px rgba(2, 10, 14, 0.58),
+    0 0 24px rgba(6, 182, 212, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center;
+  padding: 0 8px;
+}
+
+[data-theme="light"] .hh-bottom-nav-inner {
+  background: rgba(11, 24, 34, 0.94);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 14px 36px rgba(7, 32, 44, 0.32);
+}
+
+.hh-bottom-nav-item {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: rgba(203, 225, 235, 0.64);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.18s ease;
+}
+
+.hh-bottom-nav-item.is-active {
+  color: #ffffff;
+}
+
+.hh-bottom-nav-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+}
+
+.hh-bottom-nav-item.is-active .hh-bottom-nav-icon-wrap {
+  filter: drop-shadow(0 0 10px rgba(34, 211, 238, 0.45));
+}
+
+.hh-bottom-nav-avatar {
+  display: inline-flex;
+  border-radius: 50%;
+  padding: 1.5px;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.hh-bottom-nav-avatar.is-active {
+  border-color: #22d3ee;
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.55);
+}
+
+.hh-bottom-nav-avatar-img {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  display: block;
+}
+
+.hh-bottom-nav-avatar-img.is-active {
+  border-color: #22d3ee;
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.55);
+}
+
+.hh-bottom-nav-badge {
+  position: absolute;
+  top: -1px;
+  right: -5px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 17px;
+  text-align: center;
+  border: 1.5px solid rgba(6, 17, 24, 0.96);
+}
+
+.hh-bottom-nav-indicator {
+  position: absolute;
+  bottom: 9px;
+  width: 16px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38bdf8, #2dd4bf);
+  box-shadow: 0 0 8px rgba(34, 211, 238, 0.8);
+}
+
+/* Floating realtime toast stack stays above bottom nav */
+.hh-toast-stack {
+  position: fixed;
+  bottom: calc(var(--bottom-nav-offset, 0px) + 16px);
+  right: 20px;
+  z-index: 1800;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: min(360px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  .hh-toast-stack {
+    left: 14px;
+    right: 14px;
+    max-width: none;
+  }
+}
+
+/* Inline feedback toast (daily goals, etc.) */
+.hh-page-toast {
+  position: fixed;
+  top: 76px;
+  right: 24px;
+  z-index: 1300;
+  max-width: min(380px, calc(100vw - 28px));
+}
+
+@media (max-width: 640px) {
+  .hh-page-toast {
+    top: 70px;
+    left: 14px;
+    right: 14px;
+    max-width: none;
+  }
+}
+
+/* ==========================================================================
+   Feature-Specific Mobile Responsiveness Helpers
+   ========================================================================== */
+
+/* 3D Goal Journey HUD & Controls bar — prevents overlap on narrow screens */
+.journey3d-topbar {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.journey3d-controls {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  pointer-events: auto;
+}
+
+@media (max-width: 640px) {
+  .journey3d-topbar {
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    gap: 6px;
+  }
+
+  .journey3d-hud-box {
+    padding: 6px 10px !important;
+    border-radius: 12px !important;
+  }
+
+  .journey3d-hud-value {
+    font-size: 14px !important;
+  }
+
+  .journey3d-cheer-label {
+    display: none;
+  }
+
+  .journey3d-btn {
+    width: 32px !important;
+    height: 32px !important;
+    padding: 0 !important;
+    border-radius: 10px !important;
+    justify-content: center;
+  }
+
+  .journey3d-controls {
+    gap: 5px;
+  }
+}
+
+/* Daily Goal 30-day activity grid */
+.daily-activity-grid {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 6px;
+}
+
+@media (max-width: 480px) {
+  .daily-activity-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+  }
+}
+
+/* Daily Goal Modal target/unit & icon picker */
+.daily-modal-target-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.daily-modal-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 420px) {
+  .daily-modal-target-grid {
+    grid-template-columns: 1fr;
+  }
+  .daily-modal-icon-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Friends mobile chat shell */
+.friends-shell-card {
+  height: min(72vh, 660px);
+}
+
+.friends-list-card {
+  max-height: 72vh;
+}
+
+.friends-mobile-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 1250;
+  width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0 !important;
+  border: none !important;
+  background: var(--bg) !important;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.friends-chat-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--surface-glass);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  flex-shrink: 0;
+}
+
+@media (max-width: 767px) {
+  .friends-chat-header {
+    padding: max(10px, env(safe-area-inset-top, 0px)) 12px 10px;
+  }
+
+  .friends-list-card {
+    max-height: none;
+  }
+}
+
+.friends-chat-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 14px 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background:
+    radial-gradient(ellipse 85% 50% at 15% 0%, rgba(6, 182, 212, 0.08), transparent 65%),
+    radial-gradient(ellipse 75% 45% at 85% 100%, rgba(20, 184, 166, 0.07), transparent 65%);
+}
+
+[data-theme="light"] .friends-chat-scroll {
+  background:
+    radial-gradient(ellipse 85% 50% at 15% 0%, rgba(8, 145, 178, 0.07), transparent 65%),
+    radial-gradient(ellipse 75% 45% at 85% 100%, rgba(13, 148, 136, 0.06), transparent 65%);
+}
+
+.friends-composer {
+  border-top: 1px solid var(--line);
+  padding: 8px 12px 12px;
+  background: var(--surface-glass);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 767px) {
+  .friends-composer {
+    padding: 8px 10px max(10px, env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Smooth animated typing dots */
+@keyframes hhTypingBounce {
+  0%, 60%, 100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+.hh-typing-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 12px;
+  border-radius: 16px 16px 16px 4px;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+}
+
+.hh-typing-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--brand);
+  display: block;
+  animation: hhTypingBounce 1.25s infinite ease-in-out;
+}
+
+.hh-typing-dots span:nth-child(2) {
+  animation-delay: 0.16s;
+}
+
+.hh-typing-dots span:nth-child(3) {
+  animation-delay: 0.32s;
+}
+
+/* ==========================================================================
+   Fluid Responsive Typography & Compact Layout Helpers
+   ========================================================================== */
+:root {
+  --text-display: clamp(2.15rem, 6vw, 4.75rem);
+  --text-h1: clamp(1.42rem, 3.6vw, 2.3rem);
+  --text-h2: clamp(1.12rem, 2.4vw, 1.48rem);
+  --text-h3: clamp(0.96rem, 1.8vw, 1.12rem);
+  --text-body: clamp(0.84rem, 1.35vw, 0.96rem);
+  --text-sm: clamp(0.76rem, 1.2vw, 0.84rem);
+  --text-xs: clamp(0.68rem, 1.05vw, 0.74rem);
+}
+
+.hh-page-main {
+  width: 100%;
+  margin: 0 auto;
+  padding: clamp(16px, 2.8vw, 36px) clamp(14px, 3vw, 40px) clamp(28px, 4vw, 64px);
+  box-sizing: border-box;
+}
+
+.hh-page-title {
+  font-size: var(--text-h1);
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: -0.03em;
+  line-height: 1.14;
+}
+
+.hh-page-subtitle {
+  font-size: var(--text-body);
+  color: var(--ink-muted);
+  line-height: 1.5;
+}
+
+/* Compact welcome strip on Goals page (replaces bulky 3D canvas banner) */
+.hh-welcome-strip {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: clamp(12px, 2vw, 16px) clamp(14px, 2.4vw, 20px);
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  box-shadow: var(--card-shadow);
+}
+
+.hh-welcome-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 520px) {
+  .hh-welcome-strip {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+
+  .hh-welcome-actions {
+    width: 100%;
+  }
+
+  .hh-welcome-actions > a {
+    flex: 1 1 0;
+    justify-content: center;
+  }
+}
+
+/* Avatar 3D studio tab bar & compact dock */
+.avatar-dock {
+  max-width: calc(100% - 20px);
+}
+
+@media (max-width: 420px) {
+  .avatar-dock {
+    bottom: 10px !important;
+    padding: 4px 7px !important;
+    gap: 3px !important;
+  }
 }
 

@@ -91,10 +91,12 @@ export default function Avatar3DModal({
             style={{
               width: '100%',
               maxWidth: 460,
+              maxHeight: 'calc(100svh - 28px)',
+              overflowY: 'auto',
               background: 'var(--surface)',
               border: '1px solid var(--line-strong)',
               borderRadius: 24,
-              padding: 18,
+              padding: 'clamp(14px, 3.5vw, 18px)',
               boxShadow: '0 24px 60px rgba(0,0,0,0.55)',
               display: 'flex',
               flexDirection: 'column',
@@ -170,7 +172,7 @@ export default function Avatar3DModal({
               </button>
             </div>
 
-            <div style={{ height: 360, borderRadius: 20, overflow: 'hidden' }}>
+            <div style={{ height: 'clamp(240px, 42svh, 360px)', borderRadius: 20, overflow: 'hidden', flexShrink: 0 }}>
               <Avatar3DCanvas
                 config={resolveAvatarConfig(target.customAvatar, target.name)}
                 compact

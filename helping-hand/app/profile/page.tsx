@@ -209,11 +209,8 @@ export default function ProfilePage() {
       <Navbar />
 
       <main
-        style={{
-          maxWidth: 840,
-          margin: '0 auto',
-          padding: 'clamp(20px, 4vw, 48px) clamp(16px, 3vw, 24px) 80px',
-        }}
+        className="hh-page-main"
+        style={{ maxWidth: 840 }}
       >
         {/* Header */}
         <div style={{ marginBottom: 28 }}>
@@ -233,17 +230,10 @@ export default function ProfilePage() {
             <FiArrowLeft />
             <span>Back to Goals</span>
           </Link>
-          <h1
-            style={{
-              fontSize: 'clamp(26px, 5vw, 38px)',
-              fontWeight: 800,
-              color: 'var(--ink)',
-              letterSpacing: '-1px',
-            }}
-          >
+          <h1 className="hh-page-title">
             User Profile & Settings
           </h1>
-          <p style={{ color: 'var(--ink-muted)', marginTop: 6, fontSize: 'clamp(14px, 2vw, 16px)' }}>
+          <p className="hh-page-subtitle" style={{ marginTop: 5 }}>
             Customize your unique username, display name, and view your goal achievements.
           </p>
         </div>
@@ -485,7 +475,7 @@ export default function ProfilePage() {
                 alignItems: 'center',
               }}
             >
-              <div style={{ height: 300, borderRadius: 20, overflow: 'hidden' }}>
+              <div style={{ height: 'clamp(240px, 38svh, 300px)', borderRadius: 20, overflow: 'hidden' }}>
                 <Avatar3DCanvas
                   config={resolveAvatarConfig(
                     currentUserAvatar || profile?.customAvatar,

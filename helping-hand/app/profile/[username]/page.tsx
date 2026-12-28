@@ -261,11 +261,8 @@ function ProfileContent() {
       <Navbar />
 
       <main
-        style={{
-          maxWidth: 1040,
-          margin: '0 auto',
-          padding: 'clamp(20px, 4vw, 36px) clamp(16px, 3vw, 24px) 80px',
-        }}
+        className="hh-page-main"
+        style={{ maxWidth: 1040 }}
       >
         {/* Top Navigation Row */}
         <div style={{ marginBottom: 20 }}>
@@ -303,7 +300,7 @@ function ProfileContent() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div
               style={{
-                height: 'clamp(340px, 48vh, 480px)',
+                height: 'clamp(280px, 42svh, 480px)',
                 position: 'relative',
                 borderRadius: 24,
                 overflow: 'hidden',
@@ -676,8 +673,7 @@ function ProfileContent() {
                   <Link
                     href="/goals"
                     style={{
-                      flex: 1,
-                      minWidth: 160,
+                      flex: '1 1 160px',
                       background: 'var(--brand)',
                       color: '#fff',
                       padding: '12px 18px',
@@ -719,8 +715,7 @@ function ProfileContent() {
                       <Link
                         href={`/friends?tab=messages&friend=${encodeURIComponent(user._id || '')}`}
                         style={{
-                          flex: 1,
-                          minWidth: 160,
+                          flex: '1 1 160px',
                           background: 'var(--brand-gradient)',
                           color: '#fff',
                           padding: '12px 18px',
@@ -836,8 +831,7 @@ function ProfileContent() {
                       onClick={handleSendFriendRequest}
                       disabled={friendBusy}
                       style={{
-                        flex: 1,
-                        minWidth: 160,
+                        flex: '1 1 160px',
                         background: 'var(--brand-gradient)',
                         color: '#fff',
                         border: 'none',

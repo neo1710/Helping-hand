@@ -5,19 +5,15 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useUser } from '@auth0/nextjs-auth0/client';
 import {
   FiBell,
-  FiTarget,
-  FiPlusCircle,
-  FiUser,
   FiCompass,
   FiMap,
+  FiHome,
   FiLogOut,
   FiLogIn,
   FiMenu,
   FiX,
   FiArrowRight,
   FiSmile,
-  FiRepeat,
-  FiUsers,
 } from 'react-icons/fi';
 import ThemeToggle from './ThemeToggle';
 import BrandLogo from './BrandLogo';
@@ -75,13 +71,9 @@ export default function Navbar() {
   ];
 
   const mobileNavItems = [
-    { href: '/goals', label: 'All Goals', icon: FiTarget },
-    { href: '/daily-goals', label: 'Daily Goals', icon: FiRepeat },
-    { href: '/friends', label: 'Friends & Chat', icon: FiUsers, badge: friendsBadge },
-    { href: '/goals/new', label: 'Create New Goal', icon: FiPlusCircle },
+    { href: '/', label: 'Home', icon: FiHome },
     { href: '/avatar', label: '3D Avatar Studio', icon: FiSmile },
     { href: '/notifications', label: 'Notifications', icon: FiBell, badge: pendingCount },
-    { href: '/profile', label: 'Profile & Settings', icon: FiUser },
     { href: '/#features', label: 'Features', icon: FiCompass },
     { href: '/#how-it-works', label: 'How It Works', icon: FiMap },
   ];

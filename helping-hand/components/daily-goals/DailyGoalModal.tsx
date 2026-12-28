@@ -252,7 +252,7 @@ export default function DailyGoalModal({
               </div>
 
               {/* Target + Unit */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <div className="daily-modal-target-grid">
                 <div>
                   <label
                     htmlFor="daily-goal-target"
@@ -340,7 +340,7 @@ export default function DailyGoalModal({
                 <span style={{ display: 'block', fontSize: 13, fontWeight: 700, color: 'var(--ink-muted)', marginBottom: 8 }}>
                   Category Icon
                 </span>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 8 }}>
+                <div className="daily-modal-icon-grid">
                   {DAILY_GOAL_ICON_OPTIONS.map((opt) => {
                     const selected = icon === opt.key;
                     const Icon = opt.Icon;
@@ -394,7 +394,7 @@ export default function DailyGoalModal({
               )}
 
               {/* Footer buttons */}
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 6 }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 6, flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   onClick={onClose}

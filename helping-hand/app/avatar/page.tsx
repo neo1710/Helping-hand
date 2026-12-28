@@ -423,11 +423,8 @@ export default function CustomAvatarStudioPage() {
       <Navbar />
 
       <main
-        style={{
-          maxWidth: 1240,
-          margin: '0 auto',
-          padding: 'clamp(16px, 3.5vw, 32px) clamp(14px, 3vw, 24px) 100px',
-        }}
+        className="hh-page-main"
+        style={{ maxWidth: 1240 }}
       >
         {/* Back Link & Header */}
         <div style={{ marginBottom: 22 }}>
@@ -450,18 +447,10 @@ export default function CustomAvatarStudioPage() {
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 14 }}>
             <div>
-              <h1
-                style={{
-                  fontSize: 'clamp(26px, 4.8vw, 38px)',
-                  fontWeight: 900,
-                  color: 'var(--ink)',
-                  letterSpacing: '-1px',
-                  lineHeight: 1.15,
-                }}
-              >
+              <h1 className="hh-page-title">
                 3D Avatar <span className="gradient-text">Studio</span>
               </h1>
-              <p style={{ color: 'var(--ink-muted)', marginTop: 6, fontSize: 'clamp(13.5px, 2vw, 15px)' }}>
+              <p className="hh-page-subtitle" style={{ marginTop: 5 }}>
                 Forge a custom hero with outfits, back gear, expressions, and live aura effects!
               </p>
             </div>
@@ -529,7 +518,7 @@ export default function CustomAvatarStudioPage() {
         >
           {/* ── Left Column: 3D Viewport + Live Preview + Presets ── */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <div style={{ height: 'clamp(360px, 52vh, 510px)', position: 'relative' }}>
+            <div style={{ height: 'clamp(290px, 42svh, 510px)', position: 'relative' }}>
               <Avatar3DCanvas config={avatar} />
             </div>
 
@@ -600,7 +589,7 @@ export default function CustomAvatarStudioPage() {
               >
                 Curated Hero Archetypes
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))', gap: 8 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 132px), 1fr))', gap: 8 }}>
                 {PRESETS.map((p) => {
                   const isActive = avatar.name === p.name && avatar.clothingStyle === p.clothingStyle;
                   return (
@@ -681,12 +670,12 @@ export default function CustomAvatarStudioPage() {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(5, 1fr)',
+                gridTemplateColumns: 'repeat(5, minmax(0, 1fr))',
                 background: 'var(--bg)',
                 padding: 4,
                 borderRadius: 14,
                 border: '1px solid var(--line)',
-                gap: 4,
+                gap: 3,
               }}
             >
               {(
@@ -706,13 +695,13 @@ export default function CustomAvatarStudioPage() {
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
                     style={{
-                      padding: '8px 4px',
+                      padding: '8px 2px',
                       borderRadius: 10,
                       border: isActive ? `1px solid ${avatar.tone}55` : '1px solid transparent',
                       background: isActive ? 'var(--surface)' : 'transparent',
                       color: isActive ? avatar.tone : 'var(--ink-muted)',
                       fontWeight: isActive ? 800 : 600,
-                      fontSize: 'clamp(10.5px, 2vw, 12px)',
+                      fontSize: 'clamp(10px, 2.2vw, 12px)',
                       cursor: 'pointer',
                       display: 'flex',
                       flexDirection: 'column',
@@ -721,6 +710,8 @@ export default function CustomAvatarStudioPage() {
                       transition: 'all 0.2s ease',
                       minHeight: 48,
                       justifyContent: 'center',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
                     }}
                   >
                     <Icon style={{ fontSize: 16 }} />
@@ -737,7 +728,7 @@ export default function CustomAvatarStudioPage() {
                   <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)', marginBottom: 10 }}>
                     Hero Outfit
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(122px, 1fr))', gap: 8 }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 116px), 1fr))', gap: 8 }}>
                     {OUTFIT_STYLES.map((os) => {
                       const isSelected = (avatar.clothingStyle || 'hoodie') === os.id;
                       return (

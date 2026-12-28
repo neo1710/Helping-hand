@@ -276,11 +276,11 @@ export default function HomePage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.65, delay: 0.08 }}
                 style={{
-                  fontSize: 'clamp(42px, 6.2vw, 78px)',
+                  fontSize: 'var(--text-display)',
                   fontWeight: 900,
-                  lineHeight: 1.02,
-                  letterSpacing: '-2px',
-                  marginBottom: 20,
+                  lineHeight: 1.03,
+                  letterSpacing: '-0.04em',
+                  marginBottom: 18,
                   wordBreak: 'break-word',
                 }}
               >
@@ -324,11 +324,11 @@ export default function HomePage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.65, delay: 0.2 }}
                 style={{
-                  fontSize: 'clamp(15px, 1.9vw, 18px)',
+                  fontSize: 'clamp(0.92rem, 1.8vw, 1.12rem)',
                   color: 'var(--ink-muted)',
                   maxWidth: 500,
-                  marginBottom: 32,
-                  lineHeight: 1.65,
+                  marginBottom: 28,
+                  lineHeight: 1.6,
                 }}
               >
                 Set meaningful targets, watch your custom avatar travel the journey map in real time, and achieve more with interactive visual tracking.

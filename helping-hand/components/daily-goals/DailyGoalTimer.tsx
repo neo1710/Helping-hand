@@ -488,8 +488,17 @@ export default function DailyGoalTimer({
       </AnimatePresence>
 
       {/* Circular Progress Ring + Clock */}
-      <div style={{ position: 'relative', width: size, height: size, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
+      <div
+        style={{
+          position: 'relative',
+          width: 'min(248px, 74vw)',
+          aspectRatio: '1',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <svg viewBox={`0 0 ${size} ${size}`} width="100%" height="100%" style={{ transform: 'rotate(-90deg)' }}>
           <defs>
             <linearGradient id="dailyGoalTimerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stopColor={isCompletedVisual ? '#10b981' : '#38bdf8'} />
@@ -549,7 +558,7 @@ export default function DailyGoalTimer({
           <div
             style={{
               fontFamily: 'var(--font-mono)',
-              fontSize: primaryClock.length > 5 ? 36 : 44,
+              fontSize: primaryClock.length > 5 ? 'clamp(28px, 8vw, 36px)' : 'clamp(34px, 10vw, 44px)',
               fontWeight: 800,
               color: 'var(--ink)',
               letterSpacing: '-1px',

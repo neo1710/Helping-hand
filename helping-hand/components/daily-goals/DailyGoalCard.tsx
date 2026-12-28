@@ -91,7 +91,7 @@ export default function DailyGoalCard({
           ? '1px solid rgba(16, 185, 129, 0.45)'
           : '1px solid var(--line)',
         borderRadius: 18,
-        padding: '18px 20px',
+        padding: 'clamp(14px, 3vw, 18px) clamp(14px, 3vw, 20px)',
         display: 'flex',
         flexDirection: 'column',
         gap: 14,
@@ -396,7 +396,7 @@ export default function DailyGoalCard({
           paddingTop: 2,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, overflowX: 'auto', maxWidth: '100%', scrollbarWidth: 'none', paddingBottom: 2 }}>
           {goal.last7Days.map((day) => {
             const hasPartial = !day.completed && day.completedAmount > 0;
             return (
@@ -587,7 +587,7 @@ export default function DailyGoalCard({
           </form>
 
           {/* Spacer + Mark Complete / Undo */}
-          <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: '1 1 auto', justifyContent: 'flex-end' }}>
             {completed ? (
               <button
                 type="button"

@@ -294,6 +294,24 @@ function FriendsContent() {
     return () => setActiveChatFriendId(null);
   }, [activeTab, selectedFriendId, setActiveChatFriendId]);
 
+  // Signal mobile full-screen chat so bottom nav tucks away and background doesn't scroll
+  useEffect(() => {
+    const mobileChatOpen = isMobile && activeTab === 'messages' && Boolean(selectedFriendId);
+    const prevOverflow = document.body.style.overflow;
+    if (mobileChatOpen) {
+      document.body.setAttribute('data-chat-open', 'true');
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.removeAttribute('data-chat-open');
+    }
+    return () => {
+      document.body.removeAttribute('data-chat-open');
+      if (mobileChatOpen) {
+        document.body.style.overflow = prevOverflow;
+      }
+    };
+  }, [isMobile, activeTab, selectedFriendId]);
+
   const markThreadRead = useCallback(
     async (friendId: string) => {
       try {
@@ -910,37 +928,32 @@ function FriendsContent() {
       <Navbar />
 
       <main
+        className="hh-page-main"
         style={{
           maxWidth: 1440,
-          margin: '0 auto',
-          padding: 'clamp(16px, 3vw, 28px) clamp(14px, 3vw, 28px) 48px',
-          boxSizing: 'border-box',
+          padding:
+            isMobile && activeTab === 'messages' && Boolean(selectedFriend)
+              ? '0px'
+              : undefined,
         }}
       >
-        {/* Header */}
+        {/* Header (hidden during full-screen mobile 1:1 chat) */}
+        {!(isMobile && activeTab === 'messages' && Boolean(selectedFriend)) && (
         <div
           style={{
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
             flexWrap: 'wrap',
-            gap: 12,
-            marginBottom: 20,
+            gap: 10,
+            marginBottom: 'clamp(14px, 2.2vw, 20px)',
           }}
         >
           <div>
-            <h1
-              style={{
-                fontSize: 'clamp(24px, 4.2vw, 34px)',
-                fontWeight: 800,
-                color: 'var(--ink)',
-                letterSpacing: '-0.8px',
-                margin: 0,
-              }}
-            >
+            <h1 className="hh-page-title" style={{ margin: 0 }}>
               Friends & Live Chat
             </h1>
-            <p style={{ color: 'var(--ink-muted)', fontSize: 14, marginTop: 4 }}>
+            <p className="hh-page-subtitle" style={{ marginTop: 4 }}>
               Add friends, message in real time, and wave at their 3D companions.
             </p>
           </div>
@@ -963,6 +976,7 @@ function FriendsContent() {
             <span>{isConnected ? 'Live Updates Connected' : 'Connecting Live...'}</span>
           </div>
         </div>
+        )}
 
         {/* Inline Toast Feedback */}
         <AnimatePresence>
@@ -994,8 +1008,9 @@ function FriendsContent() {
           )}
         </AnimatePresence>
 
-        {/* Navigation Tabs */}
-        <div className="tabs-scroll" style={{ marginBottom: 20 }}>
+        {/* Navigation Tabs (hidden during full-screen mobile 1:1 chat) */}
+        {!(isMobile && activeTab === 'messages' && Boolean(selectedFriend)) && (
+        <div className="tabs-scroll" style={{ marginBottom: 18 }}>
           {[
             { id: 'messages' as TabKey, label: 'Messages', icon: FiMessageCircle, badge: totalUnread },
             { id: 'friends' as TabKey, label: `Friends (${friends.length})`, icon: FiUsers, badge: 0 },
@@ -1049,6 +1064,7 @@ function FriendsContent() {
             );
           })}
         </div>
+        )}
 
         {/* Loading State */}
         {loading && (
@@ -1067,7 +1083,7 @@ function FriendsContent() {
                 ? '1fr'
                 : isWide && selectedFriend && show3DCompanion
                 ? '300px minmax(0, 1fr) 300px'
-                : '300px minmax(0, 1fr)',
+                : 'clamp(235px, 32vw, 300px) minmax(0, 1fr)',
               gap: 16,
               minHeight: 'min(72vh, 660px)',
               alignItems: 'stretch',
@@ -1076,6 +1092,7 @@ function FriendsContent() {
             {/* Conversation List */}
             {(!isMobile || !selectedFriend) && (
               <div
+                className="friends-list-card"
                 style={{
                   background: 'var(--surface)',
                   border: '1px solid var(--line)',
@@ -1084,7 +1101,6 @@ function FriendsContent() {
                   display: 'flex',
                   flexDirection: 'column',
                   gap: 10,
-                  maxHeight: '72vh',
                   overflowY: 'auto',
                 }}
               >
@@ -1241,7 +1257,12 @@ function FriendsContent() {
 
             {/* Active Chat Window OR Welcome 3D Companion Stage */}
             {(!isMobile || Boolean(selectedFriend)) && (
-              <div
+              <motion.div
+                key={isMobile && selectedFriend ? `mobile-chat-${selectedFriend.user._id}` : 'desktop-chat'}
+                initial={isMobile && selectedFriend ? { x: '100%', opacity: 0.7 } : false}
+                animate={{ x: 0, opacity: 1 }}
+                transition={{ type: 'spring', stiffness: 360, damping: 34, mass: 0.85 }}
+                className={isMobile && selectedFriend ? 'friends-mobile-fullscreen' : 'friends-shell-card'}
                 style={{
                   background: 'var(--surface)',
                   border: '1px solid var(--line)',
@@ -1249,7 +1270,6 @@ function FriendsContent() {
                   display: 'flex',
                   flexDirection: 'column',
                   overflow: 'hidden',
-                  height: 'min(72vh, 660px)',
                 }}
               >
                 {!selectedFriend ? (
@@ -1325,30 +1345,28 @@ function FriendsContent() {
                 ) : (
                   <>
                     {/* Chat Header */}
-                    <div
-                      style={{
-                        padding: '12px 16px',
-                        borderBottom: '1px solid var(--line)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 10,
-                        background: 'var(--surface-raised)',
-                      }}
-                    >
+                    <div className="friends-chat-header">
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
                         {isMobile && (
                           <button
                             type="button"
-                            onClick={() => setSelectedFriendId('')}
+                            onClick={() => {
+                              setSelectedFriendId('');
+                              router.replace('/friends?tab=messages', { scroll: false });
+                            }}
                             aria-label="Back to conversations"
                             style={{
-                              background: 'transparent',
-                              border: 'none',
+                              background: 'var(--surface-raised)',
+                              border: '1px solid var(--line)',
+                              borderRadius: 10,
                               color: 'var(--ink)',
                               cursor: 'pointer',
-                              padding: 4,
-                              display: 'flex',
+                              width: 36,
+                              height: 36,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              flexShrink: 0,
                             }}
                           >
                             <FiArrowLeft style={{ fontSize: 18 }} />
@@ -1510,16 +1528,7 @@ function FriendsContent() {
                     </div>
 
                     {/* Messages Scroll Area */}
-                    <div
-                      style={{
-                        flex: 1,
-                        overflowY: 'auto',
-                        padding: '16px 16px 10px',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 10,
-                      }}
-                    >
+                    <div className="friends-chat-scroll">
                       {loadingMessages ? (
                         <div style={{ margin: 'auto', color: 'var(--ink-muted)', fontSize: 13.5 }}>
                           Loading conversation...
@@ -1573,8 +1582,11 @@ function FriendsContent() {
                             </button>
                           );
                           return (
-                            <div
+                            <motion.div
                               key={m._id}
+                              initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                              animate={{ opacity: 1, y: 0, scale: 1 }}
+                              transition={{ duration: 0.18, ease: 'easeOut' }}
                               onMouseEnter={() => setHoveredMessageId(m._id)}
                               onMouseLeave={() => setHoveredMessageId((prev) => (prev === m._id ? null : prev))}
                               style={{
@@ -1596,16 +1608,19 @@ function FriendsContent() {
                               {isMine && deleteBtn}
                               <div
                                 style={{
-                                  maxWidth: '72%',
-                                  padding: '10px 14px',
-                                  borderRadius: isMine ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
+                                  maxWidth: isMobile ? '82%' : '72%',
+                                  padding: '9px 13px',
+                                  borderRadius: isMine ? '18px 18px 5px 18px' : '18px 18px 18px 5px',
                                   background: isMine ? 'var(--brand-gradient)' : 'var(--surface-raised)',
                                   color: isMine ? '#fff' : 'var(--ink)',
                                   border: isMine ? 'none' : '1px solid var(--line)',
-                                  fontSize: 14,
+                                  fontSize: 'clamp(0.86rem, 1.4vw, 0.92rem)',
                                   lineHeight: 1.45,
                                   wordBreak: 'break-word',
                                   whiteSpace: 'pre-wrap',
+                                  boxShadow: isMine
+                                    ? '0 4px 14px rgba(6, 182, 212, 0.2)'
+                                    : '0 2px 8px rgba(0, 0, 0, 0.1)',
                                 }}
                               >
                                 <div>{m.content}</div>
@@ -1633,12 +1648,16 @@ function FriendsContent() {
                                 </div>
                               </div>
                               {!isMine && deleteBtn}
-                            </div>
+                            </motion.div>
                           );
                         })
                       )}
                       {typingByFriend[selectedFriend.user._id] && (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--brand)', fontSize: 12.5, fontWeight: 600 }}>
+                        <motion.div
+                          initial={{ opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          style={{ display: 'flex', alignItems: 'center', gap: 8 }}
+                        >
                           <Avatar
                             config={resolveAvatarConfig(
                               selectedFriend.user.customAvatar,
@@ -1646,24 +1665,19 @@ function FriendsContent() {
                             )}
                             size={24}
                           />
-                          <span>{selectedFriend.user.name} is typing...</span>
-                        </div>
+                          <div className="hh-typing-dots" aria-label={`${selectedFriend.user.name} is typing`}>
+                            <span />
+                            <span />
+                            <span />
+                          </div>
+                        </motion.div>
                       )}
                       <div ref={messagesEndRef} />
                     </div>
 
                     {/* Composer */}
-                    <div
-                      style={{
-                        borderTop: '1px solid var(--line)',
-                        padding: '10px 14px 12px',
-                        background: 'var(--surface)',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 8,
-                      }}
-                    >
-                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    <div className="friends-composer">
+                      <div className="chip-row" style={{ gap: 6, flexWrap: isMobile ? 'nowrap' : 'wrap', paddingBottom: 2 }}>
                         {QUICK_CHEERS.map((emoji) => (
                           <button
                             key={emoji}
@@ -1673,9 +1687,10 @@ function FriendsContent() {
                               background: 'var(--surface-raised)',
                               border: '1px solid var(--line)',
                               borderRadius: 999,
-                              padding: '3px 10px',
-                              fontSize: 14,
+                              padding: '4px 11px',
+                              fontSize: 15,
                               cursor: 'pointer',
+                              flexShrink: 0,
                             }}
                             title={`Send ${emoji}`}
                           >
@@ -1698,43 +1713,51 @@ function FriendsContent() {
                           maxLength={2000}
                           style={{
                             flex: 1,
+                            minWidth: 0,
                             background: 'var(--bg)',
                             border: '1.5px solid var(--line)',
-                            borderRadius: 12,
-                            padding: '11px 14px',
+                            borderRadius: 999,
+                            padding: '10px 16px',
                             color: 'var(--ink)',
-                            fontSize: 14,
+                            fontSize: 14.5,
                             outline: 'none',
                             minHeight: 44,
                           }}
                         />
-                        <button
+                        <motion.button
+                          whileTap={{ scale: 0.9 }}
                           type="submit"
                           disabled={!draft.trim() || sending}
+                          aria-label="Send message"
                           style={{
                             background: 'var(--brand-gradient)',
                             color: '#fff',
                             border: 'none',
-                            borderRadius: 12,
-                            padding: '0 18px',
+                            borderRadius: 999,
+                            padding: isMobile ? '0' : '0 18px',
                             minHeight: 44,
+                            minWidth: 44,
                             fontWeight: 700,
                             fontSize: 14,
                             cursor: !draft.trim() || sending ? 'not-allowed' : 'pointer',
-                            opacity: !draft.trim() || sending ? 0.6 : 1,
+                            opacity: !draft.trim() || sending ? 0.55 : 1,
+                            boxShadow: draft.trim() ? '0 4px 14px var(--neon-glow)' : 'none',
                             display: 'inline-flex',
                             alignItems: 'center',
+                            justifyContent: 'center',
                             gap: 6,
+                            flexShrink: 0,
+                            transition: 'opacity 0.15s ease, box-shadow 0.15s ease',
                           }}
                         >
-                          <FiSend style={{ fontSize: 15 }} />
-                          <span>Send</span>
-                        </button>
+                          <FiSend style={{ fontSize: 16 }} />
+                          {!isMobile && <span>Send</span>}
+                        </motion.button>
                       </form>
                     </div>
                   </>
                 )}
-              </div>
+              </motion.div>
             )}
 
             {/* Right Live 3D Friend Companion Panel (wide screens) */}
@@ -2238,9 +2261,10 @@ function FriendsContent() {
                 gap: 10,
                 flexWrap: 'wrap',
                 maxWidth: 620,
+                width: '100%',
               }}
             >
-              <div style={{ position: 'relative', flex: '1 1 260px' }}>
+              <div style={{ position: 'relative', flex: '1 1 200px', minWidth: 0 }}>
                 <FiSearch
                   style={{
                     position: 'absolute',
