@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
-import { useState, useEffect } from 'react';
+import { usePathname } from 'next/navigation';
+import { Suspense, useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useUser } from '@auth0/nextjs-auth0/client';
 import {
@@ -14,11 +15,201 @@ import {
   FiX,
   FiArrowRight,
   FiSmile,
+  FiTarget,
+  FiRepeat,
+  FiUsers,
+  FiPlusCircle,
+  FiUser,
 } from 'react-icons/fi';
 import ThemeToggle from './ThemeToggle';
 import BrandLogo from './BrandLogo';
 import Avatar from './Avatar';
 import { useRealtime } from './RealtimeProvider';
+
+interface DesktopLinkItem {
+  href: string;
+  label: string;
+  icon: typeof FiTarget;
+  match: (pathname: string) => boolean;
+  badge?: number;
+  liveDot?: boolean;
+}
+
+interface MobileDrawerItem {
+  href: string;
+  label: string;
+  icon: typeof FiHome;
+  match: (pathname: string) => boolean;
+  badge?: number;
+}
+
+function DesktopNavLinks({ items }: { items: DesktopLinkItem[] }) {
+  const pathname = usePathname() || '/';
+  const [hoveredHref, setHoveredHref] = useState<string | null>(null);
+
+  return (
+    <div
+      className="hh-desktop-nav-pill"
+      onMouseLeave={() => setHoveredHref(null)}
+    >
+      {items.map(({ href, label, icon: Icon, match, badge, liveDot }) => {
+        const active = match(pathname);
+        const hovered = hoveredHref === href && !active;
+
+        return (
+          <Link
+            key={href}
+            href={href}
+            aria-current={active ? 'page' : undefined}
+            className={`hh-desktop-nav-link${active ? ' is-active' : ''}`}
+            onMouseEnter={() => setHoveredHref(href)}
+            onFocus={() => setHoveredHref(href)}
+            onBlur={() => setHoveredHref(null)}
+          >
+            {active && (
+              <motion.span
+                layoutId="hhDesktopNavActive"
+                transition={{ type: 'spring', stiffness: 440, damping: 34 }}
+                className="hh-desktop-nav-active-bg"
+              />
+            )}
+            {hovered && (
+              <motion.span
+                layoutId="hhDesktopNavHover"
+                transition={{ type: 'spring', stiffness: 520, damping: 38 }}
+                className="hh-desktop-nav-hover-bg"
+              />
+            )}
+            <Icon className="hh-nav-tab-icon" />
+            <span>{label}</span>
+            {liveDot && (
+              <span
+                title="Live updates connected"
+                className="hh-desktop-nav-live-dot"
+              />
+            )}
+            {badge !== undefined && badge > 0 && (
+              <span className="hh-nav-badge">
+                {badge > 99 ? '99+' : badge}
+              </span>
+            )}
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
+
+function MobileBellLink({ pendingCount }: { pendingCount: number }) {
+  const pathname = usePathname() || '/';
+  const active = pathname.startsWith('/notifications');
+
+  return (
+    <Link
+      href="/notifications"
+      className={`hh-mobile-bell${active ? ' is-active' : ''}`}
+      aria-current={active ? 'page' : undefined}
+      title="Notifications"
+    >
+      <motion.span whileTap={{ scale: 0.88 }} style={{ display: 'inline-flex' }}>
+        <FiBell style={{ fontSize: 19 }} />
+      </motion.span>
+      {pendingCount > 0 && (
+        <span
+          style={{
+            position: 'absolute',
+            top: 2,
+            right: 2,
+            background: 'linear-gradient(135deg, #f43f5e, #ef4444)',
+            color: '#fff',
+            borderRadius: '50%',
+            minWidth: 16,
+            height: 16,
+            padding: '0 3px',
+            fontSize: 10,
+            fontWeight: 800,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            boxShadow: '0 2px 8px rgba(239, 68, 68, 0.5)',
+          }}
+        >
+          {pendingCount > 9 ? '9+' : pendingCount}
+        </span>
+      )}
+    </Link>
+  );
+}
+
+function MobileDrawerLinks({
+  items,
+  onNavigate,
+}: {
+  items: MobileDrawerItem[];
+  onNavigate: () => void;
+}) {
+  const pathname = usePathname() || '/';
+
+  return (
+    <>
+      {items.map(({ href, label, icon: Icon, match, badge }, i) => {
+        const active = match(pathname);
+        return (
+          <motion.div
+            key={label}
+            initial={{ opacity: 0, x: -10 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: i * 0.035, duration: 0.18 }}
+          >
+            <Link
+              href={href}
+              onClick={onNavigate}
+              aria-current={active ? 'page' : undefined}
+              className={`hh-drawer-link${active ? ' is-active' : ''}`}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
+                <span
+                  style={{
+                    width: 30,
+                    height: 30,
+                    borderRadius: 9,
+                    background: active ? 'var(--brand-gradient)' : 'var(--brand-soft)',
+                    color: active ? '#fff' : 'var(--brand)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    boxShadow: active ? '0 3px 12px var(--neon-glow)' : 'none',
+                  }}
+                >
+                  <Icon style={{ fontSize: 15 }} />
+                </span>
+                <span>{label}</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                {badge !== undefined && badge > 0 && (
+                  <span className="hh-nav-badge" style={{ padding: '2px 8px', fontSize: 11 }}>
+                    {badge} new
+                  </span>
+                )}
+                {active && (
+                  <span
+                    style={{
+                      width: 7,
+                      height: 7,
+                      borderRadius: '50%',
+                      background: 'var(--brand)',
+                      boxShadow: '0 0 8px var(--brand)',
+                    }}
+                  />
+                )}
+              </div>
+            </Link>
+          </motion.div>
+        );
+      })}
+    </>
+  );
+}
 
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -60,22 +251,60 @@ export default function Navbar() {
     };
   }, []);
 
-  const navLinks = [
-    { href: '/goals', label: 'Goals' },
-    { href: '/daily-goals', label: 'Daily Goals' },
-    { href: '/friends', label: 'Friends', badge: friendsBadge, liveDot: isConnected },
-    { href: '/goals/new', label: 'New Goal' },
-    { href: '/avatar', label: '3D Avatar' },
-    { href: '/notifications', label: 'Notifications', badge: pendingCount },
-    { href: '/profile', label: 'Profile' },
+  const navLinks: DesktopLinkItem[] = [
+    {
+      href: '/goals',
+      label: 'Goals',
+      icon: FiTarget,
+      match: (p) => p === '/goals' || (p.startsWith('/goals/') && !p.startsWith('/goals/new')),
+    },
+    {
+      href: '/daily-goals',
+      label: 'Daily Goals',
+      icon: FiRepeat,
+      match: (p) => p.startsWith('/daily-goals'),
+    },
+    {
+      href: '/friends',
+      label: 'Friends',
+      icon: FiUsers,
+      badge: friendsBadge,
+      liveDot: isConnected,
+      match: (p) => p.startsWith('/friends'),
+    },
+    {
+      href: '/goals/new',
+      label: 'New Goal',
+      icon: FiPlusCircle,
+      match: (p) => p === '/goals/new',
+    },
+    {
+      href: '/avatar',
+      label: '3D Avatar',
+      icon: FiSmile,
+      match: (p) => p.startsWith('/avatar'),
+    },
+    {
+      href: '/notifications',
+      label: 'Notifications',
+      icon: FiBell,
+      badge: pendingCount,
+      match: (p) => p.startsWith('/notifications'),
+    },
+    {
+      href: '/profile',
+      label: 'Profile',
+      icon: FiUser,
+      match: (p) => p.startsWith('/profile'),
+    },
   ];
 
-  const mobileNavItems = [
-    { href: '/', label: 'Home', icon: FiHome },
-    { href: '/avatar', label: '3D Avatar Studio', icon: FiSmile },
-    { href: '/notifications', label: 'Notifications', icon: FiBell, badge: pendingCount },
-    { href: '/#features', label: 'Features', icon: FiCompass },
-    { href: '/#how-it-works', label: 'How It Works', icon: FiMap },
+  const mobileNavItems: MobileDrawerItem[] = [
+    { href: '/', label: 'Home', icon: FiHome, match: (p) => p === '/' },
+    { href: '/avatar', label: '3D Avatar Studio', icon: FiSmile, match: (p) => p.startsWith('/avatar') },
+    { href: '/notifications', label: 'Notifications', icon: FiBell, badge: pendingCount, match: (p) => p.startsWith('/notifications') },
+    { href: '/#features', label: 'Features', icon: FiCompass, match: () => false },
+    { href: '/#how-it-works', label: 'How It Works', icon: FiMap, match: () => false },
   ];
 
   return (
@@ -90,21 +319,7 @@ export default function Navbar() {
           zIndex: 1000,
         }}
       >
-        <nav
-          style={{
-            width: '100%',
-            background: 'var(--surface-glass)',
-            backdropFilter: 'blur(20px)',
-            WebkitBackdropFilter: 'blur(20px)',
-            borderBottom: isScrolled
-              ? '1px solid rgba(34, 211, 238, 0.36)'
-              : '1px solid var(--line)',
-            boxShadow: isScrolled
-              ? '0 10px 32px rgba(2, 10, 14, 0.42), 0 0 20px rgba(6, 182, 212, 0.12)'
-              : '0 4px 20px rgba(2, 10, 14, 0.18)',
-            transition: 'box-shadow 0.25s ease, border-color 0.25s ease',
-          }}
-        >
+        <nav className={`hh-top-nav-shell${isScrolled ? ' is-scrolled' : ''}`}>
           <div
             style={{
               width: '100%',
@@ -115,7 +330,7 @@ export default function Navbar() {
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'space-between',
-              height: isCompact ? 60 : 68,
+              height: isCompact ? 60 : 70,
               gap: 'clamp(10px, 1.5vw, 20px)',
               boxSizing: 'border-box',
             }}
@@ -132,7 +347,7 @@ export default function Navbar() {
             >
               <motion.span
                 whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.98 }}
+                whileTap={{ scale: 0.97 }}
                 transition={{ duration: 0.2 }}
                 style={{ display: 'inline-flex', alignItems: 'center' }}
               >
@@ -143,76 +358,29 @@ export default function Navbar() {
               </motion.span>
             </Link>
 
-            {/* Desktop Nav Links (Centered across full-width navbar) */}
+            {/* Desktop Floating Segmented Pill Nav */}
             {!isCompact && (
               <div
                 style={{
                   display: 'flex',
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'center',
                   flex: 1,
                   minWidth: 0,
-                  gap: 'clamp(14px, 1.8vw, 28px)',
-                  flexWrap: 'nowrap',
+                  justifyContent: 'center',
                 }}
               >
-                {navLinks.map(({ href, label, badge, liveDot }) => (
-                  <Link
-                    key={label}
-                    href={href}
-                    style={{
-                      color: 'var(--ink-muted)',
-                      textDecoration: 'none',
-                      fontSize: 13.5,
-                      fontWeight: 600,
-                      transition: 'color 0.2s ease, transform 0.2s ease',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      whiteSpace: 'nowrap',
-                    }}
-                    onMouseEnter={(e) => {
-                      const el = e.currentTarget as HTMLElement;
-                      el.style.color = 'var(--brand)';
-                      el.style.transform = 'translateY(-1px)';
-                    }}
-                    onMouseLeave={(e) => {
-                      const el = e.currentTarget as HTMLElement;
-                      el.style.color = 'var(--ink-muted)';
-                      el.style.transform = 'translateY(0)';
-                    }}
-                  >
-                    <span>{label}</span>
-                    {liveDot && (
-                      <span
-                        title="Live updates connected"
-                        style={{
-                          width: 6,
-                          height: 6,
-                          borderRadius: '50%',
-                          background: '#10b981',
-                          boxShadow: '0 0 8px rgba(16, 185, 129, 0.7)',
-                        }}
-                      />
-                    )}
-                    {badge !== undefined && badge > 0 && (
-                      <span
-                        style={{
-                          background: '#ef4444',
-                          color: '#fff',
-                          borderRadius: 10,
-                          fontSize: 11,
-                          fontWeight: 800,
-                          padding: '1px 6px',
-                          lineHeight: '16px',
-                        }}
-                      >
-                        {badge}
-                      </span>
-                    )}
-                  </Link>
-                ))}
+                <Suspense
+                  fallback={
+                    <div className="hh-desktop-nav-pill">
+                      {navLinks.map(({ href, label }) => (
+                        <Link key={href} href={href} className="hh-desktop-nav-link">
+                          <span>{label}</span>
+                        </Link>
+                      ))}
+                    </div>
+                  }
+                >
+                  <DesktopNavLinks items={navLinks} />
+                </Suspense>
               </div>
             )}
 
@@ -222,49 +390,21 @@ export default function Navbar() {
                 display: 'flex',
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: isCompact ? 8 : 10,
+                gap: isCompact ? 6 : 10,
                 flexShrink: 0,
               }}
             >
               {/* Mobile/Tablet notification bell */}
               {isCompact && (
-                <Link
-                  href="/notifications"
-                  style={{
-                    position: 'relative',
-                    textDecoration: 'none',
-                    padding: 8,
-                    borderRadius: 8,
-                    color: 'var(--ink)',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                  title="Notifications"
+                <Suspense
+                  fallback={
+                    <Link href="/notifications" className="hh-mobile-bell" title="Notifications">
+                      <FiBell style={{ fontSize: 19 }} />
+                    </Link>
+                  }
                 >
-                  <FiBell style={{ fontSize: 19 }} />
-                  {pendingCount > 0 && (
-                    <span
-                      style={{
-                        position: 'absolute',
-                        top: 2,
-                        right: 2,
-                        background: '#ef4444',
-                        color: '#fff',
-                        borderRadius: '50%',
-                        width: 16,
-                        height: 16,
-                        fontSize: 10,
-                        fontWeight: 800,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      {pendingCount}
-                    </span>
-                  )}
-                </Link>
+                  <MobileBellLink pendingCount={pendingCount} />
+                </Suspense>
               )}
 
               {/* Desktop Theme Toggle */}
@@ -334,7 +474,7 @@ export default function Navbar() {
                           fontSize: 13,
                           fontWeight: 600,
                           color: 'var(--ink)',
-                          maxWidth: 110,
+                          maxWidth: 100,
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
                           whiteSpace: 'nowrap',
@@ -356,7 +496,7 @@ export default function Navbar() {
                         padding: '7px 12px',
                         borderRadius: 999,
                         border: '1px solid var(--line)',
-                        transition: 'all 0.2s',
+                        transition: 'all 0.2s ease',
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: 6,
@@ -431,26 +571,28 @@ export default function Navbar() {
 
               {/* Mobile / Tablet hamburger */}
               {isCompact && (
-                <button
+                <motion.button
+                  whileTap={{ scale: 0.9 }}
                   type="button"
                   onClick={() => setMobileOpen(!mobileOpen)}
                   style={{
-                    background: 'transparent',
-                    border: '1px solid var(--line)',
-                    borderRadius: 10,
+                    background: mobileOpen ? 'var(--brand-soft)' : 'transparent',
+                    border: `1px solid ${mobileOpen ? 'var(--brand-border)' : 'var(--line)'}`,
+                    borderRadius: 11,
                     padding: '7px 9px',
-                    color: 'var(--ink)',
+                    color: mobileOpen ? 'var(--brand)' : 'var(--ink)',
                     cursor: 'pointer',
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     minHeight: 38,
                     minWidth: 38,
+                    transition: 'background 0.2s ease, border-color 0.2s ease, color 0.2s ease',
                   }}
                   aria-label="Toggle navigation menu"
                 >
                   {mobileOpen ? <FiX style={{ fontSize: 20 }} /> : <FiMenu style={{ fontSize: 20 }} />}
-                </button>
+                </motion.button>
               )}
             </div>
           </div>
@@ -462,7 +604,7 @@ export default function Navbar() {
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
                 exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.22 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
                 style={{
                   borderTop: '1px solid var(--line)',
                   padding: '14px clamp(14px, 4vw, 24px) 22px',
@@ -475,44 +617,12 @@ export default function Navbar() {
                   overflowY: 'auto',
                 }}
               >
-                {mobileNavItems.map(({ href, label, icon: Icon, badge }) => (
-                  <Link
-                    key={label}
-                    href={href}
-                    onClick={() => setMobileOpen(false)}
-                    style={{
-                      color: 'var(--ink)',
-                      textDecoration: 'none',
-                      fontSize: 14.5,
-                      fontWeight: 600,
-                      padding: '11px 14px',
-                      borderRadius: 11,
-                      background: 'var(--surface-raised)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <Icon style={{ fontSize: 17, color: 'var(--brand)' }} />
-                      <span>{label}</span>
-                    </div>
-                    {badge !== undefined && badge > 0 && (
-                      <span
-                        style={{
-                          background: '#ef4444',
-                          color: '#fff',
-                          borderRadius: 12,
-                          fontSize: 11.5,
-                          fontWeight: 800,
-                          padding: '2px 8px',
-                        }}
-                      >
-                        {badge} new
-                      </span>
-                    )}
-                  </Link>
-                ))}
+                <Suspense fallback={null}>
+                  <MobileDrawerLinks
+                    items={mobileNavItems}
+                    onNavigate={() => setMobileOpen(false)}
+                  />
+                </Suspense>
 
                 <ThemeToggle variant="menu-item" />
 
@@ -525,7 +635,7 @@ export default function Navbar() {
                       fontSize: 14,
                       fontWeight: 700,
                       padding: '11px 14px',
-                      borderRadius: 11,
+                      borderRadius: 13,
                       border: '1px solid rgba(239, 68, 68, 0.3)',
                       background: 'rgba(239, 68, 68, 0.08)',
                       display: 'flex',
@@ -546,7 +656,7 @@ export default function Navbar() {
                       fontSize: 14,
                       fontWeight: 700,
                       padding: '11px 14px',
-                      borderRadius: 11,
+                      borderRadius: 13,
                       border: '1px solid var(--brand)',
                       background: 'var(--brand-soft)',
                       display: 'flex',
@@ -565,7 +675,7 @@ export default function Navbar() {
         </nav>
       </header>
       {/* Spacer so page content never slips underneath the fixed full-width navbar */}
-      <div style={{ height: isCompact ? 60 : 68, width: '100%', flexShrink: 0 }} aria-hidden="true" />
+      <div style={{ height: isCompact ? 60 : 70, width: '100%', flexShrink: 0 }} aria-hidden="true" />
     </>
   );
 }

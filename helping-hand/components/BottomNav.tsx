@@ -3,12 +3,12 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useUser } from '@auth0/nextjs-auth0/client';
 import {
   FiTarget,
   FiRepeat,
-  FiPlusSquare,
+  FiPlus,
   FiUsers,
   FiUser,
 } from 'react-icons/fi';
@@ -59,8 +59,6 @@ export default function BottomNav() {
     return () => observer.disconnect();
   }, []);
 
-  if (!isCompact || chatOpen) return null;
-
   const friendsBadge = pendingFriendRequestsCount + unreadMessagesCount;
 
   const tabs: NavTab[] = [
@@ -79,7 +77,7 @@ export default function BottomNav() {
     {
       href: '/goals/new',
       label: 'Create',
-      icon: FiPlusSquare,
+      icon: FiPlus,
       isCreate: true,
       match: (p) => p === '/goals/new',
     },
@@ -99,69 +97,113 @@ export default function BottomNav() {
     },
   ];
 
+  const visible = isCompact && !chatOpen;
+
   return (
-    <nav
-      aria-label="Primary bottom navigation"
-      className="hh-bottom-nav"
-    >
-      <div className="hh-bottom-nav-inner">
-        {tabs.map((tab) => {
-          const active = tab.match(pathname);
-          const Icon = tab.icon;
+    <AnimatePresence>
+      {visible && (
+        <motion.nav
+          key="hh-bottom-nav"
+          aria-label="Primary bottom navigation"
+          className="hh-bottom-nav"
+          initial={{ y: 90, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: 90, opacity: 0 }}
+          transition={{ type: 'spring', stiffness: 360, damping: 32 }}
+        >
+          <div className="hh-bottom-nav-inner">
+            {tabs.map((tab) => {
+              const active = tab.match(pathname);
+              const Icon = tab.icon;
 
-          return (
-            <Link
-              key={tab.href}
-              href={tab.href}
-              aria-label={tab.label}
-              aria-current={active ? 'page' : undefined}
-              className={`hh-bottom-nav-item${active ? ' is-active' : ''}`}
-            >
-              <motion.span
-                whileTap={{ scale: 0.86 }}
-                transition={{ duration: 0.12 }}
-                className="hh-bottom-nav-icon-wrap"
-              >
-                {tab.isProfile && user && currentUserAvatar ? (
-                  <span
-                    className={`hh-bottom-nav-avatar${active ? ' is-active' : ''}`}
-                  >
-                    <Avatar config={currentUserAvatar} size={24} />
-                  </span>
-                ) : tab.isProfile && user?.picture ? (
-                  <img
-                    src={user.picture}
-                    alt={user.name || 'Profile'}
-                    className={`hh-bottom-nav-avatar-img${active ? ' is-active' : ''}`}
-                  />
-                ) : (
-                  <Icon
-                    style={{
-                      fontSize: tab.isCreate ? 25 : 22,
-                      strokeWidth: active ? 2.6 : 1.9,
+              return (
+                <Link
+                  key={tab.href}
+                  href={tab.href}
+                  aria-label={tab.label}
+                  aria-current={active ? 'page' : undefined}
+                  className={`hh-bottom-nav-item${active ? ' is-active' : ''}`}
+                >
+                  {/* Sliding glowing glass spotlight capsule behind active tab */}
+                  {active && !tab.isCreate && (
+                    <motion.span
+                      layoutId="hhBottomNavSpotlight"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="hh-bottom-nav-spotlight"
+                    />
+                  )}
+
+                  <motion.span
+                    animate={{
+                      y: active ? -3 : 0,
+                      scale: active ? 1.08 : 1,
                     }}
-                  />
-                )}
+                    whileTap={{ scale: 0.86 }}
+                    transition={{ type: 'spring', stiffness: 480, damping: 28 }}
+                    className="hh-bottom-nav-icon-wrap"
+                  >
+                    {tab.isCreate ? (
+                      <span className="hh-bottom-nav-create-ring">
+                        <Icon style={{ fontSize: 21, strokeWidth: 2.6 }} />
+                      </span>
+                    ) : tab.isProfile && user && currentUserAvatar ? (
+                      <span
+                        className={`hh-bottom-nav-avatar${active ? ' is-active' : ''}`}
+                      >
+                        <Avatar config={currentUserAvatar} size={24} />
+                      </span>
+                    ) : tab.isProfile && user?.picture ? (
+                      <img
+                        src={user.picture}
+                        alt={user.name || 'Profile'}
+                        className={`hh-bottom-nav-avatar-img${active ? ' is-active' : ''}`}
+                      />
+                    ) : (
+                      <Icon
+                        style={{
+                          fontSize: 21,
+                          strokeWidth: active ? 2.5 : 1.9,
+                        }}
+                      />
+                    )}
 
-                {tab.badge !== undefined && tab.badge > 0 && (
-                  <span className="hh-bottom-nav-badge">
-                    {tab.badge > 99 ? '99+' : tab.badge}
-                  </span>
-                )}
-              </motion.span>
+                    {tab.badge !== undefined && tab.badge > 0 && (
+                      <span className="hh-bottom-nav-badge">
+                        {tab.badge > 99 ? '99+' : tab.badge}
+                      </span>
+                    )}
+                  </motion.span>
 
-              {/* Active sliding indicator pill just like Instagram's bottom slider */}
-              {active && (
-                <motion.span
-                  layoutId="hhBottomNavIndicator"
-                  transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                  className="hh-bottom-nav-indicator"
-                />
-              )}
-            </Link>
-          );
-        })}
-      </div>
-    </nav>
+                  {/* Crisp micro-label fades in under active icon */}
+                  <AnimatePresence mode="wait">
+                    {active && (
+                      <motion.span
+                        key={tab.href}
+                        initial={{ opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: 2 }}
+                        transition={{ duration: 0.18 }}
+                        className="hh-bottom-nav-label"
+                      >
+                        {tab.label}
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+
+                  {/* Sliding neon laser indicator underneath */}
+                  {active && (
+                    <motion.span
+                      layoutId="hhBottomNavIndicator"
+                      transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+                      className="hh-bottom-nav-indicator"
+                    />
+                  )}
+                </Link>
+              );
+            })}
+          </div>
+        </motion.nav>
+      )}
+    </AnimatePresence>
   );
 }
