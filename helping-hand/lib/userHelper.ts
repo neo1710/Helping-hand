@@ -1,7 +1,25 @@
 import { NextResponse } from 'next/server';
+import { unstable_rethrow } from 'next/navigation';
 import connectDB from './mongodb';
 import User, { IUser } from './models/User';
 import { auth0 } from './auth0';
+
+export function isNextPrerenderError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const digest = (err as { digest?: unknown }).digest;
+  return (
+    digest === 'HANGING_PROMISE_REJECTION' ||
+    digest === 'DYNAMIC_SERVER_USAGE' ||
+    digest === 'BAILOUT_TO_CLIENT_SIDE_RENDERING'
+  );
+}
+
+export function rethrowIfNextInternalError(err: unknown): void {
+  unstable_rethrow(err);
+  if (isNextPrerenderError(err)) {
+    throw err;
+  }
+}
 
 export class AuthRequiredError extends Error {
   readonly status = 401;
@@ -16,6 +34,7 @@ export function isAuthError(err: unknown): err is AuthRequiredError {
 }
 
 export function handleApiAuthError(err: unknown, fallbackMessage: string) {
+  rethrowIfNextInternalError(err);
   if (isAuthError(err)) {
     return NextResponse.json({ error: err.message }, { status: 401 });
   }
@@ -53,6 +72,7 @@ export async function getOptionalCurrentUser(): Promise<IUser | null> {
   try {
     session = await auth0.getSession();
   } catch (err) {
+    rethrowIfNextInternalError(err);
     console.warn('Auth0 getSession error in getOptionalCurrentUser:', err);
     return null;
   }

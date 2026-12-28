@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { Suspense } from 'react';
 import { Auth0Provider } from '@auth0/nextjs-auth0/client';
 import { RealtimeProvider } from '@/components/RealtimeProvider';
 import BottomNav from '@/components/BottomNav';
@@ -48,7 +49,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Auth0Provider>
           <RealtimeProvider>
             {children}
-            <BottomNav />
+            <Suspense fallback={null}>
+              <BottomNav />
+            </Suspense>
           </RealtimeProvider>
         </Auth0Provider>
       </body>

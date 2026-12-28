@@ -3,7 +3,7 @@ import connectDB from '@/lib/mongodb';
 import Friendship from '@/lib/models/Friendship';
 import Message from '@/lib/models/Message';
 import '@/lib/models/User';
-import { getOrCreateCurrentUser, handleApiAuthError } from '@/lib/userHelper';
+import { getOrCreateCurrentUser, handleApiAuthError, rethrowIfNextInternalError } from '@/lib/userHelper';
 import { sanitizeUserSummary, makePairKey } from '@/lib/friendships';
 import { isUserOnline } from '@/lib/realtime';
 
@@ -171,6 +171,7 @@ export async function GET() {
       { headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
     );
   } catch (err: unknown) {
+    rethrowIfNextInternalError(err);
     console.error('GET /api/friends error:', err);
     return handleApiAuthError(err, 'Failed to fetch friends');
   }

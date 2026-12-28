@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import User from '@/lib/models/User';
 import Friendship from '@/lib/models/Friendship';
-import { getOrCreateCurrentUser, handleApiAuthError } from '@/lib/userHelper';
+import { getOrCreateCurrentUser, handleApiAuthError, rethrowIfNextInternalError } from '@/lib/userHelper';
 import { sanitizeUserSummary, type RelationshipStatus } from '@/lib/friendships';
 import { isUserOnline } from '@/lib/realtime';
 
@@ -74,6 +74,7 @@ export async function GET(req: NextRequest) {
       ],
     });
   } catch (err: unknown) {
+    rethrowIfNextInternalError(err);
     console.error('GET /api/friends/search error:', err);
     return handleApiAuthError(err, 'Failed to search users');
   }

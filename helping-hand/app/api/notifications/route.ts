@@ -4,7 +4,7 @@ import Goal from '@/lib/models/Goal';
 import Friendship from '@/lib/models/Friendship';
 import Message from '@/lib/models/Message';
 import '@/lib/models/User';
-import { getOrCreateCurrentUser, handleApiAuthError } from '@/lib/userHelper';
+import { getOrCreateCurrentUser, handleApiAuthError, rethrowIfNextInternalError } from '@/lib/userHelper';
 import { sanitizeUserSummary } from '@/lib/friendships';
 
 export async function GET() {
@@ -126,6 +126,7 @@ export async function GET() {
       { headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
     );
   } catch (err: unknown) {
+    rethrowIfNextInternalError(err);
     console.error('GET /api/notifications error:', err);
     return handleApiAuthError(err, 'Failed to fetch notifications');
   }

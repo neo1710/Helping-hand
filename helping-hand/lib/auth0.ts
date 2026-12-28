@@ -1,4 +1,5 @@
 import { Auth0Client } from '@auth0/nextjs-auth0/server';
+import { unstable_rethrow } from 'next/navigation';
 
 const rawDomain =
   process.env.AUTH0_DOMAIN ||
@@ -32,6 +33,15 @@ export async function getCurrentUserId(): Promise<string | null> {
       return session.user.sub;
     }
   } catch (err) {
+    unstable_rethrow(err);
+    const digest = err && typeof err === 'object' ? (err as { digest?: unknown }).digest : undefined;
+    if (
+      digest === 'HANGING_PROMISE_REJECTION' ||
+      digest === 'DYNAMIC_SERVER_USAGE' ||
+      digest === 'BAILOUT_TO_CLIENT_SIDE_RENDERING'
+    ) {
+      throw err;
+    }
     console.warn('Auth0 getSession warning:', err);
   }
 
