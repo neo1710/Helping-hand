@@ -247,7 +247,7 @@ export default function NotificationsPage() {
             style={{
               color: 'var(--ink-muted)',
               textDecoration: 'none',
-              fontSize: 14,
+              fontSize: 'var(--text-body)',
               display: 'inline-flex',
               alignItems: 'center',
               gap: 6,
@@ -280,7 +280,7 @@ export default function NotificationsPage() {
                 padding: '12px 18px',
                 borderRadius: 12,
                 fontWeight: 700,
-                fontSize: 14,
+                fontSize: 'var(--text-body)',
                 marginBottom: 20,
               }}
             >
@@ -304,7 +304,7 @@ export default function NotificationsPage() {
               background: activeTab === 'invites' ? 'var(--brand-soft)' : 'var(--surface)',
               color: activeTab === 'invites' ? 'var(--brand)' : 'var(--ink-muted)',
               fontWeight: 700,
-              fontSize: 14,
+              fontSize: 'var(--text-body)',
               cursor: 'pointer',
               whiteSpace: 'nowrap',
               minHeight: 44,
@@ -341,7 +341,7 @@ export default function NotificationsPage() {
               background: activeTab === 'incoming' ? 'var(--brand-soft)' : 'var(--surface)',
               color: activeTab === 'incoming' ? 'var(--brand)' : 'var(--ink-muted)',
               fontWeight: 700,
-              fontSize: 14,
+              fontSize: 'var(--text-body)',
               cursor: 'pointer',
               whiteSpace: 'nowrap',
               minHeight: 44,
@@ -378,7 +378,7 @@ export default function NotificationsPage() {
               background: activeTab === 'sent' ? 'var(--brand-soft)' : 'var(--surface)',
               color: activeTab === 'sent' ? 'var(--brand)' : 'var(--ink-muted)',
               fontWeight: 700,
-              fontSize: 14,
+              fontSize: 'var(--text-body)',
               cursor: 'pointer',
               whiteSpace: 'nowrap',
               minHeight: 44,
@@ -415,7 +415,7 @@ export default function NotificationsPage() {
               background: activeTab === 'friends' ? 'var(--brand-soft)' : 'var(--surface)',
               color: activeTab === 'friends' ? 'var(--brand)' : 'var(--ink-muted)',
               fontWeight: 700,
-              fontSize: 14,
+              fontSize: 'var(--text-body)',
               cursor: 'pointer',
               whiteSpace: 'nowrap',
               minHeight: 44,
@@ -466,19 +466,19 @@ export default function NotificationsPage() {
               <div
                 style={{
                   background: 'var(--surface)',
-                  borderRadius: 18,
-                  padding: '50px 20px',
+                  borderRadius: 'var(--card-radius)',
+                  padding: 'clamp(28px, 6vw, 50px) clamp(14px, 3vw, 20px)',
                   textAlign: 'center',
                   border: '1px solid var(--line)',
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
-                  <FiMail style={{ fontSize: 40, color: 'var(--brand)' }} />
+                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
+                  <FiMail style={{ fontSize: 'clamp(30px, 6vw, 40px)', color: 'var(--brand)' }} />
                 </div>
-                <h3 style={{ fontSize: 18, fontWeight: 700, color: 'var(--ink)', marginBottom: 6 }}>
+                <h3 style={{ fontSize: 'var(--text-h3)', fontWeight: 700, color: 'var(--ink)', marginBottom: 6 }}>
                   No invitations right now
                 </h3>
-                <p style={{ color: 'var(--ink-muted)', fontSize: 14 }}>
+                <p style={{ color: 'var(--ink-muted)', fontSize: 'var(--text-body)' }}>
                   When someone invites you to join their collaborative or competitive goal, it will show up here.
                 </p>
               </div>
@@ -590,19 +590,19 @@ export default function NotificationsPage() {
               <div
                 style={{
                   background: 'var(--surface)',
-                  borderRadius: 18,
-                  padding: '50px 20px',
+                  borderRadius: 'var(--card-radius)',
+                  padding: 'clamp(28px, 6vw, 50px) clamp(14px, 3vw, 20px)',
                   textAlign: 'center',
                   border: '1px solid var(--line)',
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
-                  <FiCheckCircle style={{ fontSize: 40, color: 'var(--brand)' }} />
+                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
+                  <FiCheckCircle style={{ fontSize: 'clamp(30px, 6vw, 40px)', color: 'var(--brand)' }} />
                 </div>
-                <h3 style={{ fontSize: 18, fontWeight: 700, color: 'var(--ink)', marginBottom: 6 }}>
+                <h3 style={{ fontSize: 'var(--text-h3)', fontWeight: 700, color: 'var(--ink)', marginBottom: 6 }}>
                   No pending requests to approve
                 </h3>
-                <p style={{ color: 'var(--ink-muted)', fontSize: 14 }}>
+                <p style={{ color: 'var(--ink-muted)', fontSize: 'var(--text-body)' }}>
                   When other users request to join your collaborative or competitive goals, you can review and accept them here.
                 </p>
               </div>
@@ -643,7 +643,7 @@ export default function NotificationsPage() {
                         </span>
                       </div>
 
-                      <div style={{ fontSize: 17, fontWeight: 800, color: 'var(--ink)' }}>
+                      <div style={{ fontSize: 'var(--text-h3)', fontWeight: 800, color: 'var(--ink)' }}>
                         {req.user.name}
                       </div>
 
@@ -706,19 +706,19 @@ export default function NotificationsPage() {
               <div
                 style={{
                   background: 'var(--surface)',
-                  borderRadius: 18,
-                  padding: '50px 20px',
+                  borderRadius: 'var(--card-radius)',
+                  padding: 'clamp(28px, 6vw, 50px) clamp(14px, 3vw, 20px)',
                   textAlign: 'center',
                   border: '1px solid var(--line)',
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
-                  <FiSend style={{ fontSize: 40, color: 'var(--brand)' }} />
+                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
+                  <FiSend style={{ fontSize: 'clamp(30px, 6vw, 40px)', color: 'var(--brand)' }} />
                 </div>
-                <h3 style={{ fontSize: 18, fontWeight: 700, color: 'var(--ink)', marginBottom: 6 }}>
+                <h3 style={{ fontSize: 'var(--text-h3)', fontWeight: 700, color: 'var(--ink)', marginBottom: 6 }}>
                   No sent requests pending
                 </h3>
-                <p style={{ color: 'var(--ink-muted)', fontSize: 14 }}>
+                <p style={{ color: 'var(--ink-muted)', fontSize: 'var(--text-body)' }}>
                   You haven&apos;t requested to join any other user&apos;s goals right now. Explore public goals to collaborate or compete!
                 </p>
                 <Link
@@ -838,19 +838,19 @@ export default function NotificationsPage() {
               <div
                 style={{
                   background: 'var(--surface)',
-                  borderRadius: 18,
-                  padding: '50px 20px',
+                  borderRadius: 'var(--card-radius)',
+                  padding: 'clamp(28px, 6vw, 50px) clamp(14px, 3vw, 20px)',
                   textAlign: 'center',
                   border: '1px solid var(--line)',
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
-                  <FiUserPlus style={{ fontSize: 40, color: 'var(--brand)' }} />
+                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
+                  <FiUserPlus style={{ fontSize: 'clamp(30px, 6vw, 40px)', color: 'var(--brand)' }} />
                 </div>
-                <h3 style={{ fontSize: 18, fontWeight: 700, color: 'var(--ink)', marginBottom: 6 }}>
+                <h3 style={{ fontSize: 'var(--text-h3)', fontWeight: 700, color: 'var(--ink)', marginBottom: 6 }}>
                   No pending friend requests
                 </h3>
-                <p style={{ color: 'var(--ink-muted)', fontSize: 14 }}>
+                <p style={{ color: 'var(--ink-muted)', fontSize: 'var(--text-body)' }}>
                   When someone sends you a friend request, it will pop up here live.
                 </p>
                 <Link
@@ -899,7 +899,7 @@ export default function NotificationsPage() {
                         />
                       </Link>
                       <div>
-                        <div style={{ fontSize: 17, fontWeight: 800, color: 'var(--ink)' }}>
+                        <div style={{ fontSize: 'var(--text-h3)', fontWeight: 800, color: 'var(--ink)' }}>
                           {req.user.name}
                         </div>
                         <Link

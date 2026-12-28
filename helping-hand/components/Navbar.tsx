@@ -167,35 +167,36 @@ function MobileDrawerLinks({
               aria-current={active ? 'page' : undefined}
               className={`hh-drawer-link${active ? ' is-active' : ''}`}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
                 <span
                   style={{
-                    width: 30,
-                    height: 30,
-                    borderRadius: 9,
+                    width: 26,
+                    height: 26,
+                    borderRadius: 8,
                     background: active ? 'var(--brand-gradient)' : 'var(--brand-soft)',
                     color: active ? '#fff' : 'var(--brand)',
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    boxShadow: active ? '0 3px 12px var(--neon-glow)' : 'none',
+                    boxShadow: active ? '0 3px 10px var(--neon-glow)' : 'none',
+                    flexShrink: 0,
                   }}
                 >
-                  <Icon style={{ fontSize: 15 }} />
+                  <Icon style={{ fontSize: 13.5 }} />
                 </span>
                 <span>{label}</span>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 {badge !== undefined && badge > 0 && (
-                  <span className="hh-nav-badge" style={{ padding: '2px 8px', fontSize: 11 }}>
-                    {badge} new
+                  <span className="hh-nav-badge" style={{ padding: '1px 7px', fontSize: 10 }}>
+                    {badge}
                   </span>
                 )}
                 {active && (
                   <span
                     style={{
-                      width: 7,
-                      height: 7,
+                      width: 6,
+                      height: 6,
                       borderRadius: '50%',
                       background: 'var(--brand)',
                       boxShadow: '0 0 8px var(--brand)',
@@ -410,8 +411,9 @@ export default function Navbar() {
               {/* Desktop Theme Toggle */}
               {!isCompact && <ThemeToggle />}
 
-              {/* User profile or Login */}
+              {/* User profile (desktop only — mobile already has Profile in BottomNav) or Login */}
               {!isLoading && user ? (
+                !isCompact ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <Link
                     href="/profile"
@@ -468,56 +470,53 @@ export default function Navbar() {
                         {(user.name || user.email || 'U').charAt(0).toUpperCase()}
                       </div>
                     )}
-                    {!isCompact && (
-                      <span
-                        style={{
-                          fontSize: 13,
-                          fontWeight: 600,
-                          color: 'var(--ink)',
-                          maxWidth: 100,
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
-                        }}
-                      >
-                        {user.name || user.email}
-                      </span>
-                    )}
-                  </Link>
-
-                  {!isCompact && (
-                    <a
-                      href="/auth/logout"
+                    <span
                       style={{
-                        color: 'var(--ink-subtle)',
-                        textDecoration: 'none',
                         fontSize: 13,
                         fontWeight: 600,
-                        padding: '7px 12px',
-                        borderRadius: 999,
-                        border: '1px solid var(--line)',
-                        transition: 'all 0.2s ease',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 6,
+                        color: 'var(--ink)',
+                        maxWidth: 100,
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
                         whiteSpace: 'nowrap',
                       }}
-                      onMouseEnter={(e) => {
-                        const el = e.currentTarget;
-                        el.style.color = 'var(--danger)';
-                        el.style.borderColor = 'var(--danger)';
-                      }}
-                      onMouseLeave={(e) => {
-                        const el = e.currentTarget;
-                        el.style.color = 'var(--ink-subtle)';
-                        el.style.borderColor = 'var(--line)';
-                      }}
                     >
-                      <FiLogOut style={{ fontSize: 14 }} />
-                      <span>Log Out</span>
-                    </a>
-                  )}
+                      {user.name || user.email}
+                    </span>
+                  </Link>
+
+                  <a
+                    href="/auth/logout"
+                    style={{
+                      color: 'var(--ink-subtle)',
+                      textDecoration: 'none',
+                      fontSize: 13,
+                      fontWeight: 600,
+                      padding: '7px 12px',
+                      borderRadius: 999,
+                      border: '1px solid var(--line)',
+                      transition: 'all 0.2s ease',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      whiteSpace: 'nowrap',
+                    }}
+                    onMouseEnter={(e) => {
+                      const el = e.currentTarget;
+                      el.style.color = 'var(--danger)';
+                      el.style.borderColor = 'var(--danger)';
+                    }}
+                    onMouseLeave={(e) => {
+                      const el = e.currentTarget;
+                      el.style.color = 'var(--ink-subtle)';
+                      el.style.borderColor = 'var(--line)';
+                    }}
+                  >
+                    <FiLogOut style={{ fontSize: 14 }} />
+                    <span>Log Out</span>
+                  </a>
                 </div>
+                ) : null
               ) : (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   {!isTiny && (
@@ -526,16 +525,16 @@ export default function Navbar() {
                       style={{
                         color: 'var(--ink-muted)',
                         textDecoration: 'none',
-                        fontSize: 13,
+                        fontSize: isCompact ? 12 : 13,
                         fontWeight: 600,
-                        padding: isCompact ? '6px 11px' : '8px 14px',
+                        padding: isCompact ? '5px 10px' : '8px 14px',
                         borderRadius: 999,
                         border: '1px solid var(--line)',
                         transition: 'all 0.2s ease',
                         whiteSpace: 'nowrap',
                         display: 'inline-flex',
                         alignItems: 'center',
-                        gap: 6,
+                        gap: 5,
                       }}
                     >
                       <FiLogIn style={{ fontSize: 14 }} />
@@ -607,12 +606,12 @@ export default function Navbar() {
                 transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
                 style={{
                   borderTop: '1px solid var(--line)',
-                  padding: '14px clamp(14px, 4vw, 24px) 22px',
+                  padding: '10px clamp(12px, 3.5vw, 20px) 14px',
                   width: '100%',
                   boxSizing: 'border-box',
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: 8,
+                  gap: 6,
                   maxHeight: 'calc(100svh - 60px)',
                   overflowY: 'auto',
                 }}
@@ -632,19 +631,19 @@ export default function Navbar() {
                     style={{
                       color: '#ef4444',
                       textDecoration: 'none',
-                      fontSize: 14,
+                      fontSize: 'clamp(12px, 3.2vw, 13.5px)',
                       fontWeight: 700,
-                      padding: '11px 14px',
-                      borderRadius: 13,
-                      border: '1px solid rgba(239, 68, 68, 0.3)',
+                      padding: '9px 12px',
+                      borderRadius: 11,
+                      border: '1px solid rgba(239, 68, 68, 0.28)',
                       background: 'rgba(239, 68, 68, 0.08)',
                       display: 'flex',
                       alignItems: 'center',
-                      gap: 10,
-                      marginTop: 4,
+                      gap: 9,
+                      marginTop: 2,
                     }}
                   >
-                    <FiLogOut style={{ fontSize: 17 }} />
+                    <FiLogOut style={{ fontSize: 15 }} />
                     <span>Log Out</span>
                   </a>
                 ) : (
@@ -653,19 +652,19 @@ export default function Navbar() {
                     style={{
                       color: 'var(--brand)',
                       textDecoration: 'none',
-                      fontSize: 14,
+                      fontSize: 'clamp(12px, 3.2vw, 13.5px)',
                       fontWeight: 700,
-                      padding: '11px 14px',
-                      borderRadius: 13,
+                      padding: '9px 12px',
+                      borderRadius: 11,
                       border: '1px solid var(--brand)',
                       background: 'var(--brand-soft)',
                       display: 'flex',
                       alignItems: 'center',
-                      gap: 10,
-                      marginTop: 4,
+                      gap: 9,
+                      marginTop: 2,
                     }}
                   >
-                    <FiLogIn style={{ fontSize: 17 }} />
+                    <FiLogIn style={{ fontSize: 15 }} />
                     <span>Log In</span>
                   </a>
                 )}

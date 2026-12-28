@@ -29,11 +29,11 @@ export function SignInPrompt({
     <div
       style={{
         maxWidth: compact ? 520 : 560,
-        margin: compact ? '24px auto' : '56px auto',
-        padding: compact ? '28px 22px' : '40px 28px',
+        margin: compact ? '16px auto' : 'clamp(24px, 6vw, 56px) auto',
+        padding: compact ? 'clamp(18px, 4vw, 28px) clamp(14px, 3.5vw, 22px)' : 'clamp(22px, 5vw, 40px) clamp(16px, 4vw, 28px)',
         background: 'var(--surface)',
         border: '1px solid var(--brand-border)',
-        borderRadius: 24,
+        borderRadius: 'var(--card-radius)',
         textAlign: 'center',
         boxShadow: 'var(--card-shadow)',
         display: 'flex',
@@ -78,10 +78,10 @@ export function SignInPrompt({
 
       <h2
         style={{
-          fontSize: compact ? 20 : 'clamp(22px, 3.6vw, 28px)',
+          fontSize: compact ? 'var(--text-h2)' : 'var(--text-h1)',
           fontWeight: 900,
           color: 'var(--ink)',
-          letterSpacing: '-0.6px',
+          letterSpacing: '-0.03em',
           lineHeight: 1.2,
         }}
       >
@@ -90,9 +90,9 @@ export function SignInPrompt({
 
       <p
         style={{
-          fontSize: 14,
+          fontSize: 'var(--text-body)',
           color: 'var(--ink-muted)',
-          lineHeight: 1.6,
+          lineHeight: 1.55,
           maxWidth: 420,
         }}
       >

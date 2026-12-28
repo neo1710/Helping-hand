@@ -90,11 +90,11 @@ export default function DailyGoalCard({
         border: completed
           ? '1px solid rgba(16, 185, 129, 0.45)'
           : '1px solid var(--line)',
-        borderRadius: 18,
-        padding: 'clamp(14px, 3vw, 18px) clamp(14px, 3vw, 20px)',
+        borderRadius: 'var(--card-radius)',
+        padding: 'var(--card-pad)',
         display: 'flex',
         flexDirection: 'column',
-        gap: 14,
+        gap: 'clamp(10px, 2.4vw, 14px)',
         boxShadow: completed
           ? '0 8px 28px rgba(16, 185, 129, 0.12)'
           : 'var(--card-shadow)',
@@ -103,14 +103,14 @@ export default function DailyGoalCard({
         transition: 'border-color 0.25s ease, box-shadow 0.25s ease',
       }}
     >
-      {/* Top Row: Icon + Title (clickable link to detail/timer view) + Menu */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+      {/* Top Row: Icon + Full-Width Title + 3-dot Menu (never squeezes title on mobile!) */}
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
         <Link
           href={`/daily-goals/${goal._id}`}
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: 12,
+            gap: 'clamp(8px, 2vw, 12px)',
             minWidth: 0,
             flex: 1,
             textDecoration: 'none',
@@ -119,9 +119,9 @@ export default function DailyGoalCard({
         >
           <div
             style={{
-              width: 42,
-              height: 42,
-              borderRadius: 12,
+              width: 'clamp(34px, 7vw, 42px)',
+              height: 'clamp(34px, 7vw, 42px)',
+              borderRadius: 10,
               background: completed ? 'rgba(16, 185, 129, 0.16)' : iconOpt.softBg,
               color: completed ? 'var(--success)' : iconOpt.accent,
               display: 'flex',
@@ -131,19 +131,20 @@ export default function DailyGoalCard({
               border: `1px solid ${completed ? 'rgba(16, 185, 129, 0.35)' : 'transparent'}`,
             }}
           >
-            {completed ? <FiCheckCircle style={{ fontSize: 20 }} /> : <GoalIcon style={{ fontSize: 20 }} />}
+            {completed ? <FiCheckCircle style={{ fontSize: 'var(--text-h3)' }} /> : <GoalIcon style={{ fontSize: 'var(--text-h3)' }} />}
           </div>
           <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
               <h3
                 style={{
-                  fontSize: 16.5,
+                  fontSize: 'var(--text-h3)',
                   fontWeight: 800,
                   color: 'var(--ink)',
-                  letterSpacing: '-0.25px',
+                  letterSpacing: '-0.2px',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                   whiteSpace: 'nowrap',
+                  lineHeight: 1.25,
                 }}
               >
                 {goal.title}
@@ -151,9 +152,9 @@ export default function DailyGoalCard({
               {isPaused && (
                 <span
                   style={{
-                    fontSize: 11,
+                    fontSize: 'var(--text-xs)',
                     fontWeight: 700,
-                    padding: '2px 8px',
+                    padding: '1px 7px',
                     borderRadius: 999,
                     background: 'rgba(245, 158, 11, 0.14)',
                     color: 'var(--warning)',
@@ -163,13 +164,13 @@ export default function DailyGoalCard({
                 </span>
               )}
             </div>
-            <p style={{ fontSize: 13, color: 'var(--ink-muted)', marginTop: 2 }}>
+            <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)', marginTop: 2, lineHeight: 1.3 }}>
               Target: <strong style={{ color: 'var(--ink)' }}>{formatAmount(goal.target)} {goal.unit}</strong> / day
             </p>
             {goal.description && (
               <p
                 style={{
-                  fontSize: 12.5,
+                  fontSize: 'var(--text-xs)',
                   color: 'var(--ink-subtle)',
                   marginTop: 2,
                   overflow: 'hidden',
@@ -183,38 +184,7 @@ export default function DailyGoalCard({
           </div>
         </Link>
 
-        {/* Quick Open / Timer Pill + Overflow menu */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
-          <Link
-            href={`/daily-goals/${goal._id}`}
-            title={hasTimer ? 'Open goal timer' : 'Open goal details & 30-day history'}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 4,
-              padding: '6px 10px',
-              borderRadius: 999,
-              border: hasTimer ? '1px solid var(--brand-border)' : '1px solid var(--line)',
-              background: hasTimer ? 'var(--brand-soft)' : 'var(--surface-raised)',
-              color: hasTimer ? 'var(--brand)' : 'var(--ink-muted)',
-              fontSize: 11.5,
-              fontWeight: 700,
-              textDecoration: 'none',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {hasTimer ? (
-              <>
-                <FiPlay style={{ fontSize: 11 }} />
-                <span>Timer</span>
-              </>
-            ) : (
-              <>
-                <span>Open</span>
-                <FiArrowRight style={{ fontSize: 11 }} />
-              </>
-            )}
-          </Link>
+        {/* Overflow menu only in top-right corner so title gets maximum width */}
         <div ref={menuRef} style={{ position: 'relative', flexShrink: 0 }}>
           <button
             type="button"
@@ -224,9 +194,9 @@ export default function DailyGoalCard({
             }}
             aria-label={`Actions for ${goal.title}`}
             style={{
-              width: 34,
-              height: 34,
-              borderRadius: 10,
+              width: 30,
+              height: 30,
+              borderRadius: 8,
               border: '1px solid transparent',
               background: menuOpen ? 'var(--surface-raised)' : 'transparent',
               color: 'var(--ink-muted)',
@@ -236,7 +206,7 @@ export default function DailyGoalCard({
               cursor: 'pointer',
             }}
           >
-            <FiMoreVertical style={{ fontSize: 17 }} />
+            <FiMoreVertical style={{ fontSize: 16 }} />
           </button>
 
           <AnimatePresence>
@@ -281,7 +251,7 @@ export default function DailyGoalCard({
                   }}
                   style={menuItemStyle}
                 >
-                  {isPaused ? <FiPlay style={{ fontSize: 14 }} /> : <FiPause style={{ fontSize: 14 }} />}
+                  {isPaused ? <FiPlay style={{ fontSize: 'var(--text-body)' }} /> : <FiPause style={{ fontSize: 'var(--text-body)' }} />}
                   <span>{isPaused ? 'Resume Goal' : 'Pause Goal'}</span>
                 </button>
                 {entries.length > 0 && (
@@ -330,7 +300,6 @@ export default function DailyGoalCard({
             )}
           </AnimatePresence>
         </div>
-        </div>
       </div>
 
       {/* Progress Section */}
@@ -340,11 +309,11 @@ export default function DailyGoalCard({
             display: 'flex',
             alignItems: 'baseline',
             justifyContent: 'space-between',
-            marginBottom: 7,
+            marginBottom: 5,
             gap: 8,
           }}
         >
-          <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--ink)' }}>
+          <span style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--ink)' }}>
             {formatAmount(completedAmount)}{' '}
             <span style={{ fontWeight: 500, color: 'var(--ink-muted)' }}>
               / {formatAmount(goal.target)} {goal.unit}
@@ -352,7 +321,7 @@ export default function DailyGoalCard({
           </span>
           <span
             style={{
-              fontSize: 12.5,
+              fontSize: 'var(--text-xs)',
               fontWeight: 800,
               color: completed ? 'var(--success)' : 'var(--brand)',
             }}
@@ -363,7 +332,7 @@ export default function DailyGoalCard({
         <div
           style={{
             width: '100%',
-            height: 9,
+            height: 7,
             borderRadius: 999,
             background: 'var(--surface-raised)',
             border: '1px solid var(--line)',
@@ -396,7 +365,7 @@ export default function DailyGoalCard({
           paddingTop: 2,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, overflowX: 'auto', maxWidth: '100%', scrollbarWidth: 'none', paddingBottom: 2 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4, overflowX: 'auto', maxWidth: '100%', scrollbarWidth: 'none', paddingBottom: 2 }}>
           {goal.last7Days.map((day) => {
             const hasPartial = !day.completed && day.completedAmount > 0;
             return (
@@ -407,12 +376,12 @@ export default function DailyGoalCard({
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
-                  gap: 3,
+                  gap: 2,
                 }}
               >
                 <span
                   style={{
-                    fontSize: 10.5,
+                    fontSize: 'var(--text-xs)',
                     fontWeight: day.isToday ? 800 : 600,
                     color: day.isToday ? 'var(--brand)' : 'var(--ink-subtle)',
                   }}
@@ -421,9 +390,9 @@ export default function DailyGoalCard({
                 </span>
                 <div
                   style={{
-                    width: 20,
-                    height: 20,
-                    borderRadius: 6,
+                    width: 'clamp(16px, 4.5vw, 20px)',
+                    height: 'clamp(16px, 4.5vw, 20px)',
+                    borderRadius: 5,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -442,12 +411,12 @@ export default function DailyGoalCard({
                     color: '#fff',
                   }}
                 >
-                  {day.completed && <FiCheck style={{ fontSize: 11, strokeWidth: 3 }} />}
+                  {day.completed && <FiCheck style={{ fontSize: 10, strokeWidth: 3 }} />}
                   {hasPartial && (
                     <span
                       style={{
-                        width: 6,
-                        height: 6,
+                        width: 5,
+                        height: 5,
                         borderRadius: '50%',
                         background: 'var(--brand)',
                       }}
@@ -459,15 +428,15 @@ export default function DailyGoalCard({
           })}
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
           <span
             style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: 4,
-              fontSize: 12,
+              gap: 3,
+              fontSize: 'var(--text-xs)',
               fontWeight: 700,
-              padding: '4px 9px',
+              padding: '3px 7px',
               borderRadius: 999,
               background:
                 goal.currentStreak > 0 ? 'rgba(245, 158, 11, 0.14)' : 'var(--surface-raised)',
@@ -476,7 +445,7 @@ export default function DailyGoalCard({
             }}
             title="Current streak"
           >
-            <FiZap style={{ fontSize: 12 }} />
+            <FiZap style={{ fontSize: 10.5 }} />
             <span>
               {goal.currentStreak}d
             </span>
@@ -485,10 +454,10 @@ export default function DailyGoalCard({
             style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: 4,
-              fontSize: 12,
+              gap: 3,
+              fontSize: 'var(--text-xs)',
               fontWeight: 600,
-              padding: '4px 9px',
+              padding: '3px 7px',
               borderRadius: 999,
               background: 'var(--surface-raised)',
               color: 'var(--ink-muted)',
@@ -496,9 +465,41 @@ export default function DailyGoalCard({
             }}
             title="Best streak"
           >
-            <FiAward style={{ fontSize: 12 }} />
+            <FiAward style={{ fontSize: 10.5 }} />
             <span>Best {goal.bestStreak}d</span>
           </span>
+
+          {/* Clean compact Timer / Open pill beside streak badges */}
+          <Link
+            href={`/daily-goals/${goal._id}`}
+            title={hasTimer ? 'Open goal timer' : 'Open goal details & 30-day history'}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 4,
+              padding: '3px 8px',
+              borderRadius: 999,
+              border: hasTimer ? '1px solid var(--brand-border)' : '1px solid var(--line)',
+              background: hasTimer ? 'var(--brand-soft)' : 'var(--surface-raised)',
+              color: hasTimer ? 'var(--brand)' : 'var(--ink-muted)',
+              fontSize: 'var(--text-xs)',
+              fontWeight: 700,
+              textDecoration: 'none',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {hasTimer ? (
+              <>
+                <FiPlay style={{ fontSize: 10 }} />
+                <span>Timer</span>
+              </>
+            ) : (
+              <>
+                <span>Open</span>
+                <FiArrowRight style={{ fontSize: 10 }} />
+              </>
+            )}
+          </Link>
         </div>
       </div>
 
@@ -509,8 +510,8 @@ export default function DailyGoalCard({
             display: 'flex',
             flexWrap: 'wrap',
             alignItems: 'center',
-            gap: 8,
-            paddingTop: 6,
+            gap: 6,
+            paddingTop: 8,
             borderTop: '1px solid var(--line)',
           }}
         >
@@ -522,12 +523,12 @@ export default function DailyGoalCard({
               disabled={busy}
               onClick={() => onLogAction(goal._id, { action: 'add', amount: inc })}
               style={{
-                padding: '7px 11px',
-                borderRadius: 10,
+                padding: '5px 9px',
+                borderRadius: 8,
                 border: '1px solid var(--line-strong)',
                 background: 'var(--surface-raised)',
                 color: 'var(--ink)',
-                fontSize: 12.5,
+                fontSize: 'var(--text-xs)',
                 fontWeight: 700,
                 cursor: busy ? 'not-allowed' : 'pointer',
                 opacity: busy ? 0.6 : 1,
@@ -539,7 +540,7 @@ export default function DailyGoalCard({
           ))}
 
           {/* Custom amount form */}
-          <form onSubmit={handleCustomSubmit} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+          <form onSubmit={handleCustomSubmit} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
             <input
               type="number"
               min="0.01"
@@ -550,13 +551,13 @@ export default function DailyGoalCard({
               disabled={busy}
               aria-label={`Custom amount for ${goal.title}`}
               style={{
-                width: 68,
-                padding: '7px 9px',
-                borderRadius: 10,
+                width: 54,
+                padding: '5px 7px',
+                borderRadius: 8,
                 border: '1px solid var(--line)',
                 background: 'var(--surface-raised)',
                 color: 'var(--ink)',
-                fontSize: 12.5,
+                fontSize: 'var(--text-xs)',
                 outline: 'none',
               }}
             />
@@ -564,12 +565,12 @@ export default function DailyGoalCard({
               type="submit"
               disabled={busy || !customAmount || Number(customAmount) <= 0}
               style={{
-                padding: '7px 10px',
-                borderRadius: 10,
+                padding: '5px 8px',
+                borderRadius: 8,
                 border: '1px solid var(--brand-border)',
                 background: 'var(--brand-soft)',
                 color: 'var(--brand)',
-                fontSize: 12.5,
+                fontSize: 'var(--text-xs)',
                 fontWeight: 700,
                 cursor:
                   busy || !customAmount || Number(customAmount) <= 0
@@ -578,38 +579,38 @@ export default function DailyGoalCard({
                 opacity: !customAmount || Number(customAmount) <= 0 ? 0.5 : 1,
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: 4,
+                gap: 3,
               }}
             >
-              <FiPlus style={{ fontSize: 13 }} />
+              <FiPlus style={{ fontSize: 11 }} />
               <span>Log</span>
             </button>
           </form>
 
           {/* Spacer + Mark Complete / Undo */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: '1 1 auto', justifyContent: 'flex-end' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5, flex: '1 1 auto', justifyContent: 'flex-end' }}>
             {completed ? (
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => onLogAction(goal._id, { action: 'undo' })}
                 style={{
-                  padding: '7px 12px',
-                  borderRadius: 10,
+                  padding: '5px 10px',
+                  borderRadius: 8,
                   border: '1px solid rgba(16, 185, 129, 0.4)',
                   background: 'rgba(16, 185, 129, 0.14)',
                   color: 'var(--success)',
-                  fontSize: 12.5,
+                  fontSize: 'var(--text-xs)',
                   fontWeight: 700,
                   cursor: busy ? 'not-allowed' : 'pointer',
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: 5,
+                  gap: 4,
                   whiteSpace: 'nowrap',
                 }}
                 title="Undo last entry"
               >
-                <FiRotateCcw style={{ fontSize: 13 }} />
+                <FiRotateCcw style={{ fontSize: 11 }} />
                 <span>Undo</span>
               </button>
             ) : (
@@ -618,24 +619,24 @@ export default function DailyGoalCard({
                 disabled={busy}
                 onClick={() => onLogAction(goal._id, { action: 'complete' })}
                 style={{
-                  padding: '7px 13px',
-                  borderRadius: 10,
+                  padding: '6px 11px',
+                  borderRadius: 8,
                   border: 'none',
                   background: 'var(--brand-gradient)',
                   color: '#fff',
-                  fontSize: 12.5,
+                  fontSize: 'var(--text-xs)',
                   fontWeight: 700,
                   cursor: busy ? 'not-allowed' : 'pointer',
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: 5,
+                  gap: 4,
                   whiteSpace: 'nowrap',
-                  boxShadow: '0 4px 12px var(--neon-glow)',
+                  boxShadow: '0 3px 10px var(--neon-glow)',
                   opacity: busy ? 0.7 : 1,
                 }}
               >
-                <FiCheck style={{ fontSize: 14 }} />
-                <span>Mark Complete</span>
+                <FiCheck style={{ fontSize: 12 }} />
+                <span>Done</span>
               </button>
             )}
           </div>
@@ -661,7 +662,7 @@ export default function DailyGoalCard({
               padding: 0,
             }}
           >
-            {showEntries ? <FiChevronUp style={{ fontSize: 14 }} /> : <FiChevronDown style={{ fontSize: 14 }} />}
+            {showEntries ? <FiChevronUp style={{ fontSize: 'var(--text-body)' }} /> : <FiChevronDown style={{ fontSize: 'var(--text-body)' }} />}
             <span>
               Today&apos;s log ({entries.length} {entries.length === 1 ? 'entry' : 'entries'})
             </span>

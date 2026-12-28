@@ -972,7 +972,7 @@ function FriendsContent() {
               fontWeight: 700,
             }}
           >
-            {isConnected ? <FiWifi style={{ fontSize: 14 }} /> : <FiWifiOff style={{ fontSize: 14 }} />}
+            {isConnected ? <FiWifi style={{ fontSize: 'var(--text-body)' }} /> : <FiWifiOff style={{ fontSize: 'var(--text-body)' }} />}
             <span>{isConnected ? 'Live Updates Connected' : 'Connecting Live...'}</span>
           </div>
         </div>
@@ -1038,7 +1038,7 @@ function FriendsContent() {
                   background: active ? 'var(--brand-soft)' : 'var(--surface)',
                   color: active ? 'var(--brand)' : 'var(--ink-muted)',
                   fontWeight: 700,
-                  fontSize: 14,
+                  fontSize: 'var(--text-body)',
                   cursor: 'pointer',
                   whiteSpace: 'nowrap',
                   minHeight: 44,
@@ -1198,7 +1198,7 @@ function FriendsContent() {
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
                             <span
                               style={{
-                                fontSize: 14,
+                                fontSize: 'var(--text-body)',
                                 fontWeight: 700,
                                 color: 'var(--ink)',
                                 overflow: 'hidden',
@@ -1291,10 +1291,10 @@ function FriendsContent() {
                       />
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                      <h2 style={{ fontSize: 22, fontWeight: 800, color: 'var(--ink)', margin: 0 }}>
+                      <h2 style={{ fontSize: 'var(--text-h2)', fontWeight: 800, color: 'var(--ink)', margin: 0 }}>
                         {friends.length > 0 ? 'Pick a friend to chat' : 'Meet your 3D Companion'}
                       </h2>
-                      <p style={{ fontSize: 14, color: 'var(--ink-muted)', lineHeight: 1.6, margin: 0 }}>
+                      <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-muted)', lineHeight: 1.55, margin: 0 }}>
                         {friends.length > 0
                           ? 'Select a conversation on the left to message live. Your friend’s 3D companion appears right alongside your chat and waves when they reply!'
                           : 'Send friend requests to other goal-setters to chat live, cheer each other on, and see their custom 3D heroes.'}
@@ -1346,7 +1346,7 @@ function FriendsContent() {
                   <>
                     {/* Chat Header */}
                     <div className="friends-chat-header">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 8 : 10, flex: 1, minWidth: 0, overflow: 'hidden' }}>
                         {isMobile && (
                           <button
                             type="button"
@@ -1361,15 +1361,15 @@ function FriendsContent() {
                               borderRadius: 10,
                               color: 'var(--ink)',
                               cursor: 'pointer',
-                              width: 36,
-                              height: 36,
+                              width: 34,
+                              height: 34,
                               display: 'inline-flex',
                               alignItems: 'center',
                               justifyContent: 'center',
                               flexShrink: 0,
                             }}
                           >
-                            <FiArrowLeft style={{ fontSize: 18 }} />
+                            <FiArrowLeft style={{ fontSize: 16 }} />
                           </button>
                         )}
                         <button
@@ -1393,6 +1393,7 @@ function FriendsContent() {
                             cursor: 'pointer',
                             position: 'relative',
                             flexShrink: 0,
+                            display: 'inline-flex',
                           }}
                         >
                           <Avatar
@@ -1400,7 +1401,7 @@ function FriendsContent() {
                               selectedFriend.user.customAvatar,
                               selectedFriend.user.name
                             )}
-                            size={40}
+                            size={isMobile ? 34 : 40}
                             glow={isOnline(selectedFriend.user._id, selectedFriend.online)}
                           />
                           <span
@@ -1408,8 +1409,8 @@ function FriendsContent() {
                               position: 'absolute',
                               bottom: 0,
                               right: 0,
-                              width: 10,
-                              height: 10,
+                              width: 9,
+                              height: 9,
                               borderRadius: '50%',
                               background: isOnline(selectedFriend.user._id, selectedFriend.online)
                                 ? '#10b981'
@@ -1418,32 +1419,37 @@ function FriendsContent() {
                             }}
                           />
                         </button>
-                        <div style={{ minWidth: 0 }}>
+                        <div style={{ minWidth: 0, flex: 1 }}>
                           <div
                             style={{
-                              fontSize: 15,
+                              fontSize: 'var(--text-body)',
                               fontWeight: 800,
                               color: 'var(--ink)',
                               overflow: 'hidden',
                               textOverflow: 'ellipsis',
                               whiteSpace: 'nowrap',
+                              lineHeight: 1.25,
                             }}
                           >
                             {selectedFriend.user.name}
                           </div>
                           <div
                             style={{
-                              fontSize: 12,
+                              fontSize: 'var(--text-xs)',
                               color: typingByFriend[selectedFriend.user._id]
                                 ? 'var(--brand)'
                                 : isOnline(selectedFriend.user._id, selectedFriend.online)
                                 ? '#10b981'
                                 : 'var(--ink-muted)',
                               fontWeight: 600,
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                              lineHeight: 1.25,
                             }}
                           >
                             {typingByFriend[selectedFriend.user._id]
-                              ? 'Typing a message...'
+                              ? 'Typing...'
                               : isOnline(selectedFriend.user._id, selectedFriend.online)
                               ? 'Online now'
                               : `@${selectedFriend.user.username}`}
@@ -1451,75 +1457,75 @@ function FriendsContent() {
                         </div>
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (isWide) {
-                              setShow3DCompanion((s) => !s);
-                            } else {
-                              setPreviewTarget({
-                                userId: selectedFriend.user._id,
-                                username: selectedFriend.user.username,
-                                name: selectedFriend.user.name,
-                                bio: selectedFriend.user.bio,
-                                online: isOnline(selectedFriend.user._id, selectedFriend.online),
-                                isFriend: true,
-                                customAvatar: selectedFriend.user.customAvatar,
-                              });
-                            }
-                          }}
-                          style={{
-                            background: isWide && show3DCompanion ? 'var(--brand-soft)' : 'var(--surface)',
-                            color: isWide && show3DCompanion ? 'var(--brand)' : 'var(--ink)',
-                            border: '1px solid var(--line)',
-                            borderRadius: 10,
-                            padding: '7px 11px',
-                            fontSize: 12,
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 5,
-                          }}
-                        >
-                          <FiBox style={{ fontSize: 14 }} />
-                          <span>3D</span>
-                        </button>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                        {isWide && (
+                          <button
+                            type="button"
+                            onClick={() => setShow3DCompanion((s) => !s)}
+                            style={{
+                              background: show3DCompanion ? 'var(--brand-soft)' : 'var(--surface)',
+                              color: show3DCompanion ? 'var(--brand)' : 'var(--ink)',
+                              border: '1px solid var(--line)',
+                              borderRadius: 10,
+                              padding: '7px 11px',
+                              fontSize: 'var(--text-xs)',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 5,
+                              flexShrink: 0,
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            <FiBox style={{ fontSize: 14 }} />
+                            <span>3D</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={handleClearConversation}
                           disabled={clearingChat || messages.length === 0}
+                          aria-label="Clear conversation"
                           title={messages.length === 0 ? 'No messages to clear' : 'Clear entire conversation permanently'}
                           style={{
                             background: 'var(--surface)',
                             color: messages.length === 0 ? 'var(--ink-subtle)' : '#f87171',
                             border: '1px solid var(--line)',
                             borderRadius: 10,
-                            padding: '7px 10px',
-                            fontSize: 12,
+                            width: isMobile ? 34 : 'auto',
+                            height: 34,
+                            padding: isMobile ? 0 : '0 10px',
+                            fontSize: 'var(--text-xs)',
                             fontWeight: 700,
                             cursor: clearingChat || messages.length === 0 ? 'not-allowed' : 'pointer',
                             opacity: clearingChat || messages.length === 0 ? 0.5 : 1,
                             display: 'inline-flex',
                             alignItems: 'center',
+                            justifyContent: 'center',
                             gap: 5,
+                            flexShrink: 0,
                           }}
                         >
-                          <FiTrash2 style={{ fontSize: 13 }} />
+                          <FiTrash2 style={{ fontSize: 14 }} />
                           {!isMobile && <span>{clearingChat ? 'Clearing...' : 'Clear'}</span>}
                         </button>
                         <Link
                           href={`/profile/${encodeURIComponent(selectedFriend.user.username)}`}
+                          aria-label="View public profile"
                           title="View public profile"
                           style={{
                             background: 'var(--surface)',
                             color: 'var(--ink-muted)',
                             border: '1px solid var(--line)',
                             borderRadius: 10,
-                            padding: '7px 10px',
+                            width: 34,
+                            height: 34,
+                            padding: 0,
                             display: 'inline-flex',
                             alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
                           }}
                         >
                           <FiExternalLink style={{ fontSize: 14 }} />
@@ -1602,20 +1608,20 @@ function FriendsContent() {
                                     selectedFriend.user.customAvatar,
                                     selectedFriend.user.name
                                   )}
-                                  size={26}
+                                  size={isMobile ? 22 : 26}
                                 />
                               )}
                               {isMine && deleteBtn}
                               <div
                                 style={{
-                                  maxWidth: isMobile ? '82%' : '72%',
-                                  padding: '9px 13px',
-                                  borderRadius: isMine ? '18px 18px 5px 18px' : '18px 18px 18px 5px',
+                                  maxWidth: isMobile ? '80%' : '72%',
+                                  padding: isMobile ? '7px 11px' : '9px 13px',
+                                  borderRadius: isMine ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
                                   background: isMine ? 'var(--brand-gradient)' : 'var(--surface-raised)',
                                   color: isMine ? '#fff' : 'var(--ink)',
                                   border: isMine ? 'none' : '1px solid var(--line)',
-                                  fontSize: 'clamp(0.86rem, 1.4vw, 0.92rem)',
-                                  lineHeight: 1.45,
+                                  fontSize: 'var(--text-body)',
+                                  lineHeight: 1.4,
                                   wordBreak: 'break-word',
                                   whiteSpace: 'pre-wrap',
                                   boxShadow: isMine
@@ -1630,8 +1636,8 @@ function FriendsContent() {
                                     alignItems: 'center',
                                     justifyContent: 'flex-end',
                                     gap: 4,
-                                    fontSize: 10.5,
-                                    marginTop: 4,
+                                    fontSize: isMobile ? 9.5 : 10.5,
+                                    marginTop: 3,
                                     opacity: isMine ? 0.85 : 0.65,
                                   }}
                                 >
@@ -1687,8 +1693,8 @@ function FriendsContent() {
                               background: 'var(--surface-raised)',
                               border: '1px solid var(--line)',
                               borderRadius: 999,
-                              padding: '4px 11px',
-                              fontSize: 15,
+                              padding: isMobile ? '3px 9px' : '4px 11px',
+                              fontSize: isMobile ? 13 : 'var(--text-body)',
                               cursor: 'pointer',
                               flexShrink: 0,
                             }}
@@ -1717,11 +1723,11 @@ function FriendsContent() {
                             background: 'var(--bg)',
                             border: '1.5px solid var(--line)',
                             borderRadius: 999,
-                            padding: '10px 16px',
+                            padding: isMobile ? '8px 13px' : '10px 16px',
                             color: 'var(--ink)',
-                            fontSize: 14.5,
+                            fontSize: 'var(--text-body)',
                             outline: 'none',
-                            minHeight: 44,
+                            minHeight: isMobile ? 38 : 44,
                           }}
                         />
                         <motion.button
@@ -1735,10 +1741,10 @@ function FriendsContent() {
                             border: 'none',
                             borderRadius: 999,
                             padding: isMobile ? '0' : '0 18px',
-                            minHeight: 44,
-                            minWidth: 44,
+                            minHeight: isMobile ? 38 : 44,
+                            minWidth: isMobile ? 38 : 44,
                             fontWeight: 700,
-                            fontSize: 14,
+                            fontSize: 'var(--text-sm)',
                             cursor: !draft.trim() || sending ? 'not-allowed' : 'pointer',
                             opacity: !draft.trim() || sending ? 0.55 : 1,
                             boxShadow: draft.trim() ? '0 4px 14px var(--neon-glow)' : 'none',
@@ -1811,7 +1817,7 @@ function FriendsContent() {
                     padding: '10px 12px',
                   }}
                 >
-                  <div style={{ fontWeight: 800, fontSize: 14, color: 'var(--ink)' }}>
+                  <div style={{ fontWeight: 800, fontSize: 'var(--text-body)', color: 'var(--ink)' }}>
                     {selectedFriend.user.name}
                   </div>
                   <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--brand)', marginBottom: 4 }}>
@@ -1873,16 +1879,16 @@ function FriendsContent() {
               style={{
                 background: 'var(--surface)',
                 border: '1px solid var(--line)',
-                borderRadius: 20,
-                padding: '48px 20px',
+                borderRadius: 'var(--card-radius)',
+                padding: 'clamp(28px, 6vw, 48px) clamp(14px, 3vw, 20px)',
                 textAlign: 'center',
               }}
             >
-              <FiUsers style={{ fontSize: 40, color: 'var(--brand)', marginBottom: 12 }} />
-              <h3 style={{ fontSize: 19, fontWeight: 800, color: 'var(--ink)', marginBottom: 6 }}>
+              <FiUsers style={{ fontSize: 'clamp(30px, 6vw, 40px)', color: 'var(--brand)', marginBottom: 10 }} />
+              <h3 style={{ fontSize: 'var(--text-h2)', fontWeight: 800, color: 'var(--ink)', marginBottom: 6 }}>
                 You haven&apos;t added any friends yet
               </h3>
-              <p style={{ color: 'var(--ink-muted)', fontSize: 14, marginBottom: 18 }}>
+              <p style={{ color: 'var(--ink-muted)', fontSize: 'var(--text-sm)', marginBottom: 16 }}>
                 Search for friends by username to send requests and unlock live messaging.
               </p>
               <button
@@ -1963,7 +1969,7 @@ function FriendsContent() {
                         />
                       </button>
                       <div style={{ minWidth: 0, flex: 1 }}>
-                        <div style={{ fontWeight: 800, fontSize: 16, color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <div style={{ fontWeight: 800, fontSize: 'var(--text-h3)', color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {f.user.name}
                         </div>
                         <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--brand)' }}>
@@ -2062,7 +2068,7 @@ function FriendsContent() {
         {!loading && activeTab === 'requests' && (
           <div style={{ display: 'grid', gap: 24 }}>
             <section>
-              <h2 style={{ fontSize: 17, fontWeight: 800, color: 'var(--ink)', marginBottom: 12 }}>
+              <h2 style={{ fontSize: 'var(--text-h3)', fontWeight: 800, color: 'var(--ink)', marginBottom: 10 }}>
                 Incoming Requests ({incomingRequests.length})
               </h2>
               {incomingRequests.length === 0 ? (
@@ -2074,7 +2080,7 @@ function FriendsContent() {
                     padding: '28px 18px',
                     textAlign: 'center',
                     color: 'var(--ink-muted)',
-                    fontSize: 14,
+                    fontSize: 'var(--text-body)',
                   }}
                 >
                   No pending friend requests right now.
@@ -2113,7 +2119,7 @@ function FriendsContent() {
                           <Avatar config={resolveAvatarConfig(req.user.customAvatar, req.user.name)} size={48} glow />
                         </button>
                         <div>
-                          <div style={{ fontWeight: 800, fontSize: 15.5, color: 'var(--ink)' }}>
+                          <div style={{ fontWeight: 800, fontSize: 'var(--text-body)', color: 'var(--ink)' }}>
                             {req.user.name}
                           </div>
                           <Link
@@ -2176,7 +2182,7 @@ function FriendsContent() {
             </section>
 
             <section>
-              <h2 style={{ fontSize: 17, fontWeight: 800, color: 'var(--ink)', marginBottom: 12 }}>
+              <h2 style={{ fontSize: 'var(--text-h3)', fontWeight: 800, color: 'var(--ink)', marginBottom: 10 }}>
                 Sent Requests ({outgoingRequests.length})
               </h2>
               {outgoingRequests.length === 0 ? (
@@ -2188,7 +2194,7 @@ function FriendsContent() {
                     padding: '24px 18px',
                     textAlign: 'center',
                     color: 'var(--ink-muted)',
-                    fontSize: 14,
+                    fontSize: 'var(--text-body)',
                   }}
                 >
                   You have no outgoing friend requests.
@@ -2213,7 +2219,7 @@ function FriendsContent() {
                       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                         <Avatar config={resolveAvatarConfig(req.user.customAvatar, req.user.name)} size={46} />
                         <div>
-                          <div style={{ fontWeight: 800, fontSize: 15, color: 'var(--ink)' }}>
+                          <div style={{ fontWeight: 800, fontSize: 'var(--text-body)', color: 'var(--ink)' }}>
                             {req.user.name}
                           </div>
                           <div style={{ fontSize: 12.5, color: 'var(--ink-muted)', display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -2272,7 +2278,7 @@ function FriendsContent() {
                     top: '50%',
                     transform: 'translateY(-50%)',
                     color: 'var(--ink-muted)',
-                    fontSize: 17,
+                    fontSize: 'var(--text-h3)',
                   }}
                 />
                 <input
@@ -2294,7 +2300,7 @@ function FriendsContent() {
                     border: '1.5px solid var(--line)',
                     background: 'var(--surface)',
                     color: 'var(--ink)',
-                    fontSize: 14.5,
+                    fontSize: 'var(--text-body)',
                     outline: 'none',
                     minHeight: 46,
                   }}
@@ -2311,7 +2317,7 @@ function FriendsContent() {
                   padding: '0 22px',
                   minHeight: 46,
                   fontWeight: 700,
-                  fontSize: 14,
+                  fontSize: 'var(--text-body)',
                   cursor: searching ? 'not-allowed' : 'pointer',
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -2331,7 +2337,7 @@ function FriendsContent() {
             )}
 
             {searching ? (
-              <div style={{ color: 'var(--ink-muted)', fontSize: 14 }}>Looking up exact match...</div>
+              <div style={{ color: 'var(--ink-muted)', fontSize: 'var(--text-body)' }}>Looking up exact match...</div>
             ) : !hasSearched ? (
               <div
                 style={{
@@ -2341,12 +2347,12 @@ function FriendsContent() {
                   padding: '36px 20px',
                   textAlign: 'center',
                   color: 'var(--ink-muted)',
-                  fontSize: 14,
+                  fontSize: 'var(--text-body)',
                   maxWidth: 620,
                 }}
               >
                 <FiSearch style={{ fontSize: 30, color: 'var(--brand)', marginBottom: 10 }} />
-                <div style={{ fontWeight: 800, color: 'var(--ink)', fontSize: 15.5, marginBottom: 6 }}>
+                <div style={{ fontWeight: 800, color: 'var(--ink)', fontSize: 'var(--text-body)', marginBottom: 6 }}>
                   Private Friend Lookup
                 </div>
                 <p style={{ margin: 0, lineHeight: 1.55 }}>
@@ -2362,7 +2368,7 @@ function FriendsContent() {
                   padding: '36px 20px',
                   textAlign: 'center',
                   color: 'var(--ink-muted)',
-                  fontSize: 14,
+                  fontSize: 'var(--text-body)',
                   maxWidth: 620,
                 }}
               >
@@ -2409,7 +2415,7 @@ function FriendsContent() {
                         <Avatar config={resolveAvatarConfig(u.customAvatar, u.name)} size={50} />
                       </button>
                       <div style={{ minWidth: 0, flex: 1 }}>
-                        <div style={{ fontWeight: 800, fontSize: 15.5, color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <div style={{ fontWeight: 800, fontSize: 'var(--text-body)', color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {u.name}
                         </div>
                         <Link

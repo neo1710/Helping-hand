@@ -90,17 +90,17 @@ export default function Avatar3DModal({
             onClick={(e) => e.stopPropagation()}
             style={{
               width: '100%',
-              maxWidth: 460,
-              maxHeight: 'calc(100svh - 28px)',
+              maxWidth: 420,
+              maxHeight: 'calc(100svh - 24px)',
               overflowY: 'auto',
               background: 'var(--surface)',
               border: '1px solid var(--line-strong)',
-              borderRadius: 24,
-              padding: 'clamp(14px, 3.5vw, 18px)',
+              borderRadius: 'var(--card-radius)',
+              padding: 'var(--card-pad)',
               boxShadow: '0 24px 60px rgba(0,0,0,0.55)',
               display: 'flex',
               flexDirection: 'column',
-              gap: 14,
+              gap: 10,
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
@@ -108,7 +108,7 @@ export default function Avatar3DModal({
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <h3
                     style={{
-                      fontSize: 18,
+                      fontSize: 'var(--text-h3)',
                       fontWeight: 800,
                       color: 'var(--ink)',
                       margin: 0,
@@ -145,7 +145,7 @@ export default function Avatar3DModal({
                     </span>
                   )}
                 </div>
-                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--brand)' }}>
+                <div style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--brand)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   @{target.username}
                 </div>
               </div>
@@ -158,8 +158,8 @@ export default function Avatar3DModal({
                   background: 'var(--surface-raised)',
                   border: '1px solid var(--line)',
                   color: 'var(--ink)',
-                  width: 36,
-                  height: 36,
+                  width: 30,
+                  height: 30,
                   borderRadius: '50%',
                   display: 'flex',
                   alignItems: 'center',
@@ -168,11 +168,11 @@ export default function Avatar3DModal({
                   flexShrink: 0,
                 }}
               >
-                <FiX style={{ fontSize: 18 }} />
+                <FiX style={{ fontSize: 15 }} />
               </button>
             </div>
 
-            <div style={{ height: 'clamp(240px, 42svh, 360px)', borderRadius: 20, overflow: 'hidden', flexShrink: 0 }}>
+            <div style={{ height: 'clamp(220px, 40svh, 340px)', borderRadius: 16, overflow: 'hidden', flexShrink: 0 }}>
               <Avatar3DCanvas
                 config={resolveAvatarConfig(target.customAvatar, target.name)}
                 compact
@@ -183,13 +183,13 @@ export default function Avatar3DModal({
             {target.bio && (
               <p
                 style={{
-                  fontSize: 13,
+                  fontSize: 'var(--text-xs)',
                   color: 'var(--ink-muted)',
-                  lineHeight: 1.5,
+                  lineHeight: 1.45,
                   margin: 0,
                   background: 'var(--bg)',
-                  padding: '10px 12px',
-                  borderRadius: 12,
+                  padding: '8px 11px',
+                  borderRadius: 10,
                   border: '1px solid var(--line)',
                 }}
               >
@@ -197,7 +197,7 @@ export default function Avatar3DModal({
               </p>
             )}
 
-            <div style={{ display: 'flex', gap: 10 }}>
+            <div style={{ display: 'flex', gap: 8 }}>
               <Link
                 href={`/profile/${encodeURIComponent(target.username)}`}
                 onClick={onClose}
@@ -207,17 +207,19 @@ export default function Avatar3DModal({
                   border: '1px solid var(--line)',
                   color: 'var(--ink)',
                   textDecoration: 'none',
-                  padding: '10px 14px',
-                  borderRadius: 12,
+                  padding: '8px 10px',
+                  borderRadius: 10,
                   fontWeight: 700,
-                  fontSize: 13.5,
+                  fontSize: 'var(--text-sm)',
                   display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: 6,
+                  gap: 5,
+                  whiteSpace: 'nowrap',
+                  minHeight: 34,
                 }}
               >
-                <FiUser style={{ fontSize: 15 }} />
+                <FiUser style={{ fontSize: 13, flexShrink: 0 }} />
                 <span>View Profile</span>
               </Link>
               {target.isFriend && target.userId && (
@@ -229,17 +231,19 @@ export default function Avatar3DModal({
                     background: 'var(--brand-gradient)',
                     color: '#fff',
                     textDecoration: 'none',
-                    padding: '10px 14px',
-                    borderRadius: 12,
+                    padding: '8px 10px',
+                    borderRadius: 10,
                     fontWeight: 700,
-                    fontSize: 13.5,
+                    fontSize: 'var(--text-sm)',
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: 6,
+                    gap: 5,
+                    whiteSpace: 'nowrap',
+                    minHeight: 34,
                   }}
                 >
-                  <FiMessageCircle style={{ fontSize: 15 }} />
+                  <FiMessageCircle style={{ fontSize: 13, flexShrink: 0 }} />
                   <span>Message</span>
                 </Link>
               )}

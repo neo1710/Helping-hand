@@ -135,8 +135,8 @@ export default function BottomNav() {
 
                   <motion.span
                     animate={{
-                      y: active ? -3 : 0,
-                      scale: active ? 1.08 : 1,
+                      y: active ? -2 : 0,
+                      scale: active ? 1.1 : 1,
                     }}
                     whileTap={{ scale: 0.86 }}
                     transition={{ type: 'spring', stiffness: 480, damping: 28 }}
@@ -144,13 +144,13 @@ export default function BottomNav() {
                   >
                     {tab.isCreate ? (
                       <span className="hh-bottom-nav-create-ring">
-                        <Icon style={{ fontSize: 21, strokeWidth: 2.6 }} />
+                        <Icon style={{ fontSize: 19, strokeWidth: 2.6 }} />
                       </span>
                     ) : tab.isProfile && user && currentUserAvatar ? (
                       <span
                         className={`hh-bottom-nav-avatar${active ? ' is-active' : ''}`}
                       >
-                        <Avatar config={currentUserAvatar} size={24} />
+                        <Avatar config={currentUserAvatar} size={22} />
                       </span>
                     ) : tab.isProfile && user?.picture ? (
                       <img
@@ -161,7 +161,7 @@ export default function BottomNav() {
                     ) : (
                       <Icon
                         style={{
-                          fontSize: 21,
+                          fontSize: 20,
                           strokeWidth: active ? 2.5 : 1.9,
                         }}
                       />
@@ -173,22 +173,6 @@ export default function BottomNav() {
                       </span>
                     )}
                   </motion.span>
-
-                  {/* Crisp micro-label fades in under active icon */}
-                  <AnimatePresence mode="wait">
-                    {active && (
-                      <motion.span
-                        key={tab.href}
-                        initial={{ opacity: 0, y: 4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: 2 }}
-                        transition={{ duration: 0.18 }}
-                        className="hh-bottom-nav-label"
-                      >
-                        {tab.label}
-                      </motion.span>
-                    )}
-                  </AnimatePresence>
 
                   {/* Sliding neon laser indicator underneath */}
                   {active && (

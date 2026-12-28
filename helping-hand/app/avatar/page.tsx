@@ -306,7 +306,7 @@ function ColorPaletteRow({
           boxShadow: '0 2px 6px rgba(0,0,0,0.25)',
         }}
       >
-        <span style={{ fontSize: 15, fontWeight: 900, color: '#fff', textShadow: '0 1px 3px rgba(0,0,0,0.75)' }}>+</span>
+        <span style={{ fontSize: 'var(--text-body)', fontWeight: 900, color: '#fff', textShadow: '0 1px 3px rgba(0,0,0,0.75)' }}>+</span>
         <input
           type="color"
           value={/^#[0-9a-f]{6}$/i.test(value) ? value : '#06b6d4'}
@@ -433,7 +433,7 @@ export default function CustomAvatarStudioPage() {
             style={{
               color: 'var(--ink-muted)',
               textDecoration: 'none',
-              fontSize: 14,
+              fontSize: 'var(--text-body)',
               display: 'inline-flex',
               alignItems: 'center',
               gap: 6,
@@ -494,7 +494,7 @@ export default function CustomAvatarStudioPage() {
                 padding: '12px 18px',
                 borderRadius: 14,
                 fontWeight: 700,
-                fontSize: 14,
+                fontSize: 'var(--text-body)',
                 marginBottom: 20,
                 display: 'flex',
                 alignItems: 'center',
@@ -540,7 +540,7 @@ export default function CustomAvatarStudioPage() {
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 <Avatar config={avatar} size={56} glow />
                 <div>
-                  <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--ink)' }}>
+                  <div style={{ fontSize: 'var(--text-body)', fontWeight: 800, color: 'var(--ink)' }}>
                     {avatar.name || 'Unnamed Hero'}
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: 2 }}>
@@ -631,11 +631,11 @@ export default function CustomAvatarStudioPage() {
             style={{
               background: 'var(--surface)',
               border: '1px solid var(--line)',
-              borderRadius: 24,
-              padding: 'clamp(18px, 3vw, 26px)',
+              borderRadius: 'var(--card-radius)',
+              padding: 'clamp(14px, 3vw, 26px)',
               display: 'flex',
               flexDirection: 'column',
-              gap: 20,
+              gap: 'clamp(14px, 2.5vw, 20px)',
               boxShadow: 'var(--card-shadow)',
             }}
           >
@@ -658,7 +658,7 @@ export default function CustomAvatarStudioPage() {
                   border: '1.5px solid var(--line)',
                   background: 'var(--bg)',
                   color: 'var(--ink)',
-                  fontSize: 15,
+                  fontSize: 'var(--text-body)',
                   fontWeight: 600,
                   outline: 'none',
                   minHeight: 44,
@@ -1026,7 +1026,7 @@ export default function CustomAvatarStudioPage() {
                       textDecoration: 'none',
                       border: 'none',
                       fontWeight: 800,
-                      fontSize: 14.5,
+                      fontSize: 'var(--text-body)',
                       minHeight: 48,
                       display: 'inline-flex',
                       alignItems: 'center',
@@ -1058,7 +1058,7 @@ export default function CustomAvatarStudioPage() {
                       color: '#fff',
                       border: 'none',
                       fontWeight: 800,
-                      fontSize: 14.5,
+                      fontSize: 'var(--text-body)',
                       cursor: saving || authLoading ? 'not-allowed' : 'pointer',
                       opacity: saving || authLoading ? 0.7 : 1,
                       minHeight: 48,

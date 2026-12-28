@@ -440,10 +440,10 @@ export default function Avatar3DCanvas({
       <div
         style={{
           position: 'absolute',
-          top: 14,
-          left: 14,
+          top: compact ? 10 : 14,
+          left: compact ? 10 : 14,
           display: 'flex',
-          gap: 8,
+          gap: 6,
           alignItems: 'center',
           pointerEvents: 'none',
         }}
@@ -453,18 +453,18 @@ export default function Avatar3DCanvas({
             background: 'rgba(7, 25, 34, 0.78)',
             backdropFilter: 'blur(10px)',
             color: '#eaf6fa',
-            fontSize: 11,
+            fontSize: compact ? 10 : 11,
             fontWeight: 800,
-            padding: '5px 11px',
+            padding: compact ? '4px 9px' : '5px 11px',
             borderRadius: 20,
             border: '1px solid rgba(34, 211, 238, 0.28)',
-            letterSpacing: '0.06em',
+            letterSpacing: '0.05em',
             display: 'inline-flex',
             alignItems: 'center',
-            gap: 5,
+            gap: 4,
           }}
         >
-          <HiSparkles style={{ color: config.tone, fontSize: 12 }} />
+          <HiSparkles style={{ color: config.tone, fontSize: compact ? 11 : 12 }} />
           <span>{badgeLabel}</span>
         </span>
       </div>

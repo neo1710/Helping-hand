@@ -352,16 +352,16 @@ export default function DailyGoalsPage() {
               color: '#fff',
               border: 'none',
               borderRadius: 12,
-              padding: '12px 20px',
+              padding: 'clamp(9px, 2vw, 12px) clamp(14px, 2.5vw, 20px)',
               fontWeight: 700,
-              fontSize: 14,
+              fontSize: 'var(--text-sm)',
               display: 'inline-flex',
               alignItems: 'center',
-              gap: 8,
+              gap: 7,
               boxShadow: '0 6px 22px var(--neon-glow)',
               cursor: 'pointer',
               whiteSpace: 'nowrap',
-              minHeight: 44,
+              minHeight: 40,
             }}
           >
             <FiPlus style={{ fontSize: 17 }} />
@@ -378,14 +378,14 @@ export default function DailyGoalsPage() {
             marginBottom: 22,
           }}
         >
-          <div style={summaryCardStyle}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink-muted)' }}>Completed Today</span>
-              <FiCheckCircle style={{ fontSize: 17, color: 'var(--success)' }} />
+          <div className="hh-stat-card">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+              <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink-muted)' }}>Completed Today</span>
+              <FiCheckCircle style={{ fontSize: 16, color: 'var(--success)' }} />
             </div>
-            <div style={{ fontSize: 26, fontWeight: 800, color: 'var(--ink)', letterSpacing: '-0.5px' }}>
+            <div className="hh-stat-value">
               {summary.completedToday}
-              <span style={{ fontSize: 16, fontWeight: 600, color: 'var(--ink-subtle)' }}>
+              <span style={{ fontSize: 'var(--text-body)', fontWeight: 600, color: 'var(--ink-subtle)' }}>
                 {' '}
                 / {summary.totalActive}
               </span>
@@ -416,14 +416,14 @@ export default function DailyGoalsPage() {
             </div>
           </div>
 
-          <div style={summaryCardStyle}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink-muted)' }}>Top Active Streak</span>
-              <FiZap style={{ fontSize: 17, color: 'var(--warning)' }} />
+          <div className="hh-stat-card">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+              <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink-muted)' }}>Top Active Streak</span>
+              <FiZap style={{ fontSize: 16, color: 'var(--warning)' }} />
             </div>
-            <div style={{ fontSize: 26, fontWeight: 800, color: 'var(--ink)', letterSpacing: '-0.5px' }}>
+            <div className="hh-stat-value">
               {summary.bestActiveStreak}
-              <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink-subtle)' }}>
+              <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink-subtle)' }}>
                 {' '}
                 {summary.bestActiveStreak === 1 ? 'day' : 'days'}
               </span>
@@ -433,12 +433,12 @@ export default function DailyGoalsPage() {
             </p>
           </div>
 
-          <div style={summaryCardStyle}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink-muted)' }}>Remaining Today</span>
-              <FiClock style={{ fontSize: 17, color: 'var(--brand)' }} />
+          <div className="hh-stat-card">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+              <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink-muted)' }}>Remaining Today</span>
+              <FiClock style={{ fontSize: 16, color: 'var(--brand)' }} />
             </div>
-            <div style={{ fontSize: 26, fontWeight: 800, color: 'var(--ink)', letterSpacing: '-0.5px' }}>
+            <div className="hh-stat-value">
               {summary.remainingToday}
             </div>
             <p style={{ fontSize: 12.5, color: 'var(--ink-subtle)', marginTop: 8 }}>
@@ -511,7 +511,7 @@ export default function DailyGoalsPage() {
               background: 'rgba(248, 113, 113, 0.12)',
               border: '1px solid rgba(248, 113, 113, 0.35)',
               color: 'var(--danger)',
-              fontSize: 14,
+              fontSize: 'var(--text-body)',
               fontWeight: 600,
               marginBottom: 20,
               display: 'flex',
@@ -555,16 +555,16 @@ export default function DailyGoalsPage() {
             >
               <FiRepeat style={{ fontSize: 26 }} />
             </div>
-            <h2 style={{ fontSize: 22, fontWeight: 800, color: 'var(--ink)', marginBottom: 8 }}>
+            <h2 style={{ fontSize: 'var(--text-h2)', fontWeight: 800, color: 'var(--ink)', marginBottom: 8 }}>
               Build your daily rhythm
             </h2>
             <p
               style={{
                 color: 'var(--ink-muted)',
-                fontSize: 14.5,
+                fontSize: 'var(--text-body)',
                 maxWidth: 460,
-                margin: '0 auto 28px',
-                lineHeight: 1.55,
+                margin: '0 auto 22px',
+                lineHeight: 1.5,
               }}
             >
               Start with a simple repeating habit. Log progress throughout the day or mark it complete in one click.
@@ -614,7 +614,7 @@ export default function DailyGoalsPage() {
                     >
                       <Icon style={{ fontSize: 17 }} />
                     </div>
-                    <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink)' }}>
+                    <div style={{ fontSize: 'var(--text-body)', fontWeight: 700, color: 'var(--ink)' }}>
                       {starter.title}
                     </div>
                     <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--brand)' }}>
@@ -637,7 +637,7 @@ export default function DailyGoalsPage() {
                 border: 'none',
                 borderRadius: 12,
                 padding: '11px 22px',
-                fontSize: 14,
+                fontSize: 'var(--text-body)',
                 fontWeight: 700,
                 cursor: 'pointer',
                 display: 'inline-flex',
@@ -659,7 +659,7 @@ export default function DailyGoalsPage() {
               padding: '38px 24px',
               textAlign: 'center',
               color: 'var(--ink-muted)',
-              fontSize: 14.5,
+              fontSize: 'var(--text-body)',
             }}
           >
             {filterTab === 'completed'
@@ -710,7 +710,7 @@ export default function DailyGoalsPage() {
 const summaryCardStyle: React.CSSProperties = {
   background: 'var(--surface)',
   border: '1px solid var(--line)',
-  borderRadius: 16,
-  padding: '16px 18px',
+  borderRadius: 'var(--card-radius)',
+  padding: 'clamp(12px, 2.2vw, 18px)',
   boxShadow: 'var(--card-shadow)',
 };

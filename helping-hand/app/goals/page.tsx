@@ -246,15 +246,15 @@ export default function GoalsPage() {
                 color: '#fff',
                 textDecoration: 'none',
                 borderRadius: 12,
-                padding: '12px 20px',
+                padding: '8px 14px',
                 fontWeight: 700,
-                fontSize: 14,
+                fontSize: 'var(--text-sm)',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: 8,
-                boxShadow: '0 6px 22px var(--neon-glow)',
+                gap: 6,
+                boxShadow: '0 4px 16px var(--neon-glow)',
                 whiteSpace: 'nowrap',
-                minHeight: 44,
+                minHeight: 34,
               }}
             >
               <FiPlusCircle style={{ fontSize: 16 }} />
@@ -277,7 +277,7 @@ export default function GoalsPage() {
                 padding: '12px 18px',
                 borderRadius: 12,
                 fontWeight: 700,
-                fontSize: 14,
+                fontSize: 'var(--text-body)',
                 marginBottom: 20,
                 display: 'flex',
                 alignItems: 'center',
@@ -298,32 +298,32 @@ export default function GoalsPage() {
             transition={{ duration: 0.25 }}
             className="hh-welcome-strip"
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: '1 1 180px' }}>
               <Link
                 href="/avatar"
                 title="Edit your avatar"
                 style={{
                   display: 'inline-flex',
                   borderRadius: '50%',
-                  padding: 2,
+                  padding: 1.5,
                   border: `2px solid ${currentUserAvatar?.tone || 'var(--brand)'}`,
-                  boxShadow: `0 0 12px ${currentUserAvatar?.tone || 'var(--neon-glow)'}44`,
+                  boxShadow: `0 0 10px ${currentUserAvatar?.tone || 'var(--neon-glow)'}44`,
                   flexShrink: 0,
                   textDecoration: 'none',
                 }}
               >
                 <Avatar
                   config={resolveAvatarConfig(currentUserAvatar, user.name || 'Hero')}
-                  size={40}
+                  size={34}
                 />
               </Link>
-              <div style={{ minWidth: 0 }}>
+              <div style={{ minWidth: 0, flex: 1 }}>
                 <div
                   style={{
-                    fontSize: 'clamp(0.92rem, 1.8vw, 1.05rem)',
+                    fontSize: 'var(--text-h3)',
                     fontWeight: 800,
                     color: 'var(--ink)',
-                    lineHeight: 1.25,
+                    lineHeight: 1.2,
                     whiteSpace: 'nowrap',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
@@ -331,7 +331,7 @@ export default function GoalsPage() {
                 >
                   Welcome back, {user.name?.split(' ')[0] || 'Hero'}
                 </div>
-                <div style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-muted)', lineHeight: 1.35 }}>
+                <div style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)', lineHeight: 1.3 }}>
                   Keep your momentum going today.
                 </div>
               </div>
@@ -389,65 +389,22 @@ export default function GoalsPage() {
         )}
 
         {/* ── PARENT TABS: MY GOALS vs PUBLIC GOALS ── */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: '1fr 1fr',
-            background: 'var(--surface)',
-            padding: 6,
-            borderRadius: 16,
-            border: '1px solid var(--line)',
-            marginBottom: 20,
-            maxWidth: 480,
-          }}
-        >
+        <div className="hh-segmented-tabs">
           <button
             type="button"
             onClick={() => handleParentTabChange('my')}
-            style={{
-              padding: '12px 16px',
-              borderRadius: 12,
-              border: 'none',
-              background: parentTab === 'my' ? 'var(--brand-gradient)' : 'transparent',
-              color: parentTab === 'my' ? '#fff' : 'var(--ink-muted)',
-              fontWeight: 800,
-              fontSize: 'clamp(14px, 3vw, 15px)',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 8,
-              transition: 'all 0.25s ease',
-              boxShadow: parentTab === 'my' ? '0 4px 16px var(--neon-glow)' : 'none',
-              minHeight: 44,
-            }}
+            className={`hh-segmented-tab${parentTab === 'my' ? ' is-active' : ''}`}
           >
-            <FiUser style={{ fontSize: 16 }} />
+            <FiUser style={{ fontSize: 13.5, flexShrink: 0 }} />
             <span>My Goals</span>
           </button>
 
           <button
             type="button"
             onClick={() => handleParentTabChange('public')}
-            style={{
-              padding: '12px 16px',
-              borderRadius: 12,
-              border: 'none',
-              background: parentTab === 'public' ? 'var(--brand-gradient)' : 'transparent',
-              color: parentTab === 'public' ? '#fff' : 'var(--ink-muted)',
-              fontWeight: 800,
-              fontSize: 'clamp(14px, 3vw, 15px)',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 8,
-              transition: 'all 0.25s ease',
-              boxShadow: parentTab === 'public' ? '0 4px 16px var(--neon-glow)' : 'none',
-              minHeight: 44,
-            }}
+            className={`hh-segmented-tab${parentTab === 'public' ? ' is-active' : ''}`}
           >
-            <FiGlobe style={{ fontSize: 16 }} />
+            <FiGlobe style={{ fontSize: 13.5, flexShrink: 0 }} />
             <span>Public Goals</span>
           </button>
         </div>
@@ -497,7 +454,7 @@ export default function GoalsPage() {
               border: '1px solid rgba(239, 68, 68, 0.3)',
               color: '#f87171',
               marginBottom: 24,
-              fontSize: 14,
+              fontSize: 'var(--text-body)',
             }}
           >
             {error}
@@ -522,25 +479,25 @@ export default function GoalsPage() {
           <div
             style={{
               textAlign: 'center',
-              padding: '60px 20px',
+              padding: 'clamp(34px, 6vw, 60px) clamp(16px, 3vw, 20px)',
               background: 'var(--surface)',
-              borderRadius: 20,
+              borderRadius: 'var(--card-radius)',
               border: '1px solid var(--line)',
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 14 }}>
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
               {parentTab === 'my' ? (
-                <FiTarget style={{ fontSize: 44, color: 'var(--brand)' }} />
+                <FiTarget style={{ fontSize: 'clamp(32px, 6vw, 44px)', color: 'var(--brand)' }} />
               ) : (
-                <FiGlobe style={{ fontSize: 44, color: 'var(--brand)' }} />
+                <FiGlobe style={{ fontSize: 'clamp(32px, 6vw, 44px)', color: 'var(--brand)' }} />
               )}
             </div>
-            <h2 style={{ fontSize: 20, fontWeight: 800, color: 'var(--ink)', marginBottom: 8 }}>
+            <h2 style={{ fontSize: 'var(--text-h2)', fontWeight: 800, color: 'var(--ink)', marginBottom: 8 }}>
               {parentTab === 'my'
                 ? 'No active journeys in your My Goals yet'
                 : 'No public goals found in this category'}
             </h2>
-            <p style={{ color: 'var(--ink-muted)', fontSize: 14, maxWidth: 460, margin: '0 auto 20px' }}>
+            <p style={{ color: 'var(--ink-muted)', fontSize: 'var(--text-body)', maxWidth: 460, margin: '0 auto 20px' }}>
               {parentTab === 'my'
                 ? 'Create a new personal journey or explore Public Goals to join collaborative and open challenges!'
                 : 'You have either joined all current challenges or none are open right now. Be the first to create one!'}
@@ -558,7 +515,7 @@ export default function GoalsPage() {
                     padding: '11px 20px',
                     borderRadius: 12,
                     fontWeight: 700,
-                    fontSize: 14,
+                    fontSize: 'var(--text-body)',
                     cursor: 'pointer',
                     minHeight: 44,
                     display: 'inline-flex',
@@ -579,7 +536,7 @@ export default function GoalsPage() {
                   borderRadius: 12,
                   textDecoration: 'none',
                   fontWeight: 700,
-                  fontSize: 14,
+                  fontSize: 'var(--text-body)',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 6,
@@ -639,9 +596,9 @@ export default function GoalsPage() {
                   whileHover={{ y: -4, boxShadow: '0 12px 32px rgba(0,0,0,0.3)' }}
                   style={{
                     background: 'var(--surface)',
-                    borderRadius: 18,
+                    borderRadius: 'var(--card-radius)',
                     border: '1px solid var(--line)',
-                    padding: 'clamp(18px, 3vw, 24px)',
+                    padding: 'clamp(13px, 2.8vw, 24px)',
                     display: 'flex',
                     flexDirection: 'column',
                     justifyContent: 'space-between',
@@ -655,35 +612,37 @@ export default function GoalsPage() {
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                         <span
                           style={{
-                            fontSize: 11,
+                            fontSize: 'var(--text-xs)',
                             fontWeight: 700,
-                            padding: '3px 9px',
+                            padding: '2px 7px',
                             borderRadius: 20,
                             background: 'var(--brand-soft)',
                             color: 'var(--brand)',
                             display: 'flex',
                             alignItems: 'center',
-                            gap: 6,
+                            gap: 4,
                             textTransform: 'capitalize',
+                            whiteSpace: 'nowrap',
                           }}
                         >
-                          <GoalTypeIcon style={{ fontSize: 13 }} />
+                          <GoalTypeIcon style={{ fontSize: 11 }} />
                           <span>{goal.goalType || 'Personal'}</span>
                         </span>
 
                         {(goal.goalType === 'collaborative' || goal.goalType === 'competitive') && (
                           <span
                             style={{
-                              fontSize: 10.5,
+                              fontSize: 'var(--text-xs)',
                               fontWeight: 700,
-                              padding: '2px 8px',
+                              padding: '2px 7px',
                               borderRadius: 16,
                               background: goal.accessType === 'invite_only' ? 'rgba(239, 68, 68, 0.12)' : 'var(--brand-soft)',
                               color: goal.accessType === 'invite_only' ? '#f87171' : 'var(--brand)',
                               border: `1px solid ${goal.accessType === 'invite_only' ? 'rgba(239, 68, 68, 0.25)' : 'var(--brand-border)'}`,
                               display: 'inline-flex',
                               alignItems: 'center',
-                              gap: 4,
+                              gap: 3,
+                              whiteSpace: 'nowrap',
                             }}
                           >
                             {goal.accessType === 'invite_only' ? (
@@ -703,19 +662,20 @@ export default function GoalsPage() {
 
                       <span
                         style={{
-                          fontSize: 11,
+                          fontSize: 'var(--text-xs)',
                           fontWeight: 700,
-                          padding: '3px 9px',
+                          padding: '2px 7px',
                           borderRadius: 20,
                           background: 'var(--bg)',
                           color: statusInfo.color,
                           border: '1px solid var(--line)',
                           display: 'inline-flex',
                           alignItems: 'center',
-                          gap: 5,
+                          gap: 4,
+                          whiteSpace: 'nowrap',
                         }}
                       >
-                        <StatusIcon style={{ fontSize: 12 }} />
+                        <StatusIcon style={{ fontSize: 10.5 }} />
                         <span>{statusInfo.label}</span>
                       </span>
                     </div>
@@ -727,11 +687,11 @@ export default function GoalsPage() {
                     >
                       <h2
                         style={{
-                          fontSize: 'clamp(17px, 3vw, 19px)',
+                          fontSize: 'var(--text-h2)',
                           fontWeight: 800,
                           color: 'var(--ink)',
                           marginBottom: 4,
-                          letterSpacing: '-0.3px',
+                          letterSpacing: '-0.02em',
                           wordBreak: 'break-word',
                         }}
                       >
@@ -740,7 +700,7 @@ export default function GoalsPage() {
                     </Link>
 
                     {goal.creator?.username && (
-                      <div style={{ fontSize: 12, color: 'var(--ink-muted)', marginBottom: 10 }}>
+                      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)', marginBottom: 8 }}>
                         by <span style={{ color: 'var(--brand)', fontWeight: 600 }}>@{goal.creator.username}</span>
                       </div>
                     )}
@@ -748,9 +708,9 @@ export default function GoalsPage() {
                     {goal.description && (
                       <p
                         style={{
-                          fontSize: 13,
+                          fontSize: 'var(--text-sm)',
                           color: 'var(--ink-muted)',
-                          marginBottom: 14,
+                          marginBottom: 10,
                           lineHeight: 1.45,
                           display: '-webkit-box',
                           WebkitLineClamp: 2,
@@ -767,13 +727,13 @@ export default function GoalsPage() {
                       style={{
                         display: 'flex',
                         alignItems: 'center',
-                        gap: 7,
+                        gap: 6,
                         background: 'var(--bg)',
-                        padding: '7px 10px',
-                        borderRadius: 10,
+                        padding: '6px 9px',
+                        borderRadius: 9,
                         border: '1px solid var(--line)',
-                        marginBottom: 16,
-                        fontSize: 12,
+                        marginBottom: 12,
+                        fontSize: 'var(--text-xs)',
                         color: 'var(--ink)',
                         fontWeight: 600,
                       }}
@@ -784,7 +744,7 @@ export default function GoalsPage() {
 
                     {/* Progress Bar */}
                     <div style={{ marginBottom: 14 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6, fontSize: 12 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 5, fontSize: 'var(--text-xs)' }}>
                         <span style={{ color: 'var(--ink-muted)' }}>Progress</span>
                         <strong style={{ color: 'var(--ink)' }}>
                           {goal.progress} / {goal.target} {goal.unit} ({pct}%)
@@ -814,18 +774,18 @@ export default function GoalsPage() {
                   </div>
 
                   {/* Card Footer */}
-                  <div style={{ borderTop: '1px solid var(--line)', paddingTop: 12, marginTop: 8 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <Avatar config={av} size={30} />
-                        <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
-                          <div>{goal.goalType !== 'personal' ? `${memberCount} participant${memberCount > 1 ? 's' : ''}` : 'Solo Journey'}</div>
+                  <div style={{ borderTop: '1px solid var(--line)', paddingTop: 10, marginTop: 6 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
+                        <Avatar config={av} size={26} />
+                        <div style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)', lineHeight: 1.25 }}>
+                          <div>{goal.goalType !== 'personal' ? `${memberCount} member${memberCount > 1 ? 's' : ''}` : 'Solo'}</div>
                           <div>
                             {isUpcoming
                               ? `Starts in ${daysUntilStart}d`
                               : isEnded
                               ? 'Ended'
-                              : `${daysLeft} days left`}
+                              : `${daysLeft}d left`}
                           </div>
                         </div>
                       </div>
@@ -838,35 +798,37 @@ export default function GoalsPage() {
                             background: 'var(--brand-soft)',
                             color: 'var(--brand)',
                             textDecoration: 'none',
-                            padding: '7px 12px',
-                            borderRadius: 9,
+                            padding: '6px 10px',
+                            borderRadius: 8,
                             fontWeight: 700,
-                            fontSize: 12,
+                            fontSize: 'var(--text-xs)',
                             whiteSpace: 'nowrap',
-                            minHeight: 36,
+                            minHeight: 30,
                             display: 'inline-flex',
                             alignItems: 'center',
-                            gap: 5,
+                            gap: 4,
+                            flexShrink: 0,
                           }}
                         >
                           <span>View Road</span>
-                          <FiArrowRight style={{ fontSize: 13 }} />
+                          <FiArrowRight style={{ fontSize: 11.5 }} />
                         </Link>
                       ) : isPending ? (
                         <span
                           style={{
                             background: 'rgba(245, 158, 11, 0.15)',
                             color: '#f59e0b',
-                            padding: '6px 10px',
+                            padding: '5px 9px',
                             borderRadius: 8,
-                            fontSize: 11.5,
+                            fontSize: 'var(--text-xs)',
                             fontWeight: 700,
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: 4,
+                            flexShrink: 0,
                           }}
                         >
-                          <FiClock style={{ fontSize: 12 }} />
+                          <FiClock style={{ fontSize: 11 }} />
                           <span>Pending</span>
                         </span>
                       ) : (
@@ -878,17 +840,18 @@ export default function GoalsPage() {
                             background: goal.goalType === 'open' ? 'var(--brand)' : 'var(--brand-soft)',
                             color: goal.goalType === 'open' ? '#fff' : 'var(--brand)',
                             border: 'none',
-                            padding: '7px 14px',
-                            borderRadius: 9,
+                            padding: '6px 11px',
+                            borderRadius: 8,
                             fontWeight: 700,
-                            fontSize: 12,
+                            fontSize: 'var(--text-xs)',
                             cursor: 'pointer',
                             whiteSpace: 'nowrap',
-                            minHeight: 36,
+                            minHeight: 30,
                             boxShadow: goal.goalType === 'open' ? '0 0 12px var(--neon-glow)' : 'none',
                             display: 'inline-flex',
                             alignItems: 'center',
-                            gap: 5,
+                            gap: 4,
+                            flexShrink: 0,
                           }}
                         >
                           {joiningId === goal._id ? (

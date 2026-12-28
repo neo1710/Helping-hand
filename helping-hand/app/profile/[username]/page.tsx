@@ -207,7 +207,7 @@ function ProfileContent() {
       <div style={{ minHeight: '100vh', background: 'transparent', color: 'var(--ink)' }}>
         <Navbar />
         <main style={{ maxWidth: 840, margin: '60px auto', textAlign: 'center', padding: '0 20px' }}>
-          <h2 style={{ fontSize: 22, marginBottom: 12 }}>{error || 'User not found'}</h2>
+          <h2 style={{ fontSize: 'var(--text-h2)', marginBottom: 12 }}>{error || 'User not found'}</h2>
           <button
             type="button"
             onClick={() => router.back()}
@@ -277,7 +277,7 @@ function ProfileContent() {
               display: 'inline-flex',
               alignItems: 'center',
               gap: 6,
-              fontSize: 14,
+              fontSize: 'var(--text-body)',
               fontWeight: 600,
               padding: 0,
             }}
@@ -389,7 +389,7 @@ function ProfileContent() {
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        fontSize: 22,
+                        fontSize: 'var(--text-h2)',
                         fontWeight: 800,
                       }}
                     >
@@ -400,7 +400,7 @@ function ProfileContent() {
 
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                    <h1 style={{ fontSize: 'clamp(20px, 3.5vw, 26px)', fontWeight: 800, margin: 0 }}>
+                    <h1 style={{ fontSize: 'var(--text-h2)', fontWeight: 800, margin: 0 }}>
                       {user.name}
                     </h1>
                     {isSelf && (
@@ -437,7 +437,7 @@ function ProfileContent() {
                     )}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 4, flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--brand)' }}>
+                    <span style={{ fontSize: 'var(--text-body)', fontWeight: 700, color: 'var(--brand)' }}>
                       @{user.username}
                     </span>
                     {memberSince && (
@@ -462,7 +462,7 @@ function ProfileContent() {
                 <p
                   style={{
                     color: 'var(--ink-muted)',
-                    fontSize: 14,
+                    fontSize: 'var(--text-body)',
                     margin: 0,
                     lineHeight: 1.6,
                     background: 'var(--bg)',
@@ -492,7 +492,7 @@ function ProfileContent() {
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
                 <div>
-                  <h2 style={{ fontSize: 17, fontWeight: 800, margin: 0 }}>Goals Overview</h2>
+                  <h2 style={{ fontSize: 'var(--text-h3)', fontWeight: 800, margin: 0 }}>Goals Overview</h2>
                   <p style={{ fontSize: 12.5, color: 'var(--ink-muted)', margin: '2px 0 0' }}>
                     Activity summary for @{user.username}
                   </p>
@@ -543,16 +543,16 @@ function ProfileContent() {
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontSize: 16,
+                      fontSize: 'var(--text-h3)',
                       margin: '0 auto 8px',
                     }}
                   >
                     <FiTarget />
                   </div>
-                  <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--ink)' }}>
+                  <div style={{ fontSize: 'var(--stat-num)', fontWeight: 800, color: 'var(--ink)' }}>
                     {stats.totalGoals}
                   </div>
-                  <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', fontWeight: 600, marginTop: 2 }}>
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)', fontWeight: 600, marginTop: 2 }}>
                     Total Goals
                   </div>
                 </div>
@@ -576,16 +576,16 @@ function ProfileContent() {
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontSize: 16,
+                      fontSize: 'var(--text-h3)',
                       margin: '0 auto 8px',
                     }}
                   >
                     <FiCheckCircle />
                   </div>
-                  <div style={{ fontSize: 22, fontWeight: 800, color: '#3fcf8e' }}>
+                  <div style={{ fontSize: 'var(--stat-num)', fontWeight: 800, color: '#3fcf8e' }}>
                     {stats.completedGoals}
                   </div>
-                  <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', fontWeight: 600, marginTop: 2 }}>
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)', fontWeight: 600, marginTop: 2 }}>
                     Completed
                   </div>
                 </div>
@@ -609,16 +609,16 @@ function ProfileContent() {
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontSize: 16,
+                      fontSize: 'var(--text-h3)',
                       margin: '0 auto 8px',
                     }}
                   >
                     <FiAward />
                   </div>
-                  <div style={{ fontSize: 22, fontWeight: 800, color: '#f59e0b' }}>
+                  <div style={{ fontSize: 'var(--stat-num)', fontWeight: 800, color: '#f59e0b' }}>
                     {stats.activeGoals}
                   </div>
-                  <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', fontWeight: 600, marginTop: 2 }}>
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)', fontWeight: 600, marginTop: 2 }}>
                     Active
                   </div>
                 </div>
@@ -679,7 +679,7 @@ function ProfileContent() {
                       padding: '12px 18px',
                       borderRadius: 12,
                       fontWeight: 700,
-                      fontSize: 14,
+                      fontSize: 'var(--text-body)',
                       textDecoration: 'none',
                       textAlign: 'center',
                       display: 'inline-flex',
@@ -700,7 +700,7 @@ function ProfileContent() {
                       padding: '12px 18px',
                       borderRadius: 12,
                       fontWeight: 700,
-                      fontSize: 14,
+                      fontSize: 'var(--text-body)',
                       textDecoration: 'none',
                       textAlign: 'center',
                     }}
@@ -721,7 +721,7 @@ function ProfileContent() {
                           padding: '12px 18px',
                           borderRadius: 12,
                           fontWeight: 700,
-                          fontSize: 14,
+                          fontSize: 'var(--text-body)',
                           textDecoration: 'none',
                           display: 'inline-flex',
                           alignItems: 'center',
@@ -768,7 +768,7 @@ function ProfileContent() {
                           padding: '12px 18px',
                           borderRadius: 12,
                           fontWeight: 700,
-                          fontSize: 14,
+                          fontSize: 'var(--text-body)',
                           cursor: 'pointer',
                           display: 'inline-flex',
                           alignItems: 'center',
@@ -814,7 +814,7 @@ function ProfileContent() {
                         padding: '12px 18px',
                         borderRadius: 12,
                         fontWeight: 700,
-                        fontSize: 14,
+                        fontSize: 'var(--text-body)',
                         cursor: 'pointer',
                         display: 'inline-flex',
                         alignItems: 'center',
@@ -838,7 +838,7 @@ function ProfileContent() {
                         padding: '12px 18px',
                         borderRadius: 12,
                         fontWeight: 700,
-                        fontSize: 14,
+                        fontSize: 'var(--text-body)',
                         cursor: 'pointer',
                         display: 'inline-flex',
                         alignItems: 'center',
@@ -859,7 +859,7 @@ function ProfileContent() {
                       padding: '12px 18px',
                       borderRadius: 12,
                       fontWeight: 700,
-                      fontSize: 14,
+                      fontSize: 'var(--text-body)',
                       textDecoration: 'none',
                       display: 'inline-flex',
                       alignItems: 'center',

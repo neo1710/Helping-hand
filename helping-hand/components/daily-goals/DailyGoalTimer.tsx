@@ -434,7 +434,7 @@ export default function DailyGoalTimer({
               cursor: 'pointer',
             }}
           >
-            {alarmEnabled ? <FiVolume2 style={{ fontSize: 14 }} /> : <FiVolumeX style={{ fontSize: 14 }} />}
+            {alarmEnabled ? <FiVolume2 style={{ fontSize: 'var(--text-body)' }} /> : <FiVolumeX style={{ fontSize: 'var(--text-body)' }} />}
             <span>{alarmEnabled ? 'Alarm On' : 'Muted'}</span>
           </button>
         </div>
@@ -639,24 +639,24 @@ export default function DailyGoalTimer({
           disabled={busy || goal.status === 'paused'}
           onClick={handleStartPause}
           style={{
-            padding: '13px 28px',
+            padding: 'clamp(10px, 2vw, 13px) clamp(18px, 3vw, 28px)',
             borderRadius: 14,
             border: 'none',
             background: timerState.isRunning
               ? 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)'
               : 'var(--brand-gradient)',
             color: '#fff',
-            fontSize: 15,
+            fontSize: 'var(--text-body)',
             fontWeight: 800,
             cursor: busy || goal.status === 'paused' ? 'not-allowed' : 'pointer',
             display: 'inline-flex',
             alignItems: 'center',
-            gap: 9,
+            gap: 8,
             boxShadow: timerState.isRunning
               ? '0 8px 22px rgba(245, 158, 11, 0.28)'
               : '0 8px 22px var(--neon-glow)',
             opacity: busy || goal.status === 'paused' ? 0.6 : 1,
-            minWidth: 162,
+            minWidth: 144,
             justifyContent: 'center',
           }}
         >
@@ -685,7 +685,7 @@ export default function DailyGoalTimer({
                 border: '1px solid rgba(16, 185, 129, 0.45)',
                 background: 'rgba(16, 185, 129, 0.14)',
                 color: 'var(--success)',
-                fontSize: 14,
+                fontSize: 'var(--text-body)',
                 fontWeight: 700,
                 cursor: busy ? 'not-allowed' : 'pointer',
                 display: 'inline-flex',
@@ -708,7 +708,7 @@ export default function DailyGoalTimer({
                 border: '1px solid var(--line)',
                 background: 'var(--surface-raised)',
                 color: 'var(--ink-muted)',
-                fontSize: 14,
+                fontSize: 'var(--text-body)',
                 fontWeight: 600,
                 cursor: busy ? 'not-allowed' : 'pointer',
                 display: 'inline-flex',

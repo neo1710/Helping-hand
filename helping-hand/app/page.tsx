@@ -349,15 +349,15 @@ export default function HomePage() {
                       color: '#fff',
                       textDecoration: 'none',
                       borderRadius: 999,
-                      padding: '13px 26px',
+                      padding: 'clamp(11px, 2vw, 13px) clamp(18px, 3vw, 26px)',
                       fontWeight: 700,
-                      fontSize: 15,
+                      fontSize: 'var(--text-body)',
                       display: 'inline-flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      gap: 10,
+                      gap: 8,
                       boxShadow: '0 8px 28px rgba(6, 182, 212, 0.42)',
-                      minHeight: 48,
+                      minHeight: 42,
                       whiteSpace: 'nowrap',
                     }}
                   >
@@ -375,15 +375,15 @@ export default function HomePage() {
                       color: 'var(--ink)',
                       textDecoration: 'none',
                       borderRadius: 999,
-                      padding: '13px 24px',
+                      padding: 'clamp(11px, 2vw, 13px) clamp(16px, 2.8vw, 24px)',
                       fontWeight: 600,
-                      fontSize: 15,
+                      fontSize: 'var(--text-body)',
                       border: '1px solid var(--line-strong)',
                       display: 'inline-flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      gap: 9,
-                      minHeight: 48,
+                      gap: 8,
+                      minHeight: 42,
                       backdropFilter: 'blur(12px)',
                       whiteSpace: 'nowrap',
                     }}
@@ -412,8 +412,8 @@ export default function HomePage() {
               backdropFilter: 'blur(18px)',
               WebkitBackdropFilter: 'blur(18px)',
               border: '1px solid var(--brand-border)',
-              borderRadius: 22,
-              padding: 'clamp(18px, 2.6vw, 24px) clamp(18px, 3vw, 28px)',
+              borderRadius: 'var(--card-radius)',
+              padding: 'clamp(12px, 2.4vw, 24px) clamp(12px, 2.8vw, 28px)',
               boxShadow: 'var(--card-shadow)',
             }}
           >
@@ -426,24 +426,24 @@ export default function HomePage() {
                     textDecoration: 'none',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: 14,
-                    padding: '6px 8px',
-                    borderRadius: 14,
+                    gap: 10,
+                    padding: '4px 6px',
+                    borderRadius: 12,
                     transition: 'background 0.2s ease, transform 0.2s ease',
                   }}
                 >
                   <div
                     style={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: 13,
+                      width: 'clamp(36px, 6vw, 44px)',
+                      height: 'clamp(36px, 6vw, 44px)',
+                      borderRadius: 11,
                       background: `${color}1c`,
                       border: `1px solid ${color}4d`,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       color,
-                      fontSize: 20,
+                      fontSize: 'var(--text-h3)',
                       flexShrink: 0,
                       boxShadow: `0 0 18px ${color}24`,
                     }}
@@ -451,10 +451,10 @@ export default function HomePage() {
                     <Icon />
                   </div>
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--ink)', lineHeight: 1.25 }}>
+                    <div style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--ink)', lineHeight: 1.25 }}>
                       {title}
                     </div>
-                    <div style={{ fontSize: 12.5, color: 'var(--ink-muted)', marginTop: 2, lineHeight: 1.35 }}>
+                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)', marginTop: 2, lineHeight: 1.3 }}>
                       {desc}
                     </div>
                   </div>
@@ -471,10 +471,10 @@ export default function HomePage() {
           <p style={{ color: 'var(--brand)', fontWeight: 700, fontSize: 12, letterSpacing: 2, textTransform: 'uppercase', marginBottom: 12 }}>
             POWERFUL CAPABILITIES
           </p>
-          <h2 style={{ fontSize: 'clamp(28px, 4.5vw, 44px)', fontWeight: 800, letterSpacing: '-1.2px', color: 'var(--ink)' }}>
+          <h2 style={{ fontSize: 'var(--text-h1)', fontWeight: 800, letterSpacing: '-0.03em', color: 'var(--ink)' }}>
             Everything built for your <span className="gradient-text">daily growth</span>
           </h2>
-          <p style={{ color: 'var(--ink-muted)', marginTop: 12, fontSize: 16, maxWidth: 520, margin: '12px auto 0' }}>
+          <p style={{ color: 'var(--ink-muted)', fontSize: 'var(--text-body)', maxWidth: 520, margin: '10px auto 0' }}>
             A unified suite designed to keep you inspired, accountable, and focused.
           </p>
         </div>
@@ -491,30 +491,30 @@ export default function HomePage() {
               style={{
                 background: 'var(--surface)',
                 border: '1px solid var(--line)',
-                borderRadius: 20,
-                padding: 28,
+                borderRadius: 'var(--card-radius)',
+                padding: 'clamp(18px, 3.2vw, 28px)',
                 boxShadow: 'var(--card-shadow)',
               }}
             >
               <div
                 style={{
-                  width: 50,
-                  height: 50,
-                  borderRadius: 14,
+                  width: 'clamp(40px, 6vw, 50px)',
+                  height: 'clamp(40px, 6vw, 50px)',
+                  borderRadius: 12,
                   background: `${f.color}1a`,
                   border: `1px solid ${f.color}44`,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: 22,
-                  marginBottom: 18,
+                  fontSize: 'clamp(18px, 2.5vw, 22px)',
+                  marginBottom: 14,
                   color: f.color,
                 }}
               >
                 <f.icon />
               </div>
-              <h3 style={{ fontWeight: 700, fontSize: 18, color: 'var(--ink)', marginBottom: 8 }}>{f.title}</h3>
-              <p style={{ color: 'var(--ink-muted)', lineHeight: 1.6, fontSize: 14 }}>{f.desc}</p>
+              <h3 style={{ fontWeight: 700, fontSize: 'var(--text-h3)', color: 'var(--ink)', marginBottom: 6 }}>{f.title}</h3>
+              <p style={{ color: 'var(--ink-muted)', lineHeight: 1.55, fontSize: 'var(--text-sm)' }}>{f.desc}</p>
             </motion.div>
           ))}
         </div>
@@ -535,7 +535,7 @@ export default function HomePage() {
             <p style={{ color: 'var(--brand)', fontWeight: 700, fontSize: 12, letterSpacing: 2, textTransform: 'uppercase', marginBottom: 12 }}>
               EFFORTLESS WORKFLOW
             </p>
-            <h2 style={{ fontSize: 'clamp(28px, 4.5vw, 44px)', fontWeight: 800, letterSpacing: '-1.2px', color: 'var(--ink)' }}>
+            <h2 style={{ fontSize: 'var(--text-h1)', fontWeight: 800, letterSpacing: '-0.03em', color: 'var(--ink)' }}>
               How your journey <span className="gradient-text">unfolds</span>
             </h2>
           </div>
@@ -551,30 +551,30 @@ export default function HomePage() {
                 style={{
                   background: 'var(--surface-raised)',
                   border: '1px solid var(--line)',
-                  borderRadius: 18,
-                  padding: '28px 24px',
+                  borderRadius: 'var(--card-radius)',
+                  padding: 'clamp(18px, 3vw, 28px) clamp(16px, 2.8vw, 24px)',
                 }}
               >
                 <div
                   style={{
-                    width: 44,
-                    height: 44,
-                    borderRadius: 12,
+                    width: 'clamp(36px, 5vw, 44px)',
+                    height: 'clamp(36px, 5vw, 44px)',
+                    borderRadius: 11,
                     background: 'var(--brand-gradient)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     fontWeight: 800,
-                    fontSize: 15,
+                    fontSize: 'var(--text-body)',
                     color: '#fff',
                     boxShadow: '0 4px 18px var(--neon-glow)',
-                    marginBottom: 18,
+                    marginBottom: 14,
                   }}
                 >
                   {step.num}
                 </div>
-                <h3 style={{ fontWeight: 700, fontSize: 18, color: 'var(--ink)', marginBottom: 8 }}>{step.title}</h3>
-                <p style={{ color: 'var(--ink-muted)', lineHeight: 1.6, fontSize: 14 }}>{step.desc}</p>
+                <h3 style={{ fontWeight: 700, fontSize: 'var(--text-h3)', color: 'var(--ink)', marginBottom: 6 }}>{step.title}</h3>
+                <p style={{ color: 'var(--ink-muted)', lineHeight: 1.55, fontSize: 'var(--text-sm)' }}>{step.desc}</p>
               </motion.div>
             ))}
           </div>
@@ -587,10 +587,10 @@ export default function HomePage() {
           <p style={{ color: 'var(--brand)', fontWeight: 700, fontSize: 12, letterSpacing: 2, textTransform: 'uppercase', marginBottom: 12 }}>
             CUSTOM COMPANIONS
           </p>
-          <h2 style={{ fontSize: 'clamp(28px, 4.5vw, 44px)', fontWeight: 800, letterSpacing: '-1.2px', color: 'var(--ink)' }}>
+          <h2 style={{ fontSize: 'var(--text-h1)', fontWeight: 800, letterSpacing: '-0.03em', color: 'var(--ink)' }}>
             Choose your <span className="gradient-text">avatar</span>
           </h2>
-          <p style={{ color: 'var(--ink-muted)', marginTop: 12, fontSize: 16, maxWidth: 520, margin: '12px auto 0' }}>
+          <p style={{ color: 'var(--ink-muted)', marginTop: 10, fontSize: 'var(--text-body)', maxWidth: 520, margin: '10px auto 0' }}>
             Select an avatar that represents you. They travel every step of your journey map.
           </p>
         </div>
@@ -607,31 +607,31 @@ export default function HomePage() {
                 style={{
                   background: isSelected ? 'var(--brand-soft)' : 'var(--surface)',
                   border: isSelected ? `2px solid ${av.tone}` : '1px solid var(--line)',
-                  borderRadius: 20,
-                  padding: 'clamp(14px, 2.8vw, 22px) clamp(12px, 2.4vw, 18px)',
+                  borderRadius: 'var(--card-radius)',
+                  padding: 'clamp(11px, 2.6vw, 20px) clamp(10px, 2.2vw, 18px)',
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
-                  gap: 10,
+                  gap: 8,
                   cursor: 'pointer',
-                  minWidth: 'clamp(96px, 24vw, 132px)',
+                  minWidth: 'clamp(82px, 22vw, 128px)',
                   boxShadow: isSelected ? `0 0 24px ${av.tone}4d` : 'var(--card-shadow)',
                   transition: 'background 0.25s, border-color 0.25s, box-shadow 0.25s',
                 }}
               >
                 <div
                   style={{
-                    padding: 4,
+                    padding: 3,
                     borderRadius: '50%',
                     background: `linear-gradient(135deg, ${av.tone}, ${av.tone}66)`,
                     boxShadow: `0 0 16px ${av.tone}44`,
                   }}
                 >
-                  <Avatar {...av} size={68} />
+                  <Avatar {...av} size={52} />
                 </div>
                 <div
                   style={{
-                    fontSize: 12,
+                    fontSize: 'var(--text-xs)',
                     fontWeight: 700,
                     color: isSelected ? av.tone : 'var(--ink-muted)',
                   }}
@@ -650,7 +650,7 @@ export default function HomePage() {
               color: 'var(--brand)',
               textDecoration: 'none',
               fontWeight: 700,
-              fontSize: 15,
+              fontSize: 'var(--text-body)',
               display: 'inline-flex',
               alignItems: 'center',
               gap: 6,
@@ -681,13 +681,13 @@ export default function HomePage() {
             gap: 20,
           }}
         >
-          <BrandLogo iconSize={30} fontSize="16px" />
-          <p style={{ color: 'var(--ink-subtle)', fontSize: 13 }}>
+          <BrandLogo iconSize={28} fontSize="var(--text-h3)" />
+          <p style={{ color: 'var(--ink-subtle)', fontSize: 'var(--text-xs)' }}>
             © 2026 HelpingHand. Secured with Auth0 & MongoDB.
           </p>
-          <div style={{ display: 'flex', gap: 20 }}>
+          <div style={{ display: 'flex', gap: 16 }}>
             {['Privacy', 'Security', 'Docs'].map((l) => (
-              <span key={l} style={{ color: 'var(--ink-subtle)', fontSize: 13 }}>{l}</span>
+              <span key={l} style={{ color: 'var(--ink-subtle)', fontSize: 'var(--text-xs)' }}>{l}</span>
             ))}
           </div>
         </div>

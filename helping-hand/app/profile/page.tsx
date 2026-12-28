@@ -219,7 +219,7 @@ export default function ProfilePage() {
             style={{
               color: 'var(--ink-muted)',
               textDecoration: 'none',
-              fontSize: 14,
+              fontSize: 'var(--text-body)',
               display: 'inline-flex',
               alignItems: 'center',
               gap: 6,
@@ -283,17 +283,17 @@ export default function ProfilePage() {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    fontSize: 20,
+                    fontSize: 'var(--text-h2)',
                     flexShrink: 0,
                   }}
                 >
                   <FiTarget />
                 </div>
                 <div>
-                  <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--ink)' }}>
+                  <div style={{ fontSize: 'var(--stat-num)', fontWeight: 800, color: 'var(--ink)' }}>
                     {stats.goalsCreated}
                   </div>
-                  <div style={{ fontSize: 12, color: 'var(--ink-muted)' }}>Goals Created</div>
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)' }}>Goals Created</div>
                 </div>
               </div>
 
@@ -318,17 +318,17 @@ export default function ProfilePage() {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    fontSize: 20,
+                    fontSize: 'var(--text-h2)',
                     flexShrink: 0,
                   }}
                 >
                   <FiAward />
                 </div>
                 <div>
-                  <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--ink)' }}>
+                  <div style={{ fontSize: 'var(--stat-num)', fontWeight: 800, color: 'var(--ink)' }}>
                     {stats.goalsCompleted}
                   </div>
-                  <div style={{ fontSize: 12, color: 'var(--ink-muted)' }}>Goals Completed</div>
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)' }}>Goals Completed</div>
                 </div>
               </div>
 
@@ -353,17 +353,17 @@ export default function ProfilePage() {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    fontSize: 20,
+                    fontSize: 'var(--text-h2)',
                     flexShrink: 0,
                   }}
                 >
                   <FiMail />
                 </div>
                 <div>
-                  <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--ink)' }}>
+                  <div style={{ fontSize: 'var(--stat-num)', fontWeight: 800, color: 'var(--ink)' }}>
                     {invitations.length}
                   </div>
-                  <div style={{ fontSize: 12, color: 'var(--ink-muted)' }}>Pending Invites</div>
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)' }}>Pending Invites</div>
                 </div>
               </div>
             </div>
@@ -380,7 +380,7 @@ export default function ProfilePage() {
               >
                 <h3
                   style={{
-                    fontSize: 16,
+                    fontSize: 'var(--text-h3)',
                     fontWeight: 800,
                     color: 'var(--ink)',
                     marginBottom: 14,
@@ -408,7 +408,7 @@ export default function ProfilePage() {
                       }}
                     >
                       <div>
-                        <div style={{ fontWeight: 700, color: 'var(--ink)', fontSize: 15 }}>
+                        <div style={{ fontWeight: 700, color: 'var(--ink)', fontSize: 'var(--text-body)' }}>
                           {inv.name}
                         </div>
                         <div style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: 4 }}>
@@ -499,7 +499,7 @@ export default function ProfilePage() {
                     glow
                   />
                   <div>
-                    <div style={{ fontSize: 17, fontWeight: 800, color: 'var(--ink)' }}>
+                    <div style={{ fontSize: 'var(--text-h3)', fontWeight: 800, color: 'var(--ink)' }}>
                       {(currentUserAvatar || profile?.customAvatar)?.name || 'My Hero Companion'}
                     </div>
                     <div style={{ fontSize: 12.5, color: 'var(--brand)', fontWeight: 600 }}>
@@ -589,7 +589,7 @@ export default function ProfilePage() {
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontSize: 28,
+                      fontSize: 'var(--text-h1)',
                       fontWeight: 800,
                       flexShrink: 0,
                     }}
@@ -640,7 +640,7 @@ export default function ProfilePage() {
               {/* Unique Username field */}
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, flexWrap: 'wrap', gap: 6 }}>
-                  <label style={{ fontWeight: 700, color: 'var(--ink)', fontSize: 14 }}>
+                  <label style={{ fontWeight: 700, color: 'var(--ink)', fontSize: 'var(--text-body)' }}>
                     Unique Username <span style={{ color: 'var(--brand)' }}>*</span>
                   </label>
                   {usernameMessage && (
@@ -669,7 +669,7 @@ export default function ProfilePage() {
                       transform: 'translateY(-50%)',
                       color: 'var(--ink-muted)',
                       fontWeight: 700,
-                      fontSize: 16,
+                      fontSize: 'var(--text-h3)',
                     }}
                   >
                     @
@@ -693,7 +693,7 @@ export default function ProfilePage() {
                       }`,
                       background: 'var(--bg)',
                       color: 'var(--ink)',
-                      fontSize: 15,
+                      fontSize: 'var(--text-body)',
                       outline: 'none',
                       minHeight: 44,
                     }}
@@ -706,7 +706,7 @@ export default function ProfilePage() {
 
               {/* Display Name */}
               <div>
-                <label style={{ display: 'block', fontWeight: 700, color: 'var(--ink)', marginBottom: 6, fontSize: 14 }}>
+                <label style={{ display: 'block', fontWeight: 700, color: 'var(--ink)', marginBottom: 6, fontSize: 'var(--text-body)' }}>
                   Display Name <span style={{ color: 'var(--brand)' }}>*</span>
                 </label>
                 <input
@@ -722,7 +722,7 @@ export default function ProfilePage() {
                     border: '1.5px solid var(--line)',
                     background: 'var(--bg)',
                     color: 'var(--ink)',
-                    fontSize: 15,
+                    fontSize: 'var(--text-body)',
                     outline: 'none',
                     minHeight: 44,
                   }}
@@ -731,7 +731,7 @@ export default function ProfilePage() {
 
               {/* Bio */}
               <div>
-                <label style={{ display: 'block', fontWeight: 700, color: 'var(--ink)', marginBottom: 6, fontSize: 14 }}>
+                <label style={{ display: 'block', fontWeight: 700, color: 'var(--ink)', marginBottom: 6, fontSize: 'var(--text-body)' }}>
                   Bio & Motivation
                 </label>
                 <textarea
@@ -746,7 +746,7 @@ export default function ProfilePage() {
                     border: '1.5px solid var(--line)',
                     background: 'var(--bg)',
                     color: 'var(--ink)',
-                    fontSize: 14,
+                    fontSize: 'var(--text-body)',
                     outline: 'none',
                     resize: 'vertical',
                   }}
@@ -804,7 +804,7 @@ export default function ProfilePage() {
                     color: 'var(--ink-muted)',
                     textDecoration: 'none',
                     fontWeight: 600,
-                    fontSize: 14,
+                    fontSize: 'var(--text-body)',
                     minHeight: 44,
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -826,7 +826,7 @@ export default function ProfilePage() {
                     color: '#fff',
                     border: 'none',
                     fontWeight: 700,
-                    fontSize: 14.5,
+                    fontSize: 'var(--text-body)',
                     cursor: saving || usernameAvailable === false ? 'not-allowed' : 'pointer',
                     opacity: saving || usernameAvailable === false ? 0.7 : 1,
                     boxShadow: '0 4px 16px var(--neon-glow)',

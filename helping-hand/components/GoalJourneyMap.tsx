@@ -1079,7 +1079,7 @@ export default function GoalJourneyMap({
                     <FiLock style={{ fontSize: 44, color: '#f59e0b' }} />
                   )}
                 </div>
-                <h3 style={{ fontSize: 18, fontWeight: 800, color: 'var(--ink)', marginBottom: 4 }}>
+                <h3 style={{ fontSize: 'var(--text-h3)', fontWeight: 800, color: 'var(--ink)', marginBottom: 4 }}>
                   Checkpoint {activeModalReward.index} ({activeModalReward.value} {unit})
                 </h3>
                 <p
@@ -1112,7 +1112,7 @@ export default function GoalJourneyMap({
                   <div style={{ fontSize: 12, color: 'var(--ink-muted)', marginBottom: 4 }}>
                     Designated Reward:
                   </div>
-                  <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--ink)', wordBreak: 'break-word' }}>
+                  <div style={{ fontSize: 'var(--text-h3)', fontWeight: 700, color: 'var(--ink)', wordBreak: 'break-word' }}>
                     {activeModalReward.reward}
                   </div>
                 </div>
@@ -1127,7 +1127,7 @@ export default function GoalJourneyMap({
                     padding: '10px 24px',
                     borderRadius: 10,
                     fontWeight: 700,
-                    fontSize: 14,
+                    fontSize: 'var(--text-body)',
                     cursor: 'pointer',
                     minHeight: 44,
                   }}

@@ -267,20 +267,17 @@ export default function NewGoalPage() {
       <Navbar />
 
       <main
-        style={{
-          maxWidth: 860,
-          margin: '0 auto',
-          padding: 'clamp(14px, 3.5vw, 40px) clamp(10px, 3vw, 24px) 100px',
-        }}
+        className="hh-page-main"
+        style={{ maxWidth: 860 }}
       >
         {/* Header */}
-        <div style={{ marginBottom: 20 }}>
+        <div style={{ marginBottom: 'clamp(14px, 2.5vw, 22px)' }}>
           <Link
             href="/goals"
             style={{
               color: 'var(--ink-muted)',
               textDecoration: 'none',
-              fontSize: 13.5,
+              fontSize: 'var(--text-sm)',
               display: 'inline-flex',
               alignItems: 'center',
               gap: 6,
@@ -291,19 +288,10 @@ export default function NewGoalPage() {
             <FiArrowLeft />
             <span>Back to Goals</span>
           </Link>
-          <h1
-            style={{
-              fontSize: 'clamp(22px, 5.5vw, 36px)',
-              fontWeight: 800,
-              color: 'var(--ink)',
-              letterSpacing: '-0.5px',
-              lineHeight: 1.2,
-              wordBreak: 'break-word',
-            }}
-          >
+          <h1 className="hh-page-title">
             Create a New Goal
           </h1>
-          <p style={{ color: 'var(--ink-muted)', marginTop: 6, fontSize: 'clamp(13px, 2.5vw, 15px)', lineHeight: 1.45 }}>
+          <p className="hh-page-subtitle" style={{ marginTop: 4 }}>
             Choose your goal type, customize 4 to 20 milestone rewards, and begin your journey.
           </p>
         </div>
@@ -358,7 +346,7 @@ export default function NewGoalPage() {
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              fontSize: 16,
+                              fontSize: 'var(--text-h3)',
                               flexShrink: 0,
                             }}
                           >
@@ -451,7 +439,7 @@ export default function NewGoalPage() {
                       <span style={{ fontWeight: 700, fontSize: 13, color: 'var(--ink)' }}>
                         Public Goal
                       </span>
-                      {form.accessType === 'public' && <FiCheckCircle style={{ color: 'var(--brand)', fontSize: 16, flexShrink: 0 }} />}
+                      {form.accessType === 'public' && <FiCheckCircle style={{ color: 'var(--brand)', fontSize: 'var(--text-h3)', flexShrink: 0 }} />}
                     </div>
                     <p style={{ fontSize: 11.5, color: 'var(--ink-muted)', margin: 0, lineHeight: 1.4 }}>
                       Visible in Public Goals feed. Anyone can discover it and request to join.
@@ -473,7 +461,7 @@ export default function NewGoalPage() {
                       <span style={{ fontWeight: 700, fontSize: 13, color: 'var(--ink)' }}>
                         Invite-Only Goal
                       </span>
-                      {form.accessType === 'invite_only' && <FiCheckCircle style={{ color: 'var(--brand)', fontSize: 16, flexShrink: 0 }} />}
+                      {form.accessType === 'invite_only' && <FiCheckCircle style={{ color: 'var(--brand)', fontSize: 'var(--text-h3)', flexShrink: 0 }} />}
                     </div>
                     <p style={{ fontSize: 11.5, color: 'var(--ink-muted)', margin: 0, lineHeight: 1.4 }}>
                       Hidden from the public feed. People can only join if you send them an invite.
@@ -509,7 +497,7 @@ export default function NewGoalPage() {
                   border: '1.5px solid var(--line)',
                   background: 'var(--bg)',
                   color: 'var(--ink)',
-                  fontSize: 15,
+                  fontSize: 'var(--text-body)',
                   outline: 'none',
                   minHeight: 46,
                   boxSizing: 'border-box',
@@ -535,7 +523,7 @@ export default function NewGoalPage() {
                   border: '1.5px solid var(--line)',
                   background: 'var(--bg)',
                   color: 'var(--ink)',
-                  fontSize: 14,
+                  fontSize: 'var(--text-body)',
                   outline: 'none',
                   resize: 'vertical',
                   boxSizing: 'border-box',
@@ -564,7 +552,7 @@ export default function NewGoalPage() {
                     border: '1.5px solid var(--line)',
                     background: 'var(--bg)',
                     color: 'var(--ink)',
-                    fontSize: 15,
+                    fontSize: 'var(--text-body)',
                     outline: 'none',
                     minHeight: 46,
                     boxSizing: 'border-box',
@@ -589,7 +577,7 @@ export default function NewGoalPage() {
                     border: '1.5px solid var(--line)',
                     background: 'var(--bg)',
                     color: 'var(--ink)',
-                    fontSize: 15,
+                    fontSize: 'var(--text-body)',
                     outline: 'none',
                     minHeight: 46,
                     boxSizing: 'border-box',
@@ -649,7 +637,7 @@ export default function NewGoalPage() {
                     border: '1.5px solid var(--line)',
                     background: 'var(--bg)',
                     color: 'var(--ink)',
-                    fontSize: 15,
+                    fontSize: 'var(--text-body)',
                     outline: 'none',
                     minHeight: 46,
                     boxSizing: 'border-box',
@@ -674,7 +662,7 @@ export default function NewGoalPage() {
                     border: '1.5px solid var(--line)',
                     background: 'var(--bg)',
                     color: 'var(--ink)',
-                    fontSize: 15,
+                    fontSize: 'var(--text-body)',
                     outline: 'none',
                     minHeight: 46,
                     boxSizing: 'border-box',
@@ -811,7 +799,7 @@ export default function NewGoalPage() {
                       alignItems: 'center',
                       justifyContent: 'center',
                       cursor: form.checkpoints <= 4 ? 'not-allowed' : 'pointer',
-                      fontSize: 16,
+                      fontSize: 'var(--text-h3)',
                       flexShrink: 0,
                     }}
                     aria-label="Decrease checkpoints"
@@ -849,7 +837,7 @@ export default function NewGoalPage() {
                       alignItems: 'center',
                       justifyContent: 'center',
                       cursor: form.checkpoints >= 20 ? 'not-allowed' : 'pointer',
-                      fontSize: 16,
+                      fontSize: 'var(--text-h3)',
                       flexShrink: 0,
                     }}
                     aria-label="Increase checkpoints"
@@ -973,7 +961,7 @@ export default function NewGoalPage() {
                           border: '1px solid var(--line)',
                           background: 'var(--surface)',
                           color: 'var(--ink)',
-                          fontSize: 14,
+                          fontSize: 'var(--text-body)',
                           outline: 'none',
                           minHeight: 42,
                           boxSizing: 'border-box',
@@ -1021,7 +1009,7 @@ export default function NewGoalPage() {
                 </div>
               )}
               <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ fontWeight: 800, color: 'var(--ink)', fontSize: 14, wordBreak: 'break-word' }}>
+                <div style={{ fontWeight: 800, color: 'var(--ink)', fontSize: 'var(--text-body)', wordBreak: 'break-word' }}>
                   Your Journey Avatar: {customAvatar?.name || 'Custom Hero'}
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: 2, lineHeight: 1.4 }}>
@@ -1064,7 +1052,7 @@ export default function NewGoalPage() {
                 background: 'rgba(239, 68, 68, 0.1)',
                 border: '1px solid rgba(239, 68, 68, 0.3)',
                 color: '#f87171',
-                fontSize: 14,
+                fontSize: 'var(--text-body)',
                 fontWeight: 600,
                 display: 'flex',
                 alignItems: 'center',
@@ -1133,7 +1121,7 @@ export default function NewGoalPage() {
                 color: 'var(--ink-muted)',
                 textDecoration: 'none',
                 fontWeight: 600,
-                fontSize: 14,
+                fontSize: 'var(--text-body)',
                 minHeight: 44,
                 display: 'inline-flex',
                 alignItems: 'center',

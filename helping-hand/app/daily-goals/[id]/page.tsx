@@ -330,7 +330,7 @@ function DailyGoalDetailContent() {
             }}
           >
             <FiAlertCircle style={{ fontSize: 30, color: 'var(--danger)', marginBottom: 10 }} />
-            <h2 style={{ fontSize: 20, fontWeight: 800, color: 'var(--ink)', marginBottom: 8 }}>
+            <h2 style={{ fontSize: 'var(--text-h2)', fontWeight: 800, color: 'var(--ink)', marginBottom: 8 }}>
               {error || 'Daily goal not found'}
             </h2>
             <Link
@@ -339,7 +339,7 @@ function DailyGoalDetailContent() {
                 color: 'var(--brand)',
                 fontWeight: 700,
                 textDecoration: 'none',
-                fontSize: 14,
+                fontSize: 'var(--text-body)',
               }}
             >
               Return to Daily Goals
@@ -423,7 +423,7 @@ function DailyGoalDetailContent() {
                       </span>
                     )}
                   </div>
-                  <p style={{ fontSize: 14, color: 'var(--ink-muted)', marginTop: 3 }}>
+                  <p style={{ fontSize: 'var(--text-body)', color: 'var(--ink-muted)', marginTop: 3 }}>
                     Daily target:{' '}
                     <strong style={{ color: 'var(--ink)' }}>
                       {formatAmount(goal.target)} {goal.unit}
@@ -451,7 +451,7 @@ function DailyGoalDetailContent() {
                   <span>Edit</span>
                 </button>
                 <button type="button" disabled={busy} onClick={handleTogglePause} style={headerBtnStyle}>
-                  {goal.status === 'paused' ? <FiPlay style={{ fontSize: 14 }} /> : <FiPause style={{ fontSize: 14 }} />}
+                  {goal.status === 'paused' ? <FiPlay style={{ fontSize: 'var(--text-body)' }} /> : <FiPause style={{ fontSize: 'var(--text-body)' }} />}
                   <span>{goal.status === 'paused' ? 'Resume' : 'Pause'}</span>
                 </button>
                 {!confirmDelete ? (
@@ -514,14 +514,14 @@ function DailyGoalDetailContent() {
                 gap: 12,
               }}
             >
-              <div style={statCardStyle}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-                  <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-muted)' }}>Current Streak</span>
-                  <FiZap style={{ fontSize: 16, color: 'var(--warning)' }} />
+              <div className="hh-stat-card">
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+                  <span style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--ink-muted)' }}>Current Streak</span>
+                  <FiZap style={{ fontSize: 15, color: 'var(--warning)' }} />
                 </div>
-                <div style={{ fontSize: 28, fontWeight: 800, color: 'var(--ink)' }}>
+                <div className="hh-stat-value">
                   {goal.currentStreak}{' '}
-                  <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--ink-subtle)' }}>
+                  <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink-subtle)' }}>
                     {goal.currentStreak === 1 ? 'day' : 'days'}
                   </span>
                 </div>
@@ -530,14 +530,14 @@ function DailyGoalDetailContent() {
                 </p>
               </div>
 
-              <div style={statCardStyle}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-                  <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-muted)' }}>Best Streak</span>
-                  <FiAward style={{ fontSize: 16, color: 'var(--brand)' }} />
+              <div className="hh-stat-card">
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+                  <span style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--ink-muted)' }}>Best Streak</span>
+                  <FiAward style={{ fontSize: 15, color: 'var(--brand)' }} />
                 </div>
-                <div style={{ fontSize: 28, fontWeight: 800, color: 'var(--ink)' }}>
+                <div className="hh-stat-value">
                   {goal.bestStreak}{' '}
-                  <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--ink-subtle)' }}>
+                  <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink-subtle)' }}>
                     {goal.bestStreak === 1 ? 'day' : 'days'}
                   </span>
                 </div>
@@ -546,14 +546,14 @@ function DailyGoalDetailContent() {
                 </p>
               </div>
 
-              <div style={statCardStyle}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-                  <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-muted)' }}>Last 30 Days</span>
-                  <FiCalendar style={{ fontSize: 16, color: 'var(--success)' }} />
+              <div className="hh-stat-card">
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+                  <span style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--ink-muted)' }}>Last 30 Days</span>
+                  <FiCalendar style={{ fontSize: 15, color: 'var(--success)' }} />
                 </div>
-                <div style={{ fontSize: 28, fontWeight: 800, color: 'var(--ink)' }}>
+                <div className="hh-stat-value">
                   {completedIn30}
-                  <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink-subtle)' }}>
+                  <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink-subtle)' }}>
                     {' '}
                     / {last30.length || 30}
                   </span>
@@ -586,7 +586,7 @@ function DailyGoalDetailContent() {
                   }}
                 >
                   <div>
-                    <h2 style={{ fontSize: 16, fontWeight: 800, color: 'var(--ink)' }}>
+                    <h2 style={{ fontSize: 'var(--text-h3)', fontWeight: 800, color: 'var(--ink)' }}>
                       30-Day Activity
                     </h2>
                     <p style={{ fontSize: 12, color: 'var(--ink-subtle)', marginTop: 2 }}>
@@ -700,7 +700,7 @@ function DailyGoalDetailContent() {
               {/* Manual Log + Today's Session History */}
               <div style={panelCardStyle}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, gap: 8 }}>
-                  <h2 style={{ fontSize: 16, fontWeight: 800, color: 'var(--ink)' }}>
+                  <h2 style={{ fontSize: 'var(--text-h3)', fontWeight: 800, color: 'var(--ink)' }}>
                     {hasTimer ? 'Manual Log & Today’s Sessions' : 'Log With Note & History'}
                   </h2>
                   {goal.todayLog.entries.length > 0 && (
@@ -1016,7 +1016,7 @@ function CounterTrackerCard({
         >
           <span
             style={{
-              fontSize: 36,
+              fontSize: 'clamp(1.65rem, 6vw, 2.25rem)',
               fontWeight: 800,
               color: completed ? 'var(--success)' : 'var(--ink)',
               lineHeight: 1.05,
@@ -1046,7 +1046,7 @@ function CounterTrackerCard({
               border: '1px solid var(--line-strong)',
               background: 'var(--surface-raised)',
               color: 'var(--ink)',
-              fontSize: 14,
+              fontSize: 'var(--text-body)',
               fontWeight: 700,
               cursor: busy || goal.status === 'paused' ? 'not-allowed' : 'pointer',
             }}
@@ -1066,7 +1066,7 @@ function CounterTrackerCard({
               border: '1px solid rgba(16, 185, 129, 0.4)',
               background: 'rgba(16, 185, 129, 0.14)',
               color: 'var(--success)',
-              fontSize: 14,
+              fontSize: 'var(--text-body)',
               fontWeight: 700,
               cursor: busy ? 'not-allowed' : 'pointer',
               display: 'inline-flex',
@@ -1088,7 +1088,7 @@ function CounterTrackerCard({
               border: 'none',
               background: 'var(--brand-gradient)',
               color: '#fff',
-              fontSize: 14,
+              fontSize: 'var(--text-body)',
               fontWeight: 700,
               cursor: busy || goal.status === 'paused' ? 'not-allowed' : 'pointer',
               display: 'inline-flex',

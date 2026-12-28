@@ -516,7 +516,7 @@ function GoalJourneyContent() {
       <div style={{ minHeight: '100vh', background: 'transparent', color: 'var(--ink)' }}>
         <Navbar />
         <main style={{ maxWidth: 800, margin: '60px auto', textAlign: 'center', padding: '0 20px' }}>
-          <h2 style={{ fontSize: 22, marginBottom: 12 }}>{error || 'Goal not found'}</h2>
+          <h2 style={{ fontSize: 'var(--text-h2)', marginBottom: 12 }}>{error || 'Goal not found'}</h2>
           <Link
             href="/goals"
             style={{
@@ -662,7 +662,7 @@ function GoalJourneyContent() {
               display: 'inline-flex',
               alignItems: 'center',
               gap: 6,
-              fontSize: 14,
+              fontSize: 'var(--text-body)',
               fontWeight: 600,
             }}
           >
@@ -875,7 +875,7 @@ function GoalJourneyContent() {
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <FiAward style={{ fontSize: 24 }} />
-                <span style={{ fontSize: 14, fontWeight: 800 }}>{unlockedRewardAlert}</span>
+                <span style={{ fontSize: 'var(--text-body)', fontWeight: 800 }}>{unlockedRewardAlert}</span>
               </div>
               <button
                 type="button"
@@ -1219,10 +1219,10 @@ function GoalJourneyContent() {
             }}
           >
             <div>
-              <h3 style={{ fontSize: 17, fontWeight: 800, marginBottom: 4, color: 'var(--ink)' }}>
+              <h3 style={{ fontSize: 'var(--text-h3)', fontWeight: 800, marginBottom: 4, color: 'var(--ink)' }}>
                 Log Your Progress
               </h3>
-              <p style={{ color: 'var(--ink-muted)', fontSize: 13, marginBottom: 16 }}>
+              <p style={{ color: 'var(--ink-muted)', fontSize: 'var(--text-sm)', marginBottom: 14 }}>
                 Advance along the roadmap and unlock rewards as you hit checkpoints!
               </p>
 
@@ -1231,13 +1231,13 @@ function GoalJourneyContent() {
                   style={{
                     background: 'var(--bg)',
                     border: '1px solid var(--line)',
-                    borderRadius: 16,
-                    padding: '24px 18px',
+                    borderRadius: 14,
+                    padding: 'clamp(14px, 3vw, 24px) clamp(12px, 2.8vw, 18px)',
                     textAlign: 'center',
                   }}
                 >
-                  <FiLock style={{ fontSize: 28, color: 'var(--ink-muted)', marginBottom: 8 }} />
-                  <h4 style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink)' }}>Join to Log Progress</h4>
+                  <FiLock style={{ fontSize: 24, color: 'var(--ink-muted)', marginBottom: 6 }} />
+                  <h4 style={{ fontSize: 'var(--text-h3)', fontWeight: 700, color: 'var(--ink)' }}>Join to Log Progress</h4>
                   <p style={{ color: 'var(--ink-muted)', fontSize: 13, marginTop: 4, marginBottom: 14 }}>
                     You must be an active participant of this goal to record milestone progress.
                   </p>
@@ -1265,13 +1265,13 @@ function GoalJourneyContent() {
                   style={{
                     background: 'rgba(6, 182, 212, 0.08)',
                     border: '1.5px solid var(--brand-border)',
-                    borderRadius: 16,
-                    padding: '24px 18px',
+                    borderRadius: 14,
+                    padding: 'clamp(14px, 3vw, 24px) clamp(12px, 2.8vw, 18px)',
                     textAlign: 'center',
                   }}
                 >
-                  <FiClock style={{ fontSize: 32, color: '#38bdf8', marginBottom: 10 }} />
-                  <h4 style={{ fontSize: 16, fontWeight: 800, color: 'var(--ink)' }}>Goal Starts on {formatDate(goal.startDate)}</h4>
+                  <FiClock style={{ fontSize: 26, color: '#38bdf8', marginBottom: 8 }} />
+                  <h4 style={{ fontSize: 'var(--text-h3)', fontWeight: 800, color: 'var(--ink)' }}>Goal Starts on {formatDate(goal.startDate)}</h4>
                   <p style={{ color: 'var(--ink-muted)', fontSize: 13, marginTop: 6, lineHeight: 1.5 }}>
                     This goal is scheduled to begin in <strong style={{ color: '#38bdf8' }}>{daysUntilStart} {daysUntilStart === 1 ? 'day' : 'days'}</strong>.
                     Progress logging will unlock automatically as soon as the goal starts!
@@ -1282,13 +1282,13 @@ function GoalJourneyContent() {
                   style={{
                     background: 'rgba(156, 163, 175, 0.08)',
                     border: '1.5px solid var(--line)',
-                    borderRadius: 16,
-                    padding: '24px 18px',
+                    borderRadius: 14,
+                    padding: 'clamp(14px, 3vw, 24px) clamp(12px, 2.8vw, 18px)',
                     textAlign: 'center',
                   }}
                 >
-                  <FiClock style={{ fontSize: 32, color: 'var(--ink-muted)', marginBottom: 10 }} />
-                  <h4 style={{ fontSize: 16, fontWeight: 800, color: 'var(--ink)' }}>Goal Journey Ended</h4>
+                  <FiClock style={{ fontSize: 26, color: 'var(--ink-muted)', marginBottom: 8 }} />
+                  <h4 style={{ fontSize: 'var(--text-h3)', fontWeight: 800, color: 'var(--ink)' }}>Goal Journey Ended</h4>
                   <p style={{ color: 'var(--ink-muted)', fontSize: 13, marginTop: 6, lineHeight: 1.5 }}>
                     The deadline for this goal passed on {formatDate(goal.endDate)}. Further progress logs are closed.
                   </p>
@@ -1330,13 +1330,13 @@ function GoalJourneyContent() {
                   style={{
                     background: 'rgba(63, 207, 142, 0.1)',
                     border: '1.5px solid #3fcf8e',
-                    borderRadius: 16,
-                    padding: '24px 18px',
+                    borderRadius: 14,
+                    padding: 'clamp(14px, 3vw, 24px) clamp(12px, 2.8vw, 18px)',
                     textAlign: 'center',
                   }}
                 >
-                  <FiCheckCircle style={{ fontSize: 36, color: '#3fcf8e', marginBottom: 10 }} />
-                  <h4 style={{ fontSize: 16, fontWeight: 800, color: '#3fcf8e' }}>Target Completed! 🎉</h4>
+                  <FiCheckCircle style={{ fontSize: 28, color: '#3fcf8e', marginBottom: 8 }} />
+                  <h4 style={{ fontSize: 'var(--text-h3)', fontWeight: 800, color: '#3fcf8e' }}>Target Completed! 🎉</h4>
                   <p style={{ color: 'var(--ink)', fontSize: 13.5, fontWeight: 700, marginTop: 4 }}>
                     You have reached 100% of your target ({userProgress} / {goal.target} {goal.unit})!
                   </p>
@@ -1355,13 +1355,13 @@ function GoalJourneyContent() {
                   style={{
                     background: 'rgba(63, 207, 142, 0.1)',
                     border: '1.5px solid #3fcf8e',
-                    borderRadius: 16,
-                    padding: '24px 18px',
+                    borderRadius: 14,
+                    padding: 'clamp(14px, 3vw, 24px) clamp(12px, 2.8vw, 18px)',
                     textAlign: 'center',
                   }}
                 >
-                  <FiCheckCircle style={{ fontSize: 36, color: '#3fcf8e', marginBottom: 10 }} />
-                  <h4 style={{ fontSize: 16, fontWeight: 800, color: '#3fcf8e' }}>Goal Completed! 🎉</h4>
+                  <FiCheckCircle style={{ fontSize: 28, color: '#3fcf8e', marginBottom: 8 }} />
+                  <h4 style={{ fontSize: 'var(--text-h3)', fontWeight: 800, color: '#3fcf8e' }}>Goal Completed! 🎉</h4>
                   <p style={{ color: 'var(--ink-muted)', fontSize: 13, marginTop: 6, lineHeight: 1.5 }}>
                     The target has been achieved and this goal has concluded.
                   </p>
@@ -1428,7 +1428,7 @@ function GoalJourneyContent() {
                           border: '1.5px solid var(--line)',
                           background: 'var(--bg)',
                           color: 'var(--ink)',
-                          fontSize: 15,
+                          fontSize: 'var(--text-body)',
                           outline: 'none',
                           minHeight: 44,
                         }}
@@ -1452,7 +1452,7 @@ function GoalJourneyContent() {
                           border: '1.5px solid var(--line)',
                           background: 'var(--bg)',
                           color: 'var(--ink)',
-                          fontSize: 14,
+                          fontSize: 'var(--text-body)',
                           outline: 'none',
                           minHeight: 44,
                         }}
@@ -1472,7 +1472,7 @@ function GoalJourneyContent() {
                         padding: '13px',
                         borderRadius: 12,
                         fontWeight: 800,
-                        fontSize: 14.5,
+                        fontSize: 'var(--text-body)',
                         cursor: logging || !amount ? 'not-allowed' : 'pointer',
                         opacity: logging || !amount ? 0.6 : 1,
                         boxShadow: '0 4px 14px var(--neon-glow)',
@@ -1497,7 +1497,7 @@ function GoalJourneyContent() {
               padding: 'clamp(18px, 3vw, 26px)',
             }}
           >
-            <h3 style={{ fontSize: 17, fontWeight: 800, marginBottom: 4, color: 'var(--ink)' }}>
+            <h3 style={{ fontSize: 'var(--text-h3)', fontWeight: 800, marginBottom: 4, color: 'var(--ink)' }}>
               Activity History
             </h3>
             <p style={{ color: 'var(--ink-muted)', fontSize: 13, marginBottom: 16 }}>
@@ -1752,7 +1752,7 @@ function GoalJourneyContent() {
                     title={u?.username ? `View @${u.username}'s profile` : ''}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                      <span style={{ fontWeight: 700, color: 'var(--ink)', fontSize: 14 }}>
+                      <span style={{ fontWeight: 700, color: 'var(--ink)', fontSize: 'var(--text-body)' }}>
                         {u?.name || 'Member'} {isMe && '(You)'}
                       </span>
                       <span
@@ -1830,7 +1830,7 @@ function GoalJourneyContent() {
                     border: '1.5px solid var(--line)',
                     background: 'var(--bg)',
                     color: 'var(--ink)',
-                    fontSize: 14,
+                    fontSize: 'var(--text-body)',
                     outline: 'none',
                     minHeight: 44,
                   }}
@@ -1866,7 +1866,7 @@ function GoalJourneyContent() {
 
             {pendingRequests.length > 0 && (
               <div style={{ borderTop: '1px solid var(--line)', paddingTop: 16 }}>
-                <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink)', marginBottom: 10 }}>
+                <h3 style={{ fontSize: 'var(--text-body)', fontWeight: 700, color: 'var(--ink)', marginBottom: 10 }}>
                   Pending Join Requests ({pendingRequests.length})
                 </h3>
                 <div style={{ display: 'grid', gap: 8 }}>
@@ -1970,13 +1970,13 @@ function GoalJourneyContent() {
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontSize: 16,
+                      fontSize: 'var(--text-h3)',
                       boxShadow: '0 3px 12px rgba(245, 158, 11, 0.4)',
                     }}
                   >
                     <FiAward />
                   </span>
-                  <h3 style={{ fontSize: 16, fontWeight: 800, color: 'var(--ink)', margin: 0 }}>
+                  <h3 style={{ fontSize: 'var(--text-h3)', fontWeight: 800, color: 'var(--ink)', margin: 0 }}>
                     Leaderboard
                   </h3>
                 </div>
@@ -2057,7 +2057,7 @@ function GoalJourneyContent() {
                 </div>
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                  <span style={{ fontSize: 20, fontWeight: 800, color: 'var(--ink)' }}>
+                  <span style={{ fontSize: 'var(--text-h2)', fontWeight: 800, color: 'var(--ink)' }}>
                     {displayProgress} <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>{goal.unit}</span>
                   </span>
                   <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--brand)' }}>
@@ -2278,7 +2278,7 @@ function GoalJourneyContent() {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <FiTarget style={{ fontSize: 17, color: 'var(--brand)' }} />
-                <h3 style={{ fontSize: 15, fontWeight: 800, color: 'var(--ink)', margin: 0 }}>
+                <h3 style={{ fontSize: 'var(--text-body)', fontWeight: 800, color: 'var(--ink)', margin: 0 }}>
                   Journey Overview
                 </h3>
               </div>
@@ -2299,14 +2299,14 @@ function GoalJourneyContent() {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               <div style={{ background: 'var(--bg)', padding: '10px 12px', borderRadius: 12, border: '1px solid var(--line)' }}>
                 <div style={{ fontSize: 11, color: 'var(--ink-muted)', fontWeight: 600 }}>Unlocked</div>
-                <div style={{ fontSize: 17, fontWeight: 800, color: '#3fcf8e', marginTop: 2 }}>
+                <div style={{ fontSize: 'var(--text-h3)', fontWeight: 800, color: '#3fcf8e', marginTop: 2 }}>
                   {checkpointsList.filter(c => c.isReached).length} / {numCheckpoints}
                 </div>
                 <div style={{ fontSize: 10.5, color: 'var(--ink-muted)' }}>Checkpoints</div>
               </div>
               <div style={{ background: 'var(--bg)', padding: '10px 12px', borderRadius: 12, border: '1px solid var(--line)' }}>
                 <div style={{ fontSize: 11, color: 'var(--ink-muted)', fontWeight: 600 }}>Distance Left</div>
-                <div style={{ fontSize: 17, fontWeight: 800, color: 'var(--brand)', marginTop: 2 }}>
+                <div style={{ fontSize: 'var(--text-h3)', fontWeight: 800, color: 'var(--brand)', marginTop: 2 }}>
                   {Math.max(0, goal.target - displayProgress).toFixed(1)}
                 </div>
                 <div style={{ fontSize: 10.5, color: 'var(--ink-muted)' }}>{goal.unit} remaining</div>
@@ -2350,7 +2350,7 @@ function GoalJourneyContent() {
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-                  <h3 style={{ fontSize: 17, fontWeight: 800, color: 'var(--ink)', margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <h3 style={{ fontSize: 'var(--text-h3)', fontWeight: 800, color: 'var(--ink)', margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
                     <FiEdit2 style={{ color: 'var(--brand)', fontSize: 17 }} />
                     <span>Edit Progress Log</span>
                   </h3>
@@ -2361,7 +2361,7 @@ function GoalJourneyContent() {
                       background: 'transparent',
                       border: 'none',
                       color: 'var(--ink-muted)',
-                      fontSize: 18,
+                      fontSize: 'var(--text-h3)',
                       cursor: 'pointer',
                       display: 'flex',
                       alignItems: 'center',
@@ -2390,7 +2390,7 @@ function GoalJourneyContent() {
                         border: '1.5px solid var(--line)',
                         background: 'var(--bg)',
                         color: 'var(--ink)',
-                        fontSize: 15,
+                        fontSize: 'var(--text-body)',
                         outline: 'none',
                       }}
                     />
@@ -2412,7 +2412,7 @@ function GoalJourneyContent() {
                         border: '1.5px solid var(--line)',
                         background: 'var(--bg)',
                         color: 'var(--ink)',
-                        fontSize: 14,
+                        fontSize: 'var(--text-body)',
                         outline: 'none',
                       }}
                     />
@@ -2430,7 +2430,7 @@ function GoalJourneyContent() {
                         padding: '12px',
                         borderRadius: 10,
                         fontWeight: 700,
-                        fontSize: 14,
+                        fontSize: 'var(--text-body)',
                         cursor: savingLog ? 'not-allowed' : 'pointer',
                         opacity: savingLog ? 0.7 : 1,
                       }}
@@ -2447,7 +2447,7 @@ function GoalJourneyContent() {
                         padding: '12px 18px',
                         borderRadius: 10,
                         fontWeight: 600,
-                        fontSize: 14,
+                        fontSize: 'var(--text-body)',
                         cursor: 'pointer',
                       }}
                     >
@@ -2506,7 +2506,7 @@ function GoalJourneyContent() {
                       background: 'transparent',
                       border: 'none',
                       color: 'var(--ink-muted)',
-                      fontSize: 20,
+                      fontSize: 'var(--text-h2)',
                       cursor: 'pointer',
                       display: 'flex',
                       alignItems: 'center',
@@ -2517,11 +2517,11 @@ function GoalJourneyContent() {
                 </div>
 
                 {loadingProfile ? (
-                  <div style={{ padding: '40px 0', textAlign: 'center', color: 'var(--ink-muted)', fontSize: 14 }}>
+                  <div style={{ padding: '40px 0', textAlign: 'center', color: 'var(--ink-muted)', fontSize: 'var(--text-body)' }}>
                     Loading participant profile...
                   </div>
                 ) : inspectedProfile?.error ? (
-                  <div style={{ padding: '24px 0', textAlign: 'center', color: '#f87171', fontSize: 14 }}>
+                  <div style={{ padding: '24px 0', textAlign: 'center', color: '#f87171', fontSize: 'var(--text-body)' }}>
                     {inspectedProfile.error}
                   </div>
                 ) : inspectedProfile?.user ? (
@@ -2556,7 +2556,7 @@ function GoalJourneyContent() {
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              fontSize: 22,
+                              fontSize: 'var(--text-h2)',
                               fontWeight: 800,
                             }}
                           >
@@ -2566,10 +2566,10 @@ function GoalJourneyContent() {
                       </div>
 
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <h3 style={{ fontSize: 18, fontWeight: 800, color: 'var(--ink)', margin: 0, wordBreak: 'break-word' }}>
+                        <h3 style={{ fontSize: 'var(--text-h3)', fontWeight: 800, color: 'var(--ink)', margin: 0, wordBreak: 'break-word' }}>
                           {inspectedProfile.user.name}
                         </h3>
-                        <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--brand)', marginTop: 2 }}>
+                        <div style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--brand)', marginTop: 2 }}>
                           @{inspectedProfile.user.username}
                         </div>
                       </div>
@@ -2585,19 +2585,19 @@ function GoalJourneyContent() {
                     {/* Mini Stats */}
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 'clamp(6px, 1.5vw, 8px)' }}>
                       <div style={{ background: 'var(--bg)', padding: '10px 6px', borderRadius: 10, border: '1px solid var(--line)', textAlign: 'center' }}>
-                        <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--ink)' }}>
+                        <div style={{ fontSize: 'var(--text-h3)', fontWeight: 800, color: 'var(--ink)' }}>
                           {inspectedProfile.stats?.totalGoals || 0}
                         </div>
                         <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>Total Goals</div>
                       </div>
                       <div style={{ background: 'var(--bg)', padding: '10px 6px', borderRadius: 10, border: '1px solid var(--line)', textAlign: 'center' }}>
-                        <div style={{ fontSize: 16, fontWeight: 800, color: '#3fcf8e' }}>
+                        <div style={{ fontSize: 'var(--text-h3)', fontWeight: 800, color: '#3fcf8e' }}>
                           {inspectedProfile.stats?.completedGoals || 0}
                         </div>
                         <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>Completed</div>
                       </div>
                       <div style={{ background: 'var(--bg)', padding: '10px 6px', borderRadius: 10, border: '1px solid var(--line)', textAlign: 'center' }}>
-                        <div style={{ fontSize: 16, fontWeight: 800, color: '#f59e0b' }}>
+                        <div style={{ fontSize: 'var(--text-h3)', fontWeight: 800, color: '#f59e0b' }}>
                           {inspectedProfile.stats?.activeGoals || 0}
                         </div>
                         <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>Active</div>
@@ -2718,7 +2718,7 @@ function GoalJourneyContent() {
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        fontSize: 18,
+                        fontSize: 'var(--text-h3)',
                         flexShrink: 0,
                       }}
                     >
@@ -2741,7 +2741,7 @@ function GoalJourneyContent() {
                       background: 'none',
                       border: 'none',
                       color: 'var(--ink-muted)',
-                      fontSize: 18,
+                      fontSize: 'var(--text-h3)',
                       cursor: 'pointer',
                       padding: 4,
                     }}
@@ -2828,7 +2828,7 @@ function GoalJourneyContent() {
                         border: '1.5px solid var(--line)',
                         background: 'var(--bg)',
                         color: 'var(--ink)',
-                        fontSize: 15,
+                        fontSize: 'var(--text-body)',
                         outline: 'none',
                         minHeight: 46,
                         boxSizing: 'border-box',
@@ -2864,7 +2864,7 @@ function GoalJourneyContent() {
                         padding: '12px',
                         borderRadius: 10,
                         fontWeight: 700,
-                        fontSize: 14,
+                        fontSize: 'var(--text-body)',
                         cursor: savingExtension || !newEndDate ? 'not-allowed' : 'pointer',
                         opacity: savingExtension || !newEndDate ? 0.6 : 1,
                         minHeight: 44,

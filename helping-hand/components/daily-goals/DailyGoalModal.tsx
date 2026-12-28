@@ -142,10 +142,10 @@ export default function DailyGoalModal({
               }}
             >
               <div>
-                <h2 style={{ fontSize: 21, fontWeight: 800, letterSpacing: '-0.4px' }}>
+                <h2 style={{ fontSize: 'var(--text-h2)', fontWeight: 800, letterSpacing: '-0.4px' }}>
                   {mode === 'create' ? 'New Daily Goal' : 'Edit Daily Goal'}
                 </h2>
-                <p style={{ fontSize: 13.5, color: 'var(--ink-muted)', marginTop: 3 }}>
+                <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-muted)', marginTop: 3 }}>
                   Repeats every day. Track incrementally or mark done in one tap.
                 </p>
               </div>
@@ -217,7 +217,7 @@ export default function DailyGoalModal({
                     border: '1px solid var(--line-strong)',
                     background: 'var(--surface-raised)',
                     color: 'var(--ink)',
-                    fontSize: 14.5,
+                    fontSize: 'var(--text-body)',
                     outline: 'none',
                   }}
                 />
@@ -245,7 +245,7 @@ export default function DailyGoalModal({
                     border: '1px solid var(--line)',
                     background: 'var(--surface-raised)',
                     color: 'var(--ink)',
-                    fontSize: 14,
+                    fontSize: 'var(--text-body)',
                     outline: 'none',
                   }}
                 />
@@ -275,7 +275,7 @@ export default function DailyGoalModal({
                       border: '1px solid var(--line-strong)',
                       background: 'var(--surface-raised)',
                       color: 'var(--ink)',
-                      fontSize: 14.5,
+                      fontSize: 'var(--text-body)',
                       fontWeight: 700,
                       outline: 'none',
                     }}
@@ -302,7 +302,7 @@ export default function DailyGoalModal({
                       border: '1px solid var(--line-strong)',
                       background: 'var(--surface-raised)',
                       color: 'var(--ink)',
-                      fontSize: 14.5,
+                      fontSize: 'var(--text-body)',
                       outline: 'none',
                     }}
                   />
@@ -405,7 +405,7 @@ export default function DailyGoalModal({
                     border: '1px solid var(--line)',
                     background: 'transparent',
                     color: 'var(--ink-muted)',
-                    fontSize: 14,
+                    fontSize: 'var(--text-body)',
                     fontWeight: 600,
                     cursor: submitting ? 'not-allowed' : 'pointer',
                   }}
@@ -421,7 +421,7 @@ export default function DailyGoalModal({
                     border: 'none',
                     background: 'var(--brand-gradient)',
                     color: '#fff',
-                    fontSize: 14,
+                    fontSize: 'var(--text-body)',
                     fontWeight: 700,
                     cursor: submitting ? 'not-allowed' : 'pointer',
                     display: 'inline-flex',
