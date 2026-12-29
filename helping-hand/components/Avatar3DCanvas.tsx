@@ -103,6 +103,7 @@ export default function Avatar3DCanvas({
   focusMode = 'full',
   focusSignal = 0,
 }: Avatar3DCanvasProps) {
+  const studioRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const partsRef = useRef<AvatarParts | null>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
@@ -140,6 +141,8 @@ export default function Avatar3DCanvas({
   const waveRef = useRef({ active: false, time: 0 });
   const bounceRef = useRef(0);
   const isDraggingRef = useRef(false);
+  const isPinchingRef = useRef(false);
+  const pinchDistRef = useRef(0);
   const previousPointerRef = useRef({ x: 0, y: 0 });
   const rotationTargetRef = useRef({ y: 0, x: 0 });
   const gazeTargetRef = useRef({ x: 0, y: 0 });
@@ -464,8 +467,79 @@ export default function Avatar3DCanvas({
     hasMountedRef.current = true;
   }, [config.auraEffect, config.tone]);
 
-  /* ── D. Drag to rotate + hover gaze + wheel zoom ── */
+  /* ── D. Drag to rotate + hover gaze + non-passive wheel & pinch zoom ── */
+  const applyZoomDelta = (delta: number) => {
+    const nextZoom = THREE.MathUtils.clamp(
+      camTargetRef.current.zoom + delta,
+      0.46,
+      1.45
+    );
+    camTargetRef.current.zoom = nextZoom;
+    // Gently aim camera toward face as user zooms close
+    const faceBlend = THREE.MathUtils.clamp((0.88 - nextZoom) / 0.4, 0, 1);
+    camTargetRef.current.centerY = THREE.MathUtils.lerp(FRAME_CENTER_Y, 0.68, faceBlend);
+  };
+
+  useEffect(() => {
+    const studio = studioRef.current;
+    if (!studio) return;
+
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      applyZoomDelta(e.deltaY * 0.0012);
+    };
+
+    const getTouchDist = (t: TouchList) => {
+      const dx = t[0].clientX - t[1].clientX;
+      const dy = t[0].clientY - t[1].clientY;
+      return Math.hypot(dx, dy);
+    };
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        isPinchingRef.current = true;
+        isDraggingRef.current = false;
+        pinchDistRef.current = getTouchDist(e.touches);
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length === 2 && isPinchingRef.current) {
+        e.preventDefault();
+        e.stopPropagation();
+        const dist = getTouchDist(e.touches);
+        const diff = pinchDistRef.current - dist;
+        pinchDistRef.current = dist;
+        applyZoomDelta(diff * 0.0038);
+      }
+    };
+
+    const onTouchEnd = (e: TouchEvent) => {
+      if (e.touches.length < 2) {
+        isPinchingRef.current = false;
+      }
+    };
+
+    studio.addEventListener('wheel', onWheel, { passive: false });
+    studio.addEventListener('touchstart', onTouchStart, { passive: false });
+    studio.addEventListener('touchmove', onTouchMove, { passive: false });
+    studio.addEventListener('touchend', onTouchEnd);
+    studio.addEventListener('touchcancel', onTouchEnd);
+
+    return () => {
+      studio.removeEventListener('wheel', onWheel);
+      studio.removeEventListener('touchstart', onTouchStart);
+      studio.removeEventListener('touchmove', onTouchMove);
+      studio.removeEventListener('touchend', onTouchEnd);
+      studio.removeEventListener('touchcancel', onTouchEnd);
+    };
+  }, []);
+
   const handlePointerDown = (clientX: number, clientY: number) => {
+    if (isPinchingRef.current) return;
     isDraggingRef.current = true;
     previousPointerRef.current = { x: clientX, y: clientY };
   };
@@ -478,7 +552,7 @@ export default function Avatar3DCanvas({
       gazeTargetRef.current = { x: nx, y: ny };
     }
 
-    if (!isDraggingRef.current) return;
+    if (!isDraggingRef.current || isPinchingRef.current) return;
     const dx = e.clientX - previousPointerRef.current.x;
     const dy = e.clientY - previousPointerRef.current.y;
     const target = rotationTargetRef.current;
@@ -494,19 +568,6 @@ export default function Avatar3DCanvas({
   const handlePointerLeave = () => {
     isDraggingRef.current = false;
     gazeTargetRef.current = { x: 0, y: 0 };
-  };
-
-  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    const nextZoom = THREE.MathUtils.clamp(
-      camTargetRef.current.zoom + e.deltaY * 0.0012,
-      0.46,
-      1.45
-    );
-    camTargetRef.current.zoom = nextZoom;
-    // Gently aim camera toward face as user zooms close
-    const faceBlend = THREE.MathUtils.clamp((0.88 - nextZoom) / 0.4, 0, 1);
-    camTargetRef.current.centerY = THREE.MathUtils.lerp(FRAME_CENTER_Y, 0.68, faceBlend);
   };
 
   const triggerCelebrationSpin = () => {
@@ -545,16 +606,18 @@ export default function Avatar3DCanvas({
 
   return (
     <div
+      ref={studioRef}
       style={{
         position: 'relative',
         width: '100%',
         height: '100%',
-        minHeight: compact ? 220 : 340,
+        minHeight: compact ? 165 : 170,
         borderRadius: 24,
         overflow: 'hidden',
         background: currentTheme.bg,
         border: '1px solid var(--line)',
         touchAction: 'none',
+        overscrollBehavior: 'contain',
         userSelect: 'none',
         cursor: 'grab',
         transition: 'background 0.4s ease',
@@ -566,7 +629,6 @@ export default function Avatar3DCanvas({
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
       onPointerLeave={handlePointerLeave}
-      onWheel={handleWheel}
       onDoubleClick={triggerCelebrationSpin}
     >
       {/* Subtle studio grid horizon effect */}
@@ -584,14 +646,14 @@ export default function Avatar3DCanvas({
       />
 
       {/* Three.js canvas */}
-      <div ref={containerRef} style={{ position: 'absolute', inset: 0 }} />
+      <div ref={containerRef} style={{ position: 'absolute', inset: 0, touchAction: 'none', overscrollBehavior: 'contain' }} />
 
       {/* Top-left badge */}
       <div
         style={{
           position: 'absolute',
-          top: compact ? 10 : 14,
-          left: compact ? 10 : 14,
+          top: compact ? 10 : 12,
+          left: compact ? 10 : 12,
           display: 'flex',
           gap: 6,
           alignItems: 'center',
@@ -599,13 +661,12 @@ export default function Avatar3DCanvas({
         }}
       >
         <span
+          className="avatar-studio-badge"
           style={{
             background: 'rgba(7, 25, 34, 0.78)',
             backdropFilter: 'blur(10px)',
             color: '#eaf6fa',
-            fontSize: compact ? 10 : 11,
             fontWeight: 800,
-            padding: compact ? '4px 9px' : '5px 11px',
             borderRadius: 20,
             border: '1px solid rgba(34, 211, 238, 0.28)',
             letterSpacing: '0.05em',
@@ -614,7 +675,7 @@ export default function Avatar3DCanvas({
             gap: 4,
           }}
         >
-          <HiSparkles style={{ color: config.tone, fontSize: compact ? 11 : 12 }} />
+          <HiSparkles style={{ color: config.tone, fontSize: compact ? 10 : 11 }} />
           <span>{badgeLabel}</span>
         </span>
       </div>
@@ -623,216 +684,229 @@ export default function Avatar3DCanvas({
       {!compact && (
         <div
           onPointerDown={(e) => e.stopPropagation()}
-          style={{ position: 'absolute', top: 14, right: 14, display: 'flex', gap: 6, pointerEvents: 'auto' }}
+          style={{ position: 'absolute', top: 12, right: 12, display: 'flex', gap: 6, pointerEvents: 'auto' }}
         >
           <button
             type="button"
+            className="avatar-studio-theme-btn"
             onClick={cycleStudioTheme}
             title="Switch Studio Lighting & Backdrop"
             style={{
               background: 'rgba(7, 25, 34, 0.78)',
               backdropFilter: 'blur(10px)',
               color: '#eaf6fa',
-              fontSize: 11,
               fontWeight: 700,
-              padding: '5px 11px',
               borderRadius: 20,
               border: '1px solid rgba(255, 255, 255, 0.16)',
               cursor: 'pointer',
               display: 'inline-flex',
               alignItems: 'center',
-              gap: 5,
+              gap: 4,
             }}
           >
-            <FiSun style={{ fontSize: 12, color: '#fbbf24' }} />
+            <FiSun style={{ fontSize: 11, color: '#fbbf24' }} />
             <span>{currentTheme.label}</span>
           </button>
         </div>
       )}
 
-      {/* Bottom control dock */}
-      {!hideDock && (
-      <div
-        className="avatar-dock"
-        onPointerDown={(e) => e.stopPropagation()}
-        style={{
-          position: 'absolute',
-          bottom: 14,
-          left: '50%',
-          transform: 'translateX(-50%)',
-          display: 'flex',
-          gap: 4,
-          alignItems: 'center',
-          background: 'rgba(7, 25, 34, 0.86)',
-          backdropFilter: 'blur(14px)',
-          padding: '5px 9px',
-          borderRadius: 30,
-          border: '1px solid rgba(34, 211, 238, 0.28)',
-          boxShadow: '0 8px 28px rgba(2, 10, 14, 0.45)',
-          pointerEvents: 'auto',
-          maxWidth: 'calc(100% - 20px)',
-        }}
-      >
-        <button
-          type="button"
-          onClick={() => setAutoRotate((r) => !r)}
-          title={autoRotate ? 'Stop Rotation' : 'Auto-Rotate 360°'}
-          style={{
-            background: autoRotate ? 'var(--brand)' : 'transparent',
-            color: '#fff',
-            border: 'none',
-            borderRadius: '50%',
-            width: 32,
-            height: 32,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            cursor: 'pointer',
-            fontSize: 13.5,
-            transition: 'background 0.2s ease',
-            flexShrink: 0,
-          }}
-        >
-          <FiRotateCw />
-        </button>
-
-        <button
-          type="button"
-          onClick={() => applyCameraPreset(camPreset === 'face' ? 'full' : 'face')}
-          title="Zoom Face Close-Up"
-          style={{
-            background: camPreset === 'face' ? `${config.tone}33` : 'transparent',
-            color: camPreset === 'face' ? config.tone : '#fff',
-            border: camPreset === 'face' ? `1px solid ${config.tone}66` : '1px solid transparent',
-            borderRadius: 20,
-            padding: '0 9px',
-            height: 32,
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 4,
-            cursor: 'pointer',
-            fontSize: 11.5,
-            fontWeight: 700,
-            whiteSpace: 'nowrap',
-            flexShrink: 0,
-          }}
-        >
-          <FiEye style={{ fontSize: 12.5 }} />
-          {!compact && <span>Face</span>}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => applyCameraPreset(camPreset === 'back' ? 'full' : 'back')}
-          title="Inspect Back Gear"
-          style={{
-            background: camPreset === 'back' ? `${config.tone}33` : 'transparent',
-            color: camPreset === 'back' ? config.tone : '#fff',
-            border: camPreset === 'back' ? `1px solid ${config.tone}66` : '1px solid transparent',
-            borderRadius: 20,
-            padding: '0 9px',
-            height: 32,
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 4,
-            cursor: 'pointer',
-            fontSize: 11.5,
-            fontWeight: 700,
-            whiteSpace: 'nowrap',
-            flexShrink: 0,
-          }}
-        >
-          <FiRefreshCw style={{ fontSize: 11.5 }} />
-          {!compact && <span>Back</span>}
-        </button>
-
-        <span style={{ width: 1, height: 18, background: 'rgba(255,255,255,0.14)', flexShrink: 0 }} />
-
-        <button
-          type="button"
-          onClick={triggerWave}
-          title="Wave Hello!"
-          style={{
-            background: 'transparent',
-            color: '#fff',
-            border: 'none',
-            borderRadius: 20,
-            padding: '0 9px',
-            height: 32,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            cursor: 'pointer',
-            fontSize: 11.5,
-            fontWeight: 700,
-            whiteSpace: 'nowrap',
-            flexShrink: 0,
-          }}
-        >
-          Wave
-        </button>
-
-        <button
-          type="button"
-          onClick={triggerCelebrationSpin}
-          title="Celebration Spin Jump!"
-          style={{
-            background: 'transparent',
-            color: '#fff',
-            border: 'none',
-            borderRadius: '50%',
-            width: 32,
-            height: 32,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            cursor: 'pointer',
-            fontSize: 13.5,
-            flexShrink: 0,
-          }}
-        >
-          <FiPlay />
-        </button>
-
-        <button
-          type="button"
-          onClick={() => applyCameraPreset('full')}
-          title="Reset Camera Front Angle"
-          style={{
-            background: 'transparent',
-            color: '#fff',
-            border: 'none',
-            borderRadius: '50%',
-            width: 32,
-            height: 32,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            cursor: 'pointer',
-            fontSize: 13.5,
-            flexShrink: 0,
-          }}
-        >
-          <FiMaximize2 />
-        </button>
-      </div>
-      )}
-
-      {/* Helper drag/zoom hint */}
-      {!compact && (
+      {/* Bottom control dock + non-overlapping centered hint */}
+      {(!hideDock || !compact) && (
         <div
-          className="hidden-mobile"
+          className="avatar-dock-row"
           style={{
             position: 'absolute',
-            bottom: 18,
-            right: 16,
-            color: currentTheme.id === 'studio' ? '#475569' : 'var(--ink-muted)',
-            fontSize: 10.5,
-            fontWeight: 600,
+            left: 10,
+            right: 10,
+            bottom: compact ? 10 : 8,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: 5,
             pointerEvents: 'none',
+            zIndex: 10,
           }}
         >
-          Drag · Scroll Zoom · Double-Click
+          {!hideDock && (
+            <div
+              className="avatar-dock"
+              onPointerDown={(e) => e.stopPropagation()}
+              style={{
+                display: 'inline-flex',
+                gap: 4,
+                alignItems: 'center',
+                background: 'rgba(7, 25, 34, 0.86)',
+                backdropFilter: 'blur(14px)',
+                padding: '4px 8px',
+                borderRadius: 30,
+                border: '1px solid rgba(34, 211, 238, 0.28)',
+                boxShadow: '0 8px 28px rgba(2, 10, 14, 0.45)',
+                pointerEvents: 'auto',
+                width: 'fit-content',
+                maxWidth: '100%',
+                overflowX: 'auto',
+                scrollbarWidth: 'none',
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => setAutoRotate((r) => !r)}
+                title={autoRotate ? 'Stop Rotation' : 'Auto-Rotate 360°'}
+                style={{
+                  background: autoRotate ? 'var(--brand)' : 'transparent',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: '50%',
+                  width: 30,
+                  height: 30,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  fontSize: 13,
+                  transition: 'background 0.2s ease',
+                  flexShrink: 0,
+                }}
+              >
+                <FiRotateCw />
+              </button>
+
+              <button
+                type="button"
+                className="avatar-dock-text-btn"
+                onClick={() => applyCameraPreset(camPreset === 'face' ? 'full' : 'face')}
+                title="Zoom Face Close-Up"
+                style={{
+                  background: camPreset === 'face' ? `${config.tone}33` : 'transparent',
+                  color: camPreset === 'face' ? config.tone : '#fff',
+                  border: camPreset === 'face' ? `1px solid ${config.tone}66` : '1px solid transparent',
+                  borderRadius: 20,
+                  padding: '0 9px',
+                  height: 30,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  cursor: 'pointer',
+                  fontSize: 'var(--text-xs)',
+                  fontWeight: 700,
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
+                }}
+              >
+                <FiEye style={{ fontSize: 12.5 }} />
+                {!compact && <span className="avatar-dock-label">Face</span>}
+              </button>
+
+              <button
+                type="button"
+                className="avatar-dock-text-btn"
+                onClick={() => applyCameraPreset(camPreset === 'back' ? 'full' : 'back')}
+                title="Inspect Back Gear"
+                style={{
+                  background: camPreset === 'back' ? `${config.tone}33` : 'transparent',
+                  color: camPreset === 'back' ? config.tone : '#fff',
+                  border: camPreset === 'back' ? `1px solid ${config.tone}66` : '1px solid transparent',
+                  borderRadius: 20,
+                  padding: '0 9px',
+                  height: 30,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  cursor: 'pointer',
+                  fontSize: 'var(--text-xs)',
+                  fontWeight: 700,
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
+                }}
+              >
+                <FiRefreshCw style={{ fontSize: 11.5 }} />
+                {!compact && <span className="avatar-dock-label">Back</span>}
+              </button>
+
+              <span style={{ width: 1, height: 18, background: 'rgba(255,255,255,0.14)', flexShrink: 0 }} />
+
+              <button
+                type="button"
+                className="avatar-dock-wave-btn"
+                onClick={triggerWave}
+                title="Wave Hello!"
+                style={{
+                  background: 'transparent',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: 20,
+                  padding: '0 9px',
+                  height: 30,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  fontSize: 'var(--text-xs)',
+                  fontWeight: 700,
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
+                }}
+              >
+                Wave
+              </button>
+
+              <button
+                type="button"
+                onClick={triggerCelebrationSpin}
+                title="Celebration Spin Jump!"
+                style={{
+                  background: 'transparent',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: '50%',
+                  width: 30,
+                  height: 30,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  fontSize: 13,
+                  flexShrink: 0,
+                }}
+              >
+                <FiPlay />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => applyCameraPreset('full')}
+                title="Reset Camera Front Angle"
+                style={{
+                  background: 'transparent',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: '50%',
+                  width: 30,
+                  height: 30,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  fontSize: 13,
+                  flexShrink: 0,
+                }}
+              >
+                <FiMaximize2 />
+              </button>
+            </div>
+          )}
+
+          {!compact && (
+            <div
+              className="hidden-mobile avatar-dock-hint"
+              style={{
+                color: currentTheme.id === 'studio' ? '#475569' : 'rgba(203, 213, 225, 0.7)',
+                pointerEvents: 'none',
+              }}
+            >
+              Drag · Scroll Zoom · Double-Click
+            </div>
+          )}
         </div>
       )}
     </div>

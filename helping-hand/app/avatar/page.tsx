@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
@@ -333,8 +333,9 @@ function ColorPaletteRow({
   glowColor?: string;
   size?: number;
 }) {
+  const responsiveSize = `clamp(${Math.max(24, size - 12)}px, 6.8vw, ${size}px)`;
   return (
-    <div style={{ display: 'flex', gap: 9, flexWrap: 'wrap', alignItems: 'center' }}>
+    <div style={{ display: 'flex', gap: 'clamp(6px, 1.8vw, 9px)', flexWrap: 'wrap', alignItems: 'center' }}>
       {swatches.map((sw) => {
         const isSelected = value.toLowerCase() === sw.color.toLowerCase();
         return (
@@ -345,8 +346,8 @@ function ColorPaletteRow({
             title={sw.label}
             aria-label={sw.label}
             style={{
-              width: size,
-              height: size,
+              width: responsiveSize,
+              height: responsiveSize,
               borderRadius: '50%',
               background: sw.color,
               border: isSelected ? `3px solid ${glowColor || 'var(--brand)'}` : '2px solid rgba(255,255,255,0.22)',
@@ -362,8 +363,8 @@ function ColorPaletteRow({
       <label
         title="Pick custom color"
         style={{
-          width: size,
-          height: size,
+          width: responsiveSize,
+          height: responsiveSize,
           borderRadius: '50%',
           background: 'conic-gradient(from 0deg, #f43f5e, #f59e0b, #10b981, #06b6d4, #8b5cf6, #ec4899, #f43f5e)',
           border: '2px solid rgba(255,255,255,0.35)',
@@ -423,6 +424,14 @@ export default function CustomAvatarStudioPage() {
   });
   const [saving, setSaving] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
+  const controlsBodyRef = useRef<HTMLDivElement>(null);
+
+  // Reset desktop editor scroll position smoothly when switching tabs
+  useEffect(() => {
+    if (controlsBodyRef.current) {
+      controlsBodyRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [activeTab]);
 
   const focusCamera = (mode: 'full' | 'face' | 'back') => {
     setCamFocus((prev) => ({ mode, signal: prev.signal + 1 }));
@@ -517,30 +526,18 @@ export default function CustomAvatarStudioPage() {
         style={{ maxWidth: 1240 }}
       >
         {/* Back Link & Header */}
-        <div style={{ marginBottom: 22 }}>
-          <Link
-            href="/goals"
-            style={{
-              color: 'var(--ink-muted)',
-              textDecoration: 'none',
-              fontSize: 'var(--text-body)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              marginBottom: 8,
-              fontWeight: 600,
-            }}
-          >
+        <div className="hh-avatar-studio-header">
+          <Link href="/goals" className="hh-avatar-studio-back">
             <FiArrowLeft />
             <span>Back to Goals</span>
           </Link>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 14 }}>
-            <div>
-              <h1 className="hh-page-title">
+          <div className="hh-avatar-studio-header-row">
+            <div style={{ minWidth: 0 }}>
+              <h1 className="hh-avatar-studio-title">
                 3D Avatar <span className="gradient-text">Studio</span>
               </h1>
-              <p className="hh-page-subtitle" style={{ marginTop: 5 }}>
+              <p className="hh-avatar-studio-subtitle">
                 Forge a custom hero with outfits, back gear, expressions, and live aura effects!
               </p>
             </div>
@@ -548,23 +545,10 @@ export default function CustomAvatarStudioPage() {
             <button
               type="button"
               onClick={handleRandomize}
-              style={{
-                background: 'var(--surface)',
-                color: 'var(--ink)',
-                border: '1.5px solid var(--brand-border)',
-                padding: '9px 18px',
-                borderRadius: 999,
-                fontSize: 13,
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 7,
-                minHeight: 40,
-                boxShadow: `0 0 18px ${avatar.tone}22`,
-              }}
+              className="hh-avatar-studio-surprise"
+              style={{ boxShadow: `0 0 18px ${avatar.tone}22` }}
             >
-              <FiShuffle style={{ fontSize: 14, color: avatar.tone }} />
+              <FiShuffle style={{ fontSize: 'clamp(11px, 2.8vw, 14px)', color: avatar.tone }} />
               <span>Surprise Me</span>
             </button>
           </div>
@@ -597,47 +581,36 @@ export default function CustomAvatarStudioPage() {
           )}
         </AnimatePresence>
 
-        {/* ── Main Studio Split Grid ── */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 420px), 1fr))',
-            gap: 24,
-            alignItems: 'start',
-          }}
-        >
-          {/* ── Left Column: 3D Viewport + Live Preview + Presets ── */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <div style={{ height: 'clamp(310px, 46svh, 520px)', position: 'relative' }}>
+        {/* ── Main Studio Split Grid (Desktop: 2-col · Mobile: sticky 3D preview + live controls below) ── */}
+        <div className="hh-avatar-studio-grid">
+          {/* ── 3D Viewport (sticky on mobile so live edits stay visible!) ── */}
+          <div className="hh-avatar-studio-preview">
+            <div className="hh-avatar-studio-stage">
               <Avatar3DCanvas
                 config={avatar}
                 focusMode={camFocus.mode}
                 focusSignal={camFocus.signal}
               />
             </div>
+          </div>
 
+          {/* ── Live 2D Preview + Curated Presets (left col on desktop, below controls on mobile) ── */}
+          <div className="hh-avatar-studio-extras">
             {/* Live 2D Roadmap Badge Preview */}
             <div
+              className="hh-avatar-studio-badge-card"
               style={{
-                background: 'var(--surface)',
                 border: `1px solid ${avatar.tone}44`,
-                borderRadius: 20,
-                padding: '14px 18px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: 12,
                 boxShadow: `0 0 24px ${avatar.tone}14`,
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <Avatar config={avatar} size={56} glow />
-                <div>
-                  <div style={{ fontSize: 'var(--text-body)', fontWeight: 800, color: 'var(--ink)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'clamp(8px, 2vw, 12px)', minWidth: 0 }}>
+                <Avatar config={avatar} size={46} glow />
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 'clamp(12px, 3vw, 14.5px)', fontWeight: 800, color: 'var(--ink)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {avatar.name || 'Unnamed Hero'}
                   </div>
-                  <div style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: 2 }}>
+                  <div style={{ fontSize: 'clamp(10px, 2.4vw, 11.5px)', color: 'var(--ink-muted)', marginTop: 1 }}>
                     2D Roadmap Pin & Leaderboard Preview
                   </div>
                 </div>
@@ -647,69 +620,56 @@ export default function CustomAvatarStudioPage() {
                 style={{
                   background: `${avatar.tone}22`,
                   color: avatar.tone,
-                  padding: '5px 12px',
+                  padding: 'clamp(3px, 1vw, 5px) clamp(9px, 2vw, 12px)',
                   borderRadius: 20,
-                  fontSize: 11.5,
+                  fontSize: 'clamp(9.5px, 2.4vw, 11.5px)',
                   fontWeight: 800,
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: 5,
+                  gap: 4,
                   border: `1px solid ${avatar.tone}44`,
+                  whiteSpace: 'nowrap',
                 }}
               >
-                <HiSparkles style={{ fontSize: 13 }} />
+                <HiSparkles style={{ fontSize: 12 }} />
                 <span>Live Sync</span>
               </span>
             </div>
 
             {/* Quick Inspiration Presets */}
-            <div
-              style={{
-                background: 'var(--surface)',
-                border: '1px solid var(--line)',
-                borderRadius: 20,
-                padding: '16px 18px',
-              }}
-            >
+            <div className="hh-avatar-studio-presets-card">
               <div
                 style={{
-                  fontSize: 11.5,
+                  fontSize: 'clamp(9.5px, 2.4vw, 11.5px)',
                   fontWeight: 800,
                   color: 'var(--ink-muted)',
-                  marginBottom: 10,
+                  marginBottom: 'clamp(7px, 1.5vw, 10px)',
                   textTransform: 'uppercase',
                   letterSpacing: '0.07em',
                 }}
               >
                 Curated Hero Archetypes
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 132px), 1fr))', gap: 8 }}>
+              <div className="hh-avatar-studio-presets-grid">
                 {PRESETS.map((p) => {
                   const isActive = avatar.name === p.name && avatar.clothingStyle === p.clothingStyle;
                   return (
                     <button
                       key={p.name}
                       type="button"
+                      className="hh-avatar-studio-preset-btn"
                       onClick={() => setAvatar({ ...p })}
                       style={{
                         background: isActive ? `${p.tone}1c` : 'var(--bg)',
                         border: `1.5px solid ${isActive ? p.tone : 'var(--line)'}`,
-                        borderRadius: 14,
-                        padding: '8px 10px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 9,
-                        cursor: 'pointer',
-                        textAlign: 'left',
-                        transition: 'all 0.2s ease',
                       }}
                     >
-                      <Avatar config={p} size={34} glow={isActive} />
+                      <Avatar config={p} size={30} glow={isActive} />
                       <div style={{ minWidth: 0 }}>
-                        <div style={{ fontSize: 12, fontWeight: 800, color: 'var(--ink)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        <div style={{ fontSize: 'clamp(10px, 2.5vw, 12px)', fontWeight: 800, color: 'var(--ink)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           {p.name}
                         </div>
-                        <div style={{ fontSize: 10, fontWeight: 600, color: p.tone, textTransform: 'capitalize' }}>
+                        <div style={{ fontSize: 'clamp(9px, 2.2vw, 10.5px)', fontWeight: 600, color: p.tone, textTransform: 'capitalize', opacity: 0.9, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           {p.clothingStyle} · {p.backGear !== 'none' ? p.backGear : p.auraEffect}
                         </div>
                       </div>
@@ -720,133 +680,86 @@ export default function CustomAvatarStudioPage() {
             </div>
           </div>
 
-          {/* ── Right Column: Studio Controls Panel ── */}
-          <div
-            style={{
-              background: 'var(--surface)',
-              border: '1px solid var(--line)',
-              borderRadius: 'var(--card-radius)',
-              padding: 'clamp(14px, 3vw, 26px)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 'clamp(14px, 2.5vw, 20px)',
-              boxShadow: 'var(--card-shadow)',
-            }}
-          >
-            {/* Hero Name */}
-            <div>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 800, color: 'var(--ink)', marginBottom: 7 }}>
-                <FiTag style={{ color: avatar.tone }} />
-                <span>Companion Hero Name</span>
-              </label>
-              <input
-                type="text"
-                value={avatar.name}
-                maxLength={30}
-                onChange={(e) => setAvatar((a) => ({ ...a, name: e.target.value }))}
-                placeholder="Give your companion a name (e.g. Astra)"
-                style={{
-                  width: '100%',
-                  padding: '11px 15px',
-                  borderRadius: 12,
-                  border: '1.5px solid var(--line)',
-                  background: 'var(--bg)',
-                  color: 'var(--ink)',
-                  fontSize: 'var(--text-body)',
-                  fontWeight: 600,
-                  outline: 'none',
-                  minHeight: 44,
-                }}
-              />
+          {/* ── Right Column: Studio Controls Panel (pinned header/footer + scrollable middle on desktop) ── */}
+          <div className="hh-avatar-studio-controls">
+            {/* Pinned Top: Hero Name + 5-Tab Navigation */}
+            <div className="hh-avatar-studio-controls-top">
+              <div>
+                <label className="hh-avatar-studio-label">
+                  <FiTag style={{ color: avatar.tone }} />
+                  <span>Companion Hero Name</span>
+                </label>
+                <input
+                  type="text"
+                  className="hh-avatar-studio-input"
+                  value={avatar.name}
+                  maxLength={30}
+                  onChange={(e) => setAvatar((a) => ({ ...a, name: e.target.value }))}
+                  placeholder="Give your companion a name (e.g. Astra)"
+                />
+              </div>
+
+              {/* 5-Tab Studio Navigation */}
+              <div className="hh-avatar-studio-tabs">
+                {(
+                  [
+                    { id: 'style', label: 'Outfit', icon: FiShield },
+                    { id: 'hair', label: 'Hair', icon: FiSliders },
+                    { id: 'face', label: 'Face', icon: FiEye },
+                    { id: 'gear', label: 'Gear', icon: FiSmile },
+                    { id: 'aura', label: 'Aura', icon: FiZap },
+                  ] as const
+                ).map((tab) => {
+                  const isActive = activeTab === tab.id;
+                  const Icon = tab.icon;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      className="hh-avatar-studio-tab"
+                      onClick={() => setActiveTab(tab.id)}
+                      style={{
+                        border: isActive ? `1px solid ${avatar.tone}55` : '1px solid transparent',
+                        background: isActive ? 'var(--surface)' : 'transparent',
+                        color: isActive ? avatar.tone : 'var(--ink-muted)',
+                        fontWeight: isActive ? 800 : 600,
+                      }}
+                    >
+                      <Icon />
+                      <span>{tab.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            {/* 5-Tab Studio Navigation */}
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(5, minmax(0, 1fr))',
-                background: 'var(--bg)',
-                padding: 4,
-                borderRadius: 14,
-                border: '1px solid var(--line)',
-                gap: 3,
-              }}
-            >
-              {(
-                [
-                  { id: 'style', label: 'Outfit', icon: FiShield },
-                  { id: 'hair', label: 'Hair', icon: FiSliders },
-                  { id: 'face', label: 'Face', icon: FiEye },
-                  { id: 'gear', label: 'Gear', icon: FiSmile },
-                  { id: 'aura', label: 'Aura', icon: FiZap },
-                ] as const
-              ).map((tab) => {
-                const isActive = activeTab === tab.id;
-                const Icon = tab.icon;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => {
-                      setActiveTab(tab.id);
-                      if (tab.id === 'face') focusCamera('face');
-                      else if (tab.id === 'style' || tab.id === 'aura' || tab.id === 'hair') focusCamera('full');
-                    }}
-                    style={{
-                      padding: '8px 2px',
-                      borderRadius: 10,
-                      border: isActive ? `1px solid ${avatar.tone}55` : '1px solid transparent',
-                      background: isActive ? 'var(--surface)' : 'transparent',
-                      color: isActive ? avatar.tone : 'var(--ink-muted)',
-                      fontWeight: isActive ? 800 : 600,
-                      fontSize: 'clamp(10px, 2.2vw, 12px)',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      gap: 4,
-                      transition: 'all 0.2s ease',
-                      minHeight: 48,
-                      justifyContent: 'center',
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                    }}
-                  >
-                    <Icon style={{ fontSize: 16 }} />
-                    <span>{tab.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+            {/* Scrollable Options Body (desktop scrolls only here!) */}
+            <div ref={controlsBodyRef} className="hh-avatar-studio-controls-body">
 
             {/* ── TAB 1: OUTFIT & STYLE ── */}
             {activeTab === 'style' && (
-              <div style={{ display: 'grid', gap: 18 }}>
+              <div style={{ display: 'grid', gap: 16 }}>
                 <div>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)', marginBottom: 10 }}>
+                  <div className="hh-avatar-studio-section-title">
                     Hero Outfit
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 116px), 1fr))', gap: 8 }}>
+                  <div className="hh-avatar-studio-option-grid--cards">
                     {OUTFIT_STYLES.map((os) => {
                       const isSelected = (avatar.clothingStyle || 'hoodie') === os.id;
                       return (
                         <button
                           key={os.id}
                           type="button"
+                          className="hh-avatar-studio-card-btn"
                           onClick={() => setAvatar((a) => ({ ...a, clothingStyle: os.id }))}
                           style={{
-                            padding: '11px 10px',
-                            borderRadius: 13,
                             border: `1.5px solid ${isSelected ? avatar.tone : 'var(--line)'}`,
                             background: isSelected ? `${avatar.tone}1c` : 'var(--bg)',
                             color: isSelected ? avatar.tone : 'var(--ink)',
-                            cursor: 'pointer',
-                            textAlign: 'left',
-                            transition: 'all 0.15s ease',
                           }}
                         >
-                          <div style={{ fontSize: 12.5, fontWeight: 800 }}>{os.label}</div>
-                          <div style={{ fontSize: 10.5, color: 'var(--ink-muted)', marginTop: 2 }}>{os.sub}</div>
+                          <div className="hh-avatar-studio-card-title">{os.label}</div>
+                          <div className="hh-avatar-studio-card-sub">{os.sub}</div>
                         </button>
                       );
                     })}
@@ -854,7 +767,7 @@ export default function CustomAvatarStudioPage() {
                 </div>
 
                 <div>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)', marginBottom: 10 }}>
+                  <div className="hh-avatar-studio-section-title">
                     Outfit Base Color
                   </div>
                   <ColorPaletteRow
@@ -869,30 +782,25 @@ export default function CustomAvatarStudioPage() {
 
             {/* ── TAB 2: HAIR ── */}
             {activeTab === 'hair' && (
-              <div style={{ display: 'grid', gap: 18 }}>
+              <div style={{ display: 'grid', gap: 16 }}>
                 <div>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)', marginBottom: 10 }}>
+                  <div className="hh-avatar-studio-section-title">
                     Hairstyle Cut ({HAIR_STYLES.length})
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(104px, 1fr))', gap: 8 }}>
+                  <div className="hh-avatar-studio-option-grid">
                     {HAIR_STYLES.map((hs) => {
                       const isSelected = avatar.hairStyle === hs.id;
                       return (
                         <button
                           key={hs.id}
                           type="button"
+                          className="hh-avatar-studio-option-btn"
                           onClick={() => setAvatar((a) => ({ ...a, hairStyle: hs.id }))}
                           style={{
-                            padding: '10px 8px',
-                            borderRadius: 12,
                             border: `1.5px solid ${isSelected ? avatar.tone : 'var(--line)'}`,
                             background: isSelected ? `${avatar.tone}1c` : 'var(--bg)',
                             color: isSelected ? avatar.tone : 'var(--ink)',
                             fontWeight: isSelected ? 800 : 600,
-                            fontSize: 12,
-                            cursor: 'pointer',
-                            textAlign: 'center',
-                            minHeight: 42,
                           }}
                         >
                           {hs.label}
@@ -904,7 +812,7 @@ export default function CustomAvatarStudioPage() {
 
                 {avatar.hairStyle !== 'bald' && (
                   <div>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)', marginBottom: 10 }}>
+                    <div className="hh-avatar-studio-section-title">
                       Hair Color
                     </div>
                     <ColorPaletteRow
@@ -920,9 +828,9 @@ export default function CustomAvatarStudioPage() {
 
             {/* ── TAB 3: FACE, SCULPT & EXPRESSIONS ── */}
             {activeTab === 'face' && (
-              <div style={{ display: 'grid', gap: 18 }}>
+              <div style={{ display: 'grid', gap: 16 }}>
                 <div>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)', marginBottom: 10 }}>
+                  <div className="hh-avatar-studio-section-title">
                     Skin & Chassis Tone
                   </div>
                   <ColorPaletteRow
@@ -934,32 +842,27 @@ export default function CustomAvatarStudioPage() {
                 </div>
 
                 <div>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)', marginBottom: 10 }}>
+                  <div className="hh-avatar-studio-section-title">
                     Head Shape ({HEAD_SHAPES.length})
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))', gap: 8 }}>
+                  <div className="hh-avatar-studio-option-grid--cards">
                     {HEAD_SHAPES.map((hs) => {
                       const isSelected = (avatar.headShape || 'round') === hs.id;
                       return (
                         <button
                           key={hs.id}
                           type="button"
-                          onClick={() => {
-                            setAvatar((a) => ({ ...a, headShape: hs.id }));
-                            focusCamera('face');
-                          }}
+                          className="hh-avatar-studio-card-btn"
+                          onClick={() => setAvatar((a) => ({ ...a, headShape: hs.id }))}
                           style={{
-                            padding: '9px 8px',
-                            borderRadius: 12,
                             border: `1.5px solid ${isSelected ? avatar.tone : 'var(--line)'}`,
                             background: isSelected ? `${avatar.tone}1c` : 'var(--bg)',
                             color: isSelected ? avatar.tone : 'var(--ink)',
-                            cursor: 'pointer',
                             textAlign: 'center',
                           }}
                         >
-                          <div style={{ fontSize: 12, fontWeight: 800 }}>{hs.label}</div>
-                          <div style={{ fontSize: 10, color: 'var(--ink-muted)', marginTop: 1 }}>{hs.sub}</div>
+                          <div className="hh-avatar-studio-card-title">{hs.label}</div>
+                          <div className="hh-avatar-studio-card-sub">{hs.sub}</div>
                         </button>
                       );
                     })}
@@ -967,31 +870,23 @@ export default function CustomAvatarStudioPage() {
                 </div>
 
                 <div>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)', marginBottom: 10 }}>
+                  <div className="hh-avatar-studio-section-title">
                     Chin & Jawline ({CHIN_STYLES.length})
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(84px, 1fr))', gap: 8 }}>
+                  <div className="hh-avatar-studio-option-grid">
                     {CHIN_STYLES.map((cs) => {
                       const isSelected = (avatar.chinStyle || 'soft') === cs.id;
                       return (
                         <button
                           key={cs.id}
                           type="button"
-                          onClick={() => {
-                            setAvatar((a) => ({ ...a, chinStyle: cs.id }));
-                            focusCamera('face');
-                          }}
+                          className="hh-avatar-studio-option-btn"
+                          onClick={() => setAvatar((a) => ({ ...a, chinStyle: cs.id }))}
                           style={{
-                            padding: '9px 6px',
-                            borderRadius: 12,
                             border: `1.5px solid ${isSelected ? avatar.tone : 'var(--line)'}`,
                             background: isSelected ? `${avatar.tone}1c` : 'var(--bg)',
                             color: isSelected ? avatar.tone : 'var(--ink)',
                             fontWeight: isSelected ? 800 : 600,
-                            fontSize: 12,
-                            cursor: 'pointer',
-                            textAlign: 'center',
-                            minHeight: 40,
                           }}
                         >
                           {cs.label}
@@ -1002,31 +897,23 @@ export default function CustomAvatarStudioPage() {
                 </div>
 
                 <div>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)', marginBottom: 10 }}>
+                  <div className="hh-avatar-studio-section-title">
                     Nose Shape ({NOSE_STYLES.length})
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(92px, 1fr))', gap: 8 }}>
+                  <div className="hh-avatar-studio-option-grid">
                     {NOSE_STYLES.map((ns) => {
                       const isSelected = (avatar.noseStyle || 'button') === ns.id;
                       return (
                         <button
                           key={ns.id}
                           type="button"
-                          onClick={() => {
-                            setAvatar((a) => ({ ...a, noseStyle: ns.id }));
-                            focusCamera('face');
-                          }}
+                          className="hh-avatar-studio-option-btn"
+                          onClick={() => setAvatar((a) => ({ ...a, noseStyle: ns.id }))}
                           style={{
-                            padding: '9px 8px',
-                            borderRadius: 12,
                             border: `1.5px solid ${isSelected ? avatar.tone : 'var(--line)'}`,
                             background: isSelected ? `${avatar.tone}1c` : 'var(--bg)',
                             color: isSelected ? avatar.tone : 'var(--ink)',
                             fontWeight: isSelected ? 800 : 600,
-                            fontSize: 12,
-                            cursor: 'pointer',
-                            textAlign: 'center',
-                            minHeight: 40,
                           }}
                         >
                           {ns.label}
@@ -1037,31 +924,23 @@ export default function CustomAvatarStudioPage() {
                 </div>
 
                 <div>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)', marginBottom: 10 }}>
+                  <div className="hh-avatar-studio-section-title">
                     Eyebrow Style ({EYEBROW_STYLES.length})
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(84px, 1fr))', gap: 8 }}>
+                  <div className="hh-avatar-studio-option-grid">
                     {EYEBROW_STYLES.map((eb) => {
                       const isSelected = (avatar.eyebrowStyle || 'arched') === eb.id;
                       return (
                         <button
                           key={eb.id}
                           type="button"
-                          onClick={() => {
-                            setAvatar((a) => ({ ...a, eyebrowStyle: eb.id }));
-                            focusCamera('face');
-                          }}
+                          className="hh-avatar-studio-option-btn"
+                          onClick={() => setAvatar((a) => ({ ...a, eyebrowStyle: eb.id }))}
                           style={{
-                            padding: '9px 6px',
-                            borderRadius: 12,
                             border: `1.5px solid ${isSelected ? avatar.tone : 'var(--line)'}`,
                             background: isSelected ? `${avatar.tone}1c` : 'var(--bg)',
                             color: isSelected ? avatar.tone : 'var(--ink)',
                             fontWeight: isSelected ? 800 : 600,
-                            fontSize: 12,
-                            cursor: 'pointer',
-                            textAlign: 'center',
-                            minHeight: 40,
                           }}
                         >
                           {eb.label}
@@ -1072,7 +951,7 @@ export default function CustomAvatarStudioPage() {
                 </div>
 
                 <div>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)', marginBottom: 10 }}>
+                  <div className="hh-avatar-studio-section-title">
                     Eye Color
                   </div>
                   <ColorPaletteRow
@@ -1085,31 +964,23 @@ export default function CustomAvatarStudioPage() {
                 </div>
 
                 <div>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)', marginBottom: 10 }}>
+                  <div className="hh-avatar-studio-section-title">
                     Facial Expression (Live 3D)
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(100px, 1fr))', gap: 8 }}>
+                  <div className="hh-avatar-studio-option-grid">
                     {EXPRESSIONS.map((exp) => {
                       const isSelected = (avatar.expression || 'happy') === exp.id;
                       return (
                         <button
                           key={exp.id}
                           type="button"
-                          onClick={() => {
-                            setAvatar((a) => ({ ...a, expression: exp.id }));
-                            focusCamera('face');
-                          }}
+                          className="hh-avatar-studio-option-btn"
+                          onClick={() => setAvatar((a) => ({ ...a, expression: exp.id }))}
                           style={{
-                            padding: '10px 8px',
-                            borderRadius: 12,
                             border: `1.5px solid ${isSelected ? avatar.tone : 'var(--line)'}`,
                             background: isSelected ? `${avatar.tone}1c` : 'var(--bg)',
                             color: isSelected ? avatar.tone : 'var(--ink)',
                             fontWeight: isSelected ? 800 : 600,
-                            fontSize: 12,
-                            cursor: 'pointer',
-                            textAlign: 'center',
-                            minHeight: 42,
                           }}
                         >
                           {exp.label}
@@ -1123,33 +994,25 @@ export default function CustomAvatarStudioPage() {
 
             {/* ── TAB 4: GEAR (HEAD + BACK) ── */}
             {activeTab === 'gear' && (
-              <div style={{ display: 'grid', gap: 18 }}>
+              <div style={{ display: 'grid', gap: 16 }}>
                 <div>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)', marginBottom: 10 }}>
+                  <div className="hh-avatar-studio-section-title">
                     Headgear & Eyewear ({ACCESSORIES.length})
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(104px, 1fr))', gap: 8 }}>
+                  <div className="hh-avatar-studio-option-grid">
                     {ACCESSORIES.map((acc) => {
                       const isSelected = (avatar.accessory || 'none') === acc.id;
                       return (
                         <button
                           key={acc.id}
                           type="button"
-                          onClick={() => {
-                            setAvatar((a) => ({ ...a, accessory: acc.id }));
-                            focusCamera(acc.id === 'none' ? 'full' : 'face');
-                          }}
+                          className="hh-avatar-studio-option-btn"
+                          onClick={() => setAvatar((a) => ({ ...a, accessory: acc.id }))}
                           style={{
-                            padding: '10px 8px',
-                            borderRadius: 12,
                             border: `1.5px solid ${isSelected ? avatar.tone : 'var(--line)'}`,
                             background: isSelected ? `${avatar.tone}1c` : 'var(--bg)',
                             color: isSelected ? avatar.tone : 'var(--ink)',
                             fontWeight: isSelected ? 800 : 600,
-                            fontSize: 11.5,
-                            cursor: 'pointer',
-                            textAlign: 'center',
-                            minHeight: 42,
                           }}
                         >
                           {acc.label}
@@ -1160,31 +1023,26 @@ export default function CustomAvatarStudioPage() {
                 </div>
 
                 <div>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)', marginBottom: 6 }}>
-                    Back Gear ({BACK_GEAR.length}) <span style={{ color: 'var(--ink-subtle)', fontWeight: 600, fontSize: 11.5 }}>(auto-rotates to admire!)</span>
+                  <div className="hh-avatar-studio-section-title">
+                    Back Gear ({BACK_GEAR.length}) <span style={{ color: 'var(--ink-subtle)', fontWeight: 600, fontSize: 'var(--text-xs)' }}>(auto-rotates to admire!)</span>
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: 8 }}>
+                  <div className="hh-avatar-studio-option-grid">
                     {BACK_GEAR.map((bg) => {
                       const isSelected = (avatar.backGear || 'none') === bg.id;
                       return (
                         <button
                           key={bg.id}
                           type="button"
+                          className="hh-avatar-studio-option-btn"
                           onClick={() => {
                             setAvatar((a) => ({ ...a, backGear: bg.id }));
                             focusCamera(bg.id === 'none' ? 'full' : 'back');
                           }}
                           style={{
-                            padding: '10px 8px',
-                            borderRadius: 12,
                             border: `1.5px solid ${isSelected ? avatar.tone : 'var(--line)'}`,
                             background: isSelected ? `${avatar.tone}1c` : 'var(--bg)',
                             color: isSelected ? avatar.tone : 'var(--ink)',
                             fontWeight: isSelected ? 800 : 600,
-                            fontSize: 12,
-                            cursor: 'pointer',
-                            textAlign: 'center',
-                            minHeight: 42,
                           }}
                         >
                           {bg.label}
@@ -1198,12 +1056,12 @@ export default function CustomAvatarStudioPage() {
 
             {/* ── TAB 5: AURA & FX ── */}
             {activeTab === 'aura' && (
-              <div style={{ display: 'grid', gap: 18 }}>
+              <div style={{ display: 'grid', gap: 16 }}>
                 <div>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)', marginBottom: 5 }}>
+                  <div className="hh-avatar-studio-section-title" style={{ marginBottom: 4 }}>
                     Energy Accent & Glow Color
                   </div>
-                  <p style={{ fontSize: 12, color: 'var(--ink-muted)', marginBottom: 12 }}>
+                  <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)', marginBottom: 11 }}>
                     Lights up your pedestal, rim lighting, trim accents, gear glow, and roadmap pin!
                   </p>
                   <ColorPaletteRow
@@ -1216,29 +1074,26 @@ export default function CustomAvatarStudioPage() {
                 </div>
 
                 <div>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)', marginBottom: 10 }}>
+                  <div className="hh-avatar-studio-section-title">
                     Animated 3D Aura Effect
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(126px, 1fr))', gap: 8 }}>
+                  <div className="hh-avatar-studio-option-grid--cards">
                     {AURA_EFFECTS.map((fx) => {
                       const isSelected = (avatar.auraEffect || 'ring') === fx.id;
                       return (
                         <button
                           key={fx.id}
                           type="button"
+                          className="hh-avatar-studio-card-btn"
                           onClick={() => setAvatar((a) => ({ ...a, auraEffect: fx.id }))}
                           style={{
-                            padding: '11px 10px',
-                            borderRadius: 13,
                             border: `1.5px solid ${isSelected ? avatar.tone : 'var(--line)'}`,
                             background: isSelected ? `${avatar.tone}1c` : 'var(--bg)',
                             color: isSelected ? avatar.tone : 'var(--ink)',
-                            cursor: 'pointer',
-                            textAlign: 'left',
                           }}
                         >
-                          <div style={{ fontSize: 12.5, fontWeight: 800 }}>{fx.label}</div>
-                          <div style={{ fontSize: 10.5, color: 'var(--ink-muted)', marginTop: 2 }}>{fx.desc}</div>
+                          <div className="hh-avatar-studio-card-title">{fx.label}</div>
+                          <div className="hh-avatar-studio-card-sub">{fx.desc}</div>
                         </button>
                       );
                     })}
@@ -1246,102 +1101,53 @@ export default function CustomAvatarStudioPage() {
                 </div>
               </div>
             )}
+            </div>
 
-            {/* ── Save Actions ── */}
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 10,
-                marginTop: 6,
-                borderTop: '1px solid var(--line)',
-                paddingTop: 18,
-              }}
-            >
+            {/* ── Pinned Footer: Save Actions ── */}
+            <div className="hh-avatar-studio-controls-footer">
               {!authLoading && !user ? (
                 <>
                   <a
                     href="/auth/login?returnTo=%2Favatar"
-                    style={{
-                      width: '100%',
-                      padding: '14px 22px',
-                      borderRadius: 12,
-                      background: 'var(--brand-gradient)',
-                      color: '#fff',
-                      textDecoration: 'none',
-                      border: 'none',
-                      fontWeight: 800,
-                      fontSize: 'var(--text-body)',
-                      minHeight: 48,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 8,
-                      boxShadow: `0 6px 22px ${avatar.tone}44`,
-                    }}
+                    className="hh-avatar-studio-save-primary"
+                    style={{ boxShadow: `0 6px 22px ${avatar.tone}44` }}
                   >
-                    <FiLogIn style={{ fontSize: 18 }} />
+                    <FiLogIn style={{ fontSize: 'clamp(14px, 3.6vw, 17px)' }} />
                     <span>Sign In to Save Your Avatar</span>
                   </a>
-                  <p style={{ fontSize: 12, color: 'var(--ink-muted)', textAlign: 'center' }}>
+                  <p style={{ fontSize: 'clamp(10px, 2.5vw, 11.5px)', color: 'var(--ink-muted)', textAlign: 'center' }}>
                     Preview freely — sign in to save your companion & use it on goals.
                   </p>
                 </>
               ) : (
                 <>
                   <motion.button
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
+                    whileHover={{ scale: 1.015 }}
+                    whileTap={{ scale: 0.985 }}
                     type="button"
+                    className="hh-avatar-studio-save-primary"
                     onClick={() => handleSaveAvatar()}
                     disabled={saving || authLoading}
                     style={{
-                      width: '100%',
-                      padding: '14px 22px',
-                      borderRadius: 12,
-                      background: 'var(--brand-gradient)',
-                      color: '#fff',
-                      border: 'none',
-                      fontWeight: 800,
-                      fontSize: 'var(--text-body)',
                       cursor: saving || authLoading ? 'not-allowed' : 'pointer',
                       opacity: saving || authLoading ? 0.7 : 1,
-                      minHeight: 48,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 8,
                       boxShadow: `0 6px 22px ${avatar.tone}44`,
                     }}
                   >
-                    <FiCheck style={{ fontSize: 18 }} />
+                    <FiCheck style={{ fontSize: 'clamp(14px, 3.6vw, 17px)' }} />
                     <span>{saving ? 'Saving Companion...' : 'Save as Active Companion'}</span>
                   </motion.button>
 
                   <motion.button
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
+                    whileHover={{ scale: 1.015 }}
+                    whileTap={{ scale: 0.985 }}
                     type="button"
+                    className="hh-avatar-studio-save-secondary"
                     onClick={() => handleSaveAvatar('/goals/new')}
                     disabled={saving || authLoading}
-                    style={{
-                      width: '100%',
-                      padding: '12px 20px',
-                      borderRadius: 12,
-                      background: 'transparent',
-                      color: 'var(--ink)',
-                      border: '1.5px solid var(--line)',
-                      fontWeight: 700,
-                      fontSize: 13.5,
-                      cursor: saving || authLoading ? 'not-allowed' : 'pointer',
-                      minHeight: 44,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 8,
-                    }}
+                    style={{ cursor: saving || authLoading ? 'not-allowed' : 'pointer' }}
                   >
-                    <FiPlusCircle style={{ fontSize: 16, color: avatar.tone }} />
+                    <FiPlusCircle style={{ fontSize: 'clamp(13px, 3.4vw, 15px)', color: avatar.tone }} />
                     <span>Save & Create New Goal With This Avatar</span>
                   </motion.button>
                 </>
