@@ -418,3 +418,244 @@ export function AuthGateSkeleton() {
     </div>
   );
 }
+
+/* ── Conversations List Skeleton (/friends) ── */
+export function FriendsListSkeleton({ count = 6 }: { count?: number }) {
+  return (
+    <div
+      role="status"
+      aria-label="Loading conversations"
+      style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
+    >
+      {Array.from({ length: count }).map((_, i) => (
+        <div
+          key={i}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 11,
+            padding: '10px 12px',
+            borderRadius: 14,
+            background: i === 0 ? 'var(--brand-soft)' : 'transparent',
+            border: i === 0 ? '1px solid var(--brand-border)' : '1px solid transparent',
+          }}
+        >
+          <div style={{ position: 'relative', flexShrink: 0 }}>
+            <Skeleton width={44} height={44} radius="50%" />
+          </div>
+          <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 7 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <Skeleton width={i % 2 === 0 ? '56%' : '44%'} height={13} radius={6} />
+              <Skeleton width={36} height={10} radius={6} />
+            </div>
+            <Skeleton width={i % 3 === 0 ? '78%' : i % 3 === 1 ? '62%' : '86%'} height={11} radius={6} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ── Chat Thread Message Bubbles Skeleton (/friends) ── */
+const CHAT_SKELETON_BUBBLES: Array<{ mine: boolean; width: string; height: number; showTime?: boolean }> = [
+  { mine: false, width: '54%', height: 42 },
+  { mine: false, width: '38%', height: 34, showTime: true },
+  { mine: true, width: '48%', height: 44, showTime: true },
+  { mine: false, width: '64%', height: 58 },
+  { mine: true, width: '36%', height: 36 },
+  { mine: true, width: '56%', height: 48, showTime: true },
+  { mine: false, width: '46%', height: 40, showTime: true },
+  { mine: true, width: '60%', height: 44, showTime: true },
+];
+
+export function ChatMessagesSkeleton({ compact = false }: { compact?: boolean }) {
+  const items = compact ? CHAT_SKELETON_BUBBLES.slice(0, 6) : CHAT_SKELETON_BUBBLES;
+  return (
+    <div
+      role="status"
+      aria-label="Loading chat messages"
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 12,
+        width: '100%',
+        padding: '6px 2px',
+      }}
+    >
+      {/* Subtle date pill divider */}
+      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 4 }}>
+        <Skeleton width={88} height={22} radius={999} />
+      </div>
+
+      {items.map((bubble, i) => (
+        <div
+          key={i}
+          style={{
+            display: 'flex',
+            justifyContent: bubble.mine ? 'flex-end' : 'flex-start',
+            alignItems: 'flex-end',
+            gap: 8,
+            width: '100%',
+          }}
+        >
+          {!bubble.mine && (
+            <Skeleton width={26} height={26} radius="50%" />
+          )}
+          <div
+            style={{
+              width: bubble.width,
+              maxWidth: 380,
+              minWidth: 110,
+              padding: '10px 13px',
+              borderRadius: bubble.mine ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
+              background: bubble.mine ? 'rgba(6, 182, 212, 0.14)' : 'var(--surface-raised)',
+              border: bubble.mine ? '1px solid var(--brand-border)' : '1px solid var(--line)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 7,
+            }}
+          >
+            <Skeleton
+              width={bubble.height > 46 ? '92%' : '82%'}
+              height={11}
+              radius={6}
+            />
+            {bubble.height >= 42 && (
+              <Skeleton width="58%" height={11} radius={6} />
+            )}
+            {bubble.showTime && (
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 1 }}>
+                <Skeleton width={38} height={8} radius={4} />
+              </div>
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ── Full Friends & Live Chat Page Skeleton (/friends) ── */
+export function FriendsPageSkeleton() {
+  return (
+    <div
+      role="status"
+      aria-label="Loading friends and chat"
+      className="hh-page-main"
+      style={{ maxWidth: 1440 }}
+    >
+      {/* Header shimmer */}
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: 12,
+          marginBottom: 'clamp(14px, 2.2vw, 20px)',
+        }}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <Skeleton width={230} height={32} radius={10} />
+          <Skeleton width={310} height={14} radius={8} style={{ maxWidth: '75vw' }} />
+        </div>
+        <Skeleton width={175} height={34} radius={999} />
+      </div>
+
+      {/* Tabs shimmer */}
+      <div className="tabs-scroll" style={{ marginBottom: 18 }}>
+        <Skeleton width={124} height={42} radius={12} />
+        <Skeleton width={118} height={42} radius={12} />
+        <Skeleton width={112} height={42} radius={12} />
+        <Skeleton width={132} height={42} radius={12} />
+      </div>
+
+      {/* Split chat shell skeleton */}
+      <div className="hh-friends-skeleton-grid">
+        {/* Left conversations list */}
+        <div
+          style={{
+            background: 'var(--surface)',
+            border: '1px solid var(--line)',
+            borderRadius: 20,
+            padding: 14,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 12,
+            minHeight: 'min(68vh, 620px)',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '2px 4px' }}>
+            <Skeleton width={108} height={13} radius={6} />
+            <Skeleton width={56} height={26} radius={8} />
+          </div>
+          <FriendsListSkeleton count={7} />
+        </div>
+
+        {/* Center active chat window */}
+        <div
+          className="hh-friends-skeleton-chat"
+          style={{
+            background: 'var(--surface)',
+            border: '1px solid var(--line)',
+            borderRadius: 20,
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+            minHeight: 'min(68vh, 620px)',
+          }}
+        >
+          {/* Chat header */}
+          <div
+            style={{
+              padding: '12px 16px',
+              borderBottom: '1px solid var(--line)',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: 12,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <Skeleton width={40} height={40} radius="50%" />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <Skeleton width={128} height={14} radius={6} />
+                <Skeleton width={76} height={10} radius={6} />
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <Skeleton width={58} height={34} radius={10} />
+              <Skeleton width={34} height={34} radius={10} />
+            </div>
+          </div>
+
+          {/* Messages area */}
+          <div style={{ flex: 1, padding: 16, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
+            <ChatMessagesSkeleton />
+          </div>
+
+          {/* Composer bar */}
+          <div
+            style={{
+              borderTop: '1px solid var(--line)',
+              padding: '10px 14px 12px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 8,
+            }}
+          >
+            <div style={{ display: 'flex', gap: 6 }}>
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <Skeleton key={i} width={38} height={26} radius={999} />
+              ))}
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <Skeleton width="100%" height={42} radius={999} style={{ flex: 1 }} />
+              <Skeleton width={88} height={42} radius={999} />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

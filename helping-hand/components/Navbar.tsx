@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import Link, { useLinkStatus } from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Suspense, useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -43,6 +43,12 @@ interface MobileDrawerItem {
   icon: typeof FiHome;
   match: (pathname: string) => boolean;
   badge?: number;
+}
+
+function LinkPendingHint() {
+  const { pending } = useLinkStatus();
+  if (!pending) return null;
+  return <span aria-hidden="true" className="hh-nav-link-pending" />;
 }
 
 function DesktopNavLinks({ items }: { items: DesktopLinkItem[] }) {
@@ -91,6 +97,7 @@ function DesktopNavLinks({ items }: { items: DesktopLinkItem[] }) {
             )}
             <Icon className="hh-nav-tab-icon" />
             <span>{label}</span>
+            <LinkPendingHint />
             {liveDot && !(badge !== undefined && badge > 0) && (
               <span
                 title="Live updates connected"
@@ -712,7 +719,7 @@ export default function Navbar() {
         </nav>
       </header>
       {/* Spacer so page content never slips underneath the fixed full-width navbar */}
-      <div style={{ height: isCompact ? 60 : 70, width: '100%', flexShrink: 0 }} aria-hidden="true" />
+      <div className="hh-navbar-spacer" aria-hidden="true" />
     </>
   );
 }

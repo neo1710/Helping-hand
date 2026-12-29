@@ -21,7 +21,6 @@ import {
 } from 'react-icons/fi';
 import { HiSparkles } from 'react-icons/hi2';
 import { useUser } from '@auth0/nextjs-auth0/client';
-import Navbar from '@/components/Navbar';
 import Avatar, { AVATAR_CONFIGS } from '@/components/Avatar';
 import { resolveAvatarConfig } from '@/components/Avatar3DModal';
 import { GoalCardsSkeleton } from '@/components/Skeleton';
@@ -200,7 +199,6 @@ export default function GoalsPage() {
 
   return (
     <div style={{ minHeight: '100vh', background: 'transparent' }}>
-      <Navbar />
 
       <main
         className="hh-page-main"
@@ -218,9 +216,9 @@ export default function GoalsPage() {
           }}
         >
           <motion.div
-            initial={{ opacity: 0, x: -16 }}
+            initial={{ opacity: 0, x: -10 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.4 }}
+            transition={{ duration: 0.18 }}
           >
             <h1 className="hh-page-title" style={{ marginBottom: 4 }}>
               Goal Journeys
@@ -233,9 +231,9 @@ export default function GoalsPage() {
           </motion.div>
 
           <motion.div
-            initial={{ opacity: 0, x: 16 }}
+            initial={{ opacity: 0, x: 10 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.4 }}
+            transition={{ duration: 0.18 }}
             whileHover={{ scale: 1.03 }}
             whileTap={{ scale: 0.97 }}
           >
@@ -590,9 +588,9 @@ export default function GoalsPage() {
               return (
                 <motion.div
                   key={goal._id}
-                  initial={{ opacity: 0, y: 16 }}
+                  initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: idx * 0.04, duration: 0.3 }}
+                  transition={{ delay: Math.min(idx, 6) * 0.02, duration: 0.18 }}
                   whileHover={{ y: -4, boxShadow: '0 12px 32px rgba(0,0,0,0.3)' }}
                   style={{
                     background: 'var(--surface)',

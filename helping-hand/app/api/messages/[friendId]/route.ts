@@ -22,7 +22,13 @@ export async function GET(req: NextRequest, context: RouteContext) {
     await connectDB();
     const meId = String(currentUser._id);
 
-    const isFriend = await areFriends(meId, friendId);
+    const [isFriend, friend] = await Promise.all([
+      areFriends(meId, friendId),
+      User.findById(friendId)
+        .select('username name picture bio customAvatar')
+        .lean(),
+    ]);
+
     if (!isFriend) {
       return NextResponse.json(
         { error: 'You must be friends to view messages.' },
@@ -30,9 +36,6 @@ export async function GET(req: NextRequest, context: RouteContext) {
       );
     }
 
-    const friend = await User.findById(friendId)
-      .select('username name picture bio customAvatar')
-      .lean();
     if (!friend) {
       return NextResponse.json({ error: 'User not found.' }, { status: 404 });
     }
@@ -67,6 +70,7 @@ export async function GET(req: NextRequest, context: RouteContext) {
 
     return NextResponse.json(
       {
+        currentUserId: meId,
         conversationKey,
         friend: sanitizeUserSummary(friend),
         online: isUserOnline(friendId),

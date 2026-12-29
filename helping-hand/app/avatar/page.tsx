@@ -20,7 +20,6 @@ import {
 import { HiSparkles } from 'react-icons/hi2';
 import { useUser } from '@auth0/nextjs-auth0/client';
 import { FiLogIn } from 'react-icons/fi';
-import Navbar from '@/components/Navbar';
 import Avatar, { AvatarConfig } from '@/components/Avatar';
 import { Canvas3DSkeleton } from '@/components/Skeleton';
 import { useRealtime } from '@/components/RealtimeProvider';
@@ -519,7 +518,6 @@ export default function CustomAvatarStudioPage() {
 
   return (
     <div style={{ minHeight: '100vh', background: 'transparent', color: 'var(--ink)' }}>
-      <Navbar />
 
       <main
         className="hh-page-main"

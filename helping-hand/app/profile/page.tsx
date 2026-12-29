@@ -5,7 +5,6 @@ import dynamic from 'next/dynamic';
 import { motion } from 'framer-motion';
 import { FiTarget, FiAward, FiMail, FiArrowLeft, FiCheck, FiSmile, FiUsers } from 'react-icons/fi';
 import { useUser } from '@auth0/nextjs-auth0/client';
-import Navbar from '@/components/Navbar';
 import Avatar, { type AvatarConfig } from '@/components/Avatar';
 import { resolveAvatarConfig } from '@/components/Avatar3DModal';
 import { Canvas3DSkeleton, ProfileSkeleton } from '@/components/Skeleton';
@@ -181,8 +180,7 @@ export default function ProfilePage() {
   if (authLoading) {
     return (
       <div style={{ minHeight: '100vh', background: 'transparent' }}>
-        <Navbar />
-        <main style={{ maxWidth: 1000, margin: '0 auto', padding: 'clamp(16px, 3vw, 32px) clamp(14px, 3vw, 24px)' }}>
+                <main style={{ maxWidth: 1000, margin: '0 auto', padding: 'clamp(16px, 3vw, 32px) clamp(14px, 3vw, 24px)' }}>
           <ProfileSkeleton />
         </main>
       </div>
@@ -192,8 +190,7 @@ export default function ProfilePage() {
   if (!user) {
     return (
       <div style={{ minHeight: '100vh', background: 'transparent' }}>
-        <Navbar />
-        <div style={{ padding: '0 16px' }}>
+                <div style={{ padding: '0 16px' }}>
           <SignInPrompt
             title="Sign in to view your profile"
             description="Log in to manage your username, bio, custom avatar, and personal goal achievements."
@@ -206,8 +203,7 @@ export default function ProfilePage() {
 
   return (
     <div style={{ minHeight: '100vh', background: 'transparent' }}>
-      <Navbar />
-
+      
       <main
         className="hh-page-main"
         style={{ maxWidth: 840 }}

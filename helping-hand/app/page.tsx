@@ -14,7 +14,6 @@ import {
   FiCheckSquare,
 } from 'react-icons/fi';
 import { HiSparkles } from 'react-icons/hi2';
-import Navbar from '@/components/Navbar';
 import BrandLogo from '@/components/BrandLogo';
 import HeroShowcase from '@/components/HeroShowcase';
 import LandingAvatarShowcase3D from '@/components/LandingAvatarShowcase3D';
@@ -114,7 +113,6 @@ export default function HomePage() {
 
   return (
     <div style={{ minHeight: '100vh', background: 'transparent' }}>
-      <Navbar />
 
       {/* ── SPLIT HERO SECTION ── */}
       <section

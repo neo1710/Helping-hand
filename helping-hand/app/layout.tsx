@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Suspense } from 'react';
 import { Auth0Provider } from '@auth0/nextjs-auth0/client';
 import { RealtimeProvider } from '@/components/RealtimeProvider';
+import Navbar from '@/components/Navbar';
 import BottomNav from '@/components/BottomNav';
 import './globals.css';
 
@@ -48,6 +49,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body style={{ minHeight: '100vh', backgroundColor: 'var(--bg)', color: 'var(--ink)' }}>
         <Auth0Provider>
           <RealtimeProvider>
+            <Suspense fallback={<div className="hh-navbar-spacer" aria-hidden="true" />}>
+              <Navbar />
+            </Suspense>
             {children}
             <Suspense fallback={null}>
               <BottomNav />

@@ -23,18 +23,18 @@ export async function GET() {
     const me = currentUser._id;
     const meStr = String(me);
 
-    const relationships = await Friendship.find({
-      $or: [{ requester: me }, { recipient: me }],
-    })
-      .populate('requester', 'username name picture bio customAvatar')
-      .populate('recipient', 'username name picture bio customAvatar')
-      .sort({ updatedAt: -1 })
-      .lean();
-
-    // Gather unread counts grouped by sender
-    const unreadAgg = await Message.aggregate<{ _id: unknown; count: number }>([
-      { $match: { recipient: me, readAt: null } },
-      { $group: { _id: '$sender', count: { $sum: 1 } } },
+    const [relationships, unreadAgg] = await Promise.all([
+      Friendship.find({
+        $or: [{ requester: me }, { recipient: me }],
+      })
+        .populate('requester', 'username name picture bio customAvatar')
+        .populate('recipient', 'username name picture bio customAvatar')
+        .sort({ updatedAt: -1 })
+        .lean(),
+      Message.aggregate<{ _id: unknown; count: number }>([
+        { $match: { recipient: me, readAt: null } },
+        { $group: { _id: '$sender', count: { $sum: 1 } } },
+      ]),
     ]);
     const unreadMap = new Map<string, number>();
     let totalUnreadMessages = 0;

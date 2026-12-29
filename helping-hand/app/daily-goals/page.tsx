@@ -11,7 +11,6 @@ import {
   FiAlertCircle,
 } from 'react-icons/fi';
 import { useUser } from '@auth0/nextjs-auth0/client';
-import Navbar from '@/components/Navbar';
 import DailyGoalCard from '@/components/daily-goals/DailyGoalCard';
 import DailyGoalModal, { DailyGoalFormValues } from '@/components/daily-goals/DailyGoalModal';
 import { DAILY_GOAL_STARTERS, getDailyGoalIconOption } from '@/components/daily-goals/dailyGoalIcons';
@@ -243,8 +242,7 @@ export default function DailyGoalsPage() {
   if (authLoading) {
     return (
       <div style={{ minHeight: '100vh', background: 'transparent' }}>
-        <Navbar />
-        <main style={{ maxWidth: 1120, margin: '0 auto', padding: 'clamp(16px, 3vw, 32px) clamp(14px, 3vw, 24px)' }}>
+                <main style={{ maxWidth: 1120, margin: '0 auto', padding: 'clamp(16px, 3vw, 32px) clamp(14px, 3vw, 24px)' }}>
           <DailyGoalCardsSkeleton count={3} />
         </main>
       </div>
@@ -254,8 +252,7 @@ export default function DailyGoalsPage() {
   if (!user) {
     return (
       <div style={{ minHeight: '100vh', background: 'transparent' }}>
-        <Navbar />
-        <div style={{ padding: '0 16px' }}>
+                <div style={{ padding: '0 16px' }}>
           <SignInPrompt
             title="Sign in to track daily goals"
             description="Log in to create recurring habits, start focus timers, build streaks, and save your daily logs."
@@ -268,8 +265,7 @@ export default function DailyGoalsPage() {
 
   return (
     <div style={{ minHeight: '100vh', background: 'transparent' }}>
-      <Navbar />
-
+      
       <main
         className="hh-page-main"
         style={{ maxWidth: 1440 }}

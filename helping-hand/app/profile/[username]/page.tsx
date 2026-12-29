@@ -21,7 +21,6 @@ import {
   FiX,
   FiClock,
 } from 'react-icons/fi';
-import Navbar from '@/components/Navbar';
 import Avatar, { AvatarConfig } from '@/components/Avatar';
 import { Canvas3DSkeleton, ProfileSkeleton } from '@/components/Skeleton';
 import { useRealtime } from '@/components/RealtimeProvider';
@@ -194,8 +193,7 @@ function ProfileContent() {
   if (loading) {
     return (
       <div style={{ minHeight: '100vh', background: 'transparent', color: 'var(--ink)' }}>
-        <Navbar />
-        <main style={{ maxWidth: 1040, margin: '0 auto', padding: 'clamp(20px, 4vw, 36px) clamp(16px, 3vw, 24px) 80px' }}>
+                <main style={{ maxWidth: 1040, margin: '0 auto', padding: 'clamp(20px, 4vw, 36px) clamp(16px, 3vw, 24px) 80px' }}>
           <ProfileSkeleton />
         </main>
       </div>
@@ -205,8 +203,7 @@ function ProfileContent() {
   if (error || !data) {
     return (
       <div style={{ minHeight: '100vh', background: 'transparent', color: 'var(--ink)' }}>
-        <Navbar />
-        <main style={{ maxWidth: 840, margin: '60px auto', textAlign: 'center', padding: '0 20px' }}>
+                <main style={{ maxWidth: 840, margin: '60px auto', textAlign: 'center', padding: '0 20px' }}>
           <h2 style={{ fontSize: 'var(--text-h2)', marginBottom: 12 }}>{error || 'User not found'}</h2>
           <button
             type="button"
@@ -258,8 +255,7 @@ function ProfileContent() {
 
   return (
     <div style={{ minHeight: '100vh', background: 'transparent', color: 'var(--ink)' }}>
-      <Navbar />
-
+      
       <main
         className="hh-page-main"
         style={{ maxWidth: 1040 }}

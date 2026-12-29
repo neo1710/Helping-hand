@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link, { useLinkStatus } from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -23,6 +23,12 @@ interface NavTab {
   badge?: number;
   isCreate?: boolean;
   isProfile?: boolean;
+}
+
+function BottomNavPendingDot() {
+  const { pending } = useLinkStatus();
+  if (!pending) return null;
+  return <span aria-hidden="true" className="hh-bottom-nav-pending" />;
 }
 
 export default function BottomNav() {
@@ -182,6 +188,7 @@ export default function BottomNav() {
                       className="hh-bottom-nav-indicator"
                     />
                   )}
+                  <BottomNavPendingDot />
                 </Link>
               );
             })}

@@ -14,7 +14,6 @@ import {
   FiUserPlus,
 } from 'react-icons/fi';
 import { useUser } from '@auth0/nextjs-auth0/client';
-import Navbar from '@/components/Navbar';
 import Avatar, { type AvatarConfig } from '@/components/Avatar';
 import { resolveAvatarConfig } from '@/components/Avatar3DModal';
 import { NotificationsSkeleton } from '@/components/Skeleton';
@@ -209,8 +208,7 @@ export default function NotificationsPage() {
   if (authLoading) {
     return (
       <div style={{ minHeight: '100vh', background: 'transparent' }}>
-        <Navbar />
-        <main style={{ maxWidth: 900, margin: '0 auto', padding: 'clamp(16px, 3vw, 32px) clamp(14px, 3vw, 24px)' }}>
+                <main style={{ maxWidth: 900, margin: '0 auto', padding: 'clamp(16px, 3vw, 32px) clamp(14px, 3vw, 24px)' }}>
           <NotificationsSkeleton count={4} />
         </main>
       </div>
@@ -220,8 +218,7 @@ export default function NotificationsPage() {
   if (!user) {
     return (
       <div style={{ minHeight: '100vh', background: 'transparent' }}>
-        <Navbar />
-        <div style={{ padding: '0 16px' }}>
+                <div style={{ padding: '0 16px' }}>
           <SignInPrompt
             title="Sign in to view notifications"
             description="Log in to manage your goal invitations, incoming join requests, and sent requests."
@@ -234,8 +231,7 @@ export default function NotificationsPage() {
 
   return (
     <div style={{ minHeight: '100vh', background: 'transparent' }}>
-      <Navbar />
-
+      
       <main
         className="hh-page-main"
         style={{ maxWidth: 860 }}

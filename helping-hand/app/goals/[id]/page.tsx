@@ -25,7 +25,6 @@ import {
   FiPlusCircle,
   FiTarget,
 } from 'react-icons/fi';
-import Navbar from '@/components/Navbar';
 import Avatar, { AvatarConfig } from '@/components/Avatar';
 import GoalJourneyMap, { CheckpointRewardItem } from '@/components/GoalJourneyMap';
 import { GoalJourneySkeleton } from '@/components/Skeleton';
@@ -128,8 +127,7 @@ export default function GoalJourneyPage() {
     <Suspense
       fallback={
         <div style={{ minHeight: '100vh', background: 'transparent' }}>
-          <Navbar />
-          <GoalJourneySkeleton />
+                    <GoalJourneySkeleton />
         </div>
       }
     >
@@ -491,8 +489,7 @@ function GoalJourneyContent() {
   if (loading) {
     return (
       <div style={{ minHeight: '100vh', background: 'transparent' }}>
-        <Navbar />
-        <GoalJourneySkeleton />
+                <GoalJourneySkeleton />
       </div>
     );
   }
@@ -500,8 +497,7 @@ function GoalJourneyContent() {
   if (authRequired) {
     return (
       <div style={{ minHeight: '100vh', background: 'transparent', color: 'var(--ink)' }}>
-        <Navbar />
-        <div style={{ padding: '0 16px' }}>
+                <div style={{ padding: '0 16px' }}>
           <SignInPrompt
             title="Sign in to view this goal"
             description="This goal is private or requires an account. Please sign in to view your journey and log progress."
@@ -514,8 +510,7 @@ function GoalJourneyContent() {
   if (error || !goal) {
     return (
       <div style={{ minHeight: '100vh', background: 'transparent', color: 'var(--ink)' }}>
-        <Navbar />
-        <main style={{ maxWidth: 800, margin: '60px auto', textAlign: 'center', padding: '0 20px' }}>
+                <main style={{ maxWidth: 800, margin: '60px auto', textAlign: 'center', padding: '0 20px' }}>
           <h2 style={{ fontSize: 'var(--text-h2)', marginBottom: 12 }}>{error || 'Goal not found'}</h2>
           <Link
             href="/goals"
@@ -632,8 +627,7 @@ function GoalJourneyContent() {
 
   return (
     <div style={{ minHeight: '100vh', background: 'transparent', color: 'var(--ink)' }}>
-      <Navbar />
-
+      
       <main
         style={{
           maxWidth: '100%',

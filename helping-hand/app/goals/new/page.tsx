@@ -19,7 +19,6 @@ import {
 } from 'react-icons/fi';
 import { HiSparkles } from 'react-icons/hi2';
 import { useUser } from '@auth0/nextjs-auth0/client';
-import Navbar from '@/components/Navbar';
 import Avatar, { AvatarConfig } from '@/components/Avatar';
 import { SignInPrompt } from '@/components/AuthGate';
 import { AuthGateSkeleton } from '@/components/Skeleton';
@@ -241,8 +240,7 @@ export default function NewGoalPage() {
   if (authLoading) {
     return (
       <div style={{ minHeight: '100vh', background: 'transparent' }}>
-        <Navbar />
-        <AuthGateSkeleton />
+                <AuthGateSkeleton />
       </div>
     );
   }
@@ -250,8 +248,7 @@ export default function NewGoalPage() {
   if (!user) {
     return (
       <div style={{ minHeight: '100vh', background: 'transparent' }}>
-        <Navbar />
-        <div style={{ padding: '0 16px' }}>
+                <div style={{ padding: '0 16px' }}>
           <SignInPrompt
             title="Sign in to create a goal"
             description="Log in or create an account to launch personal, collaborative, competitive, or open goals with your 3D companion."
@@ -264,8 +261,7 @@ export default function NewGoalPage() {
 
   return (
     <div style={{ minHeight: '100vh', background: 'transparent' }}>
-      <Navbar />
-
+      
       <main
         className="hh-page-main"
         style={{ maxWidth: 860 }}

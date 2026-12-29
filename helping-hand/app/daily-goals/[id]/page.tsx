@@ -21,7 +21,6 @@ import {
   FiClock,
 } from 'react-icons/fi';
 import { useUser } from '@auth0/nextjs-auth0/client';
-import Navbar from '@/components/Navbar';
 import DailyGoalTimer from '@/components/daily-goals/DailyGoalTimer';
 import DailyGoalModal, { DailyGoalFormValues } from '@/components/daily-goals/DailyGoalModal';
 import { getDailyGoalIconOption } from '@/components/daily-goals/dailyGoalIcons';
@@ -42,8 +41,7 @@ export default function DailyGoalDetailPage() {
     <Suspense
       fallback={
         <div style={{ minHeight: '100vh', background: 'transparent' }}>
-          <Navbar />
-          <main style={{ maxWidth: 1080, margin: '0 auto', padding: '32px 24px' }}>
+                    <main style={{ maxWidth: 1080, margin: '0 auto', padding: '32px 24px' }}>
             <DailyGoalDetailSkeleton />
           </main>
         </div>
@@ -237,8 +235,7 @@ function DailyGoalDetailContent() {
   if (authLoading) {
     return (
       <div style={{ minHeight: '100vh', background: 'transparent' }}>
-        <Navbar />
-        <main style={{ maxWidth: 1080, margin: '0 auto', padding: '32px 24px' }}>
+                <main style={{ maxWidth: 1080, margin: '0 auto', padding: '32px 24px' }}>
           <DailyGoalDetailSkeleton />
         </main>
       </div>
@@ -248,8 +245,7 @@ function DailyGoalDetailContent() {
   if (!user) {
     return (
       <div style={{ minHeight: '100vh', background: 'transparent' }}>
-        <Navbar />
-        <div style={{ padding: '0 16px' }}>
+                <div style={{ padding: '0 16px' }}>
           <SignInPrompt
             title="Sign in to view this daily goal"
             description="Daily goals are private to your account. Sign in to track your streaks and focus timer."
@@ -262,8 +258,7 @@ function DailyGoalDetailContent() {
 
   return (
     <div style={{ minHeight: '100vh', background: 'transparent' }}>
-      <Navbar />
-
+      
       <main
         className="hh-page-main"
         style={{ maxWidth: 1080 }}

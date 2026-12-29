@@ -30,14 +30,18 @@ import {
   FiWifi,
   FiWifiOff,
   FiTrash2,
+  FiRefreshCw,
 } from 'react-icons/fi';
-import Navbar from '@/components/Navbar';
 import Avatar, { type AvatarConfig } from '@/components/Avatar';
 import Avatar3DModal, {
   resolveAvatarConfig,
   type Avatar3DModalTarget,
 } from '@/components/Avatar3DModal';
-import { Canvas3DSkeleton, AuthGateSkeleton } from '@/components/Skeleton';
+import {
+  Canvas3DSkeleton,
+  ChatMessagesSkeleton,
+  FriendsPageSkeleton,
+} from '@/components/Skeleton';
 import { SignInPrompt } from '@/components/AuthGate';
 import { useRealtime } from '@/components/RealtimeProvider';
 import type { SafeUserSummary, RelationshipStatus } from '@/lib/friendships';
@@ -82,6 +86,55 @@ interface SearchUserItem extends SafeUserSummary {
 type TabKey = 'messages' | 'friends' | 'requests' | 'find';
 
 const QUICK_CHEERS = ['👋', '🔥', '💪', '🎉', '🚀', '❤️'];
+const EMPTY_MESSAGES: RealtimeMessagePayload[] = [];
+
+function sortFriendsByRecent(list: FriendListItem[]): FriendListItem[] {
+  return [...list].sort((a, b) => {
+    const at = a.lastMessage
+      ? new Date(a.lastMessage.createdAt).getTime()
+      : a.acceptedAt
+      ? new Date(a.acceptedAt).getTime()
+      : 0;
+    const bt = b.lastMessage
+      ? new Date(b.lastMessage.createdAt).getTime()
+      : b.acceptedAt
+      ? new Date(b.acceptedAt).getTime()
+      : 0;
+    return bt - at;
+  });
+}
+
+function mergeServerMessages(
+  prev: RealtimeMessagePayload[] | undefined,
+  serverMessages: RealtimeMessagePayload[]
+): { next: RealtimeMessagePayload[]; changed: boolean } {
+  const prevList = prev ?? [];
+  const pendingOptimistic = prevList.filter((m) => m._id.startsWith('temp-'));
+
+  // Deduplicate server messages by _id while preserving order
+  const seen = new Set<string>();
+  const dedupedServer: RealtimeMessagePayload[] = [];
+  for (const m of serverMessages) {
+    if (!m?._id || seen.has(m._id)) continue;
+    seen.add(m._id);
+    dedupedServer.push(m);
+  }
+
+  // Keep any in-flight optimistic messages so polls never make them flicker away
+  const next = pendingOptimistic.length > 0 ? [...dedupedServer, ...pendingOptimistic] : dedupedServer;
+
+  const identical =
+    prev !== undefined &&
+    prevList.length === next.length &&
+    prevList.every(
+      (m, i) =>
+        m._id === next[i]._id &&
+        m.readAt === next[i].readAt &&
+        m.content === next[i].content
+    );
+
+  return { next: identical ? prevList : next, changed: !identical };
+}
 
 function formatShortTime(iso: string) {
   const date = new Date(iso);
@@ -120,15 +173,18 @@ function FriendsContent() {
       : 'messages'
   );
   const [loading, setLoading] = useState(true);
+  const [friendsLoadError, setFriendsLoadError] = useState('');
   const [friends, setFriends] = useState<FriendListItem[]>([]);
   const [incomingRequests, setIncomingRequests] = useState<PendingRequestItem[]>([]);
   const [outgoingRequests, setOutgoingRequests] = useState<PendingRequestItem[]>([]);
   const [mySummary, setMySummary] = useState<SafeUserSummary | null>(null);
+  const [apiUserId, setApiUserId] = useState('');
 
-  // Active chat state
+  // Active chat state (per-friend cache + derived loading state so messages can NEVER get stuck loading)
   const [selectedFriendId, setSelectedFriendId] = useState<string>(initialFriendId);
-  const [messages, setMessages] = useState<RealtimeMessagePayload[]>([]);
-  const [loadingMessages, setLoadingMessages] = useState(false);
+  const [messagesByFriend, setMessagesByFriend] = useState<Record<string, RealtimeMessagePayload[]>>({});
+  const [threadErrors, setThreadErrors] = useState<Record<string, string>>({});
+  const [threadRetryTick, setThreadRetryTick] = useState(0);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [clearingChat, setClearingChat] = useState(false);
@@ -139,6 +195,15 @@ function FriendsContent() {
   const [friendWaveSignal, setFriendWaveSignal] = useState(0);
   const [isWide, setIsWide] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+
+  // Derived message state for the active thread
+  const cachedMessages = selectedFriendId ? messagesByFriend[selectedFriendId] : undefined;
+  const messages = cachedMessages ?? EMPTY_MESSAGES;
+  const activeMessagesError = selectedFriendId ? threadErrors[selectedFriendId] || '' : '';
+  const loadingMessages =
+    Boolean(selectedFriendId) && cachedMessages === undefined && !activeMessagesError;
+  const effectiveMyUserId = currentDbUserId || mySummary?._id || apiUserId;
+  const userSub = user?.sub || '';
 
   // Search state (exact username or email only)
   const [searchQuery, setSearchQuery] = useState('');
@@ -159,8 +224,13 @@ function FriendsContent() {
   const selectedFriendIdRef = useRef(selectedFriendId);
 
   const activeTabRef = useRef<TabKey>(activeTab);
-  const myUserIdRef = useRef<string>(currentDbUserId);
-  const threadFetchSeqRef = useRef(0);
+  const friendsRef = useRef<FriendListItem[]>(friends);
+  const myUserIdRef = useRef<string>(effectiveMyUserId);
+  const activeLoadAbortRef = useRef<AbortController | null>(null);
+  const pollAbortRef = useRef<AbortController | null>(null);
+  const tempSeqRef = useRef<number>(0);
+  const prevScrolledFriendRef = useRef<string>('');
+  const prevScrolledCountRef = useRef<number>(0);
 
   useEffect(() => {
     selectedFriendIdRef.current = selectedFriendId;
@@ -171,10 +241,25 @@ function FriendsContent() {
   }, [activeTab]);
 
   useEffect(() => {
-    if (currentDbUserId) {
-      myUserIdRef.current = currentDbUserId;
+    friendsRef.current = friends;
+  }, [friends]);
+
+  useEffect(() => {
+    if (effectiveMyUserId) {
+      myUserIdRef.current = effectiveMyUserId;
     }
-  }, [currentDbUserId]);
+  }, [effectiveMyUserId]);
+
+  // Clean up timers & in-flight requests on unmount
+  useEffect(() => {
+    const typingTimers = remoteTypingTimersRef.current;
+    return () => {
+      if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+      Object.values(typingTimers).forEach((t) => clearTimeout(t));
+      activeLoadAbortRef.current?.abort();
+      pollAbortRef.current?.abort();
+    };
+  }, []);
 
   useEffect(() => {
     const mqWide = window.matchMedia('(min-width: 1180px)');
@@ -201,61 +286,84 @@ function FriendsContent() {
 
   // Load friends + requests (always no-store to avoid stale caches)
   const fetchFriendsData = useCallback(async (silent = false) => {
-    if (!silent) setLoading(true);
+    if (!silent) {
+      setLoading(true);
+      setFriendsLoadError('');
+    }
     try {
       const res = await fetch('/api/friends', { cache: 'no-store' });
       const data = await res.json();
       if (!res.ok) {
-        if (!silent) showToast(data.error || 'Failed to load friends.', 'error');
+        if (!silent) {
+          const msg = data.error || 'Failed to load friends.';
+          setFriendsLoadError(msg);
+          showToast(msg, 'error');
+        }
         return;
       }
       if (data.currentUserId) {
-        myUserIdRef.current = String(data.currentUserId);
+        const uid = String(data.currentUserId);
+        myUserIdRef.current = uid;
+        setApiUserId(uid);
       }
-      setFriends(data.friends || []);
-      setIncomingRequests(data.incomingRequests || []);
-      setOutgoingRequests(data.outgoingRequests || []);
+      const nextFriends: FriendListItem[] = Array.isArray(data.friends) ? data.friends : [];
+      setFriendsLoadError('');
+      setFriends(nextFriends);
+      setIncomingRequests(Array.isArray(data.incomingRequests) ? data.incomingRequests : []);
+      setOutgoingRequests(Array.isArray(data.outgoingRequests) ? data.outgoingRequests : []);
       if (data.currentUser) setMySummary(data.currentUser);
       setSelectedFriendId((prev) => {
-        if (prev && (data.friends || []).some((f: FriendListItem) => f.user._id === prev)) {
+        if (prev && nextFriends.some((f) => f.user._id === prev)) {
           return prev;
         }
         return '';
       });
     } catch {
-      if (!silent) showToast('Network error loading friends.', 'error');
+      if (!silent) {
+        setFriendsLoadError('Network error loading friends. Please try again.');
+        showToast('Network error loading friends.', 'error');
+      }
     } finally {
       if (!silent) setLoading(false);
     }
   }, [showToast]);
 
   useEffect(() => {
-    if (authLoading || !user) return;
+    if (authLoading || !userSub) return;
     let active = true;
     fetch('/api/friends', { cache: 'no-store' })
       .then(async (res) => {
         const data = await res.json();
         if (!active) return;
         if (!res.ok) {
-          showToast(data.error || 'Failed to load friends.', 'error');
+          const msg = data.error || 'Failed to load friends.';
+          setFriendsLoadError(msg);
+          showToast(msg, 'error');
           return;
         }
         if (data.currentUserId) {
-          myUserIdRef.current = String(data.currentUserId);
+          const uid = String(data.currentUserId);
+          myUserIdRef.current = uid;
+          setApiUserId(uid);
         }
-        setFriends(data.friends || []);
-        setIncomingRequests(data.incomingRequests || []);
-        setOutgoingRequests(data.outgoingRequests || []);
+        const nextFriends: FriendListItem[] = Array.isArray(data.friends) ? data.friends : [];
+        setFriendsLoadError('');
+        setFriends(nextFriends);
+        setIncomingRequests(Array.isArray(data.incomingRequests) ? data.incomingRequests : []);
+        setOutgoingRequests(Array.isArray(data.outgoingRequests) ? data.outgoingRequests : []);
         if (data.currentUser) setMySummary(data.currentUser);
         setSelectedFriendId((prev) => {
-          if (prev && (data.friends || []).some((f: FriendListItem) => f.user._id === prev)) {
+          if (prev && nextFriends.some((f) => f.user._id === prev)) {
             return prev;
           }
           return '';
         });
       })
       .catch(() => {
-        if (active) showToast('Network error loading friends.', 'error');
+        if (active) {
+          setFriendsLoadError('Network error loading friends. Please try again.');
+          showToast('Network error loading friends.', 'error');
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -263,7 +371,7 @@ function FriendsContent() {
     return () => {
       active = false;
     };
-  }, [authLoading, user, showToast]);
+  }, [authLoading, userSub, showToast]);
 
   // Sync URL query params if user navigates via toast or deep link (deferred to avoid sync setState in effect)
   const paramTab = searchParams.get('tab') as TabKey | null;
@@ -328,63 +436,78 @@ function FriendsContent() {
   );
 
   // Silent thread sync to catch up after reconnects, tab switches, or multi-worker deployments
+  // Uses its own AbortController so it can NEVER stall or cancel an initial thread load.
   const syncActiveThread = useCallback(
     async (friendId: string) => {
       if (!friendId) return;
-      const seq = ++threadFetchSeqRef.current;
+      pollAbortRef.current?.abort();
+      const controller = new AbortController();
+      pollAbortRef.current = controller;
+
       try {
         const res = await fetch(`/api/messages/${encodeURIComponent(friendId)}`, {
           cache: 'no-store',
+          signal: controller.signal,
         });
-        if (!res.ok) return;
+        if (controller.signal.aborted || !res.ok) return;
         const data = await res.json();
-        // Ignore stale out-of-order responses or if user switched chats
-        if (seq !== threadFetchSeqRef.current || selectedFriendIdRef.current !== friendId) {
+        if (controller.signal.aborted || selectedFriendIdRef.current !== friendId) {
           return;
         }
-        const serverMessages: RealtimeMessagePayload[] = data.messages || [];
+        if (data.currentUserId) {
+          const uid = String(data.currentUserId);
+          myUserIdRef.current = uid;
+          setApiUserId((prev) => (prev === uid ? prev : uid));
+        }
+        const serverMessages: RealtimeMessagePayload[] = Array.isArray(data.messages)
+          ? data.messages
+          : [];
         let hasNewIncoming = false;
 
-        setMessages((prev) => {
-          const sameLength = prev.length === serverMessages.length;
-          const identical =
-            sameLength &&
-            prev.every(
-              (m, i) =>
-                m._id === serverMessages[i]._id &&
-                m.readAt === serverMessages[i].readAt &&
-                m.content === serverMessages[i].content
-            );
-          if (identical) return prev;
+        setMessagesByFriend((prev) => {
+          const existing = prev[friendId];
+          const { next, changed } = mergeServerMessages(existing, serverMessages);
+          if (!changed) return prev;
 
-          const prevIds = new Set(prev.map((m) => m._id));
+          const prevIds = new Set((existing ?? []).map((m) => m._id));
           const myId = myUserIdRef.current;
           for (const sm of serverMessages) {
             if (!prevIds.has(sm._id) && myId && sm.senderId !== myId) {
               hasNewIncoming = true;
             }
           }
-          return serverMessages;
+          return { ...prev, [friendId]: next };
+        });
+
+        setThreadErrors((prev) => {
+          if (!prev[friendId]) return prev;
+          const next = { ...prev };
+          delete next[friendId];
+          return next;
         });
 
         const lastMsg = serverMessages.length > 0 ? serverMessages[serverMessages.length - 1] : null;
         setFriends((prev) =>
-          prev.map((f) =>
-            f.user._id === friendId
-              ? {
-                  ...f,
-                  lastMessage: lastMsg
-                    ? {
-                        _id: lastMsg._id,
-                        content: lastMsg.content,
-                        senderId: lastMsg.senderId,
-                        createdAt: lastMsg.createdAt,
-                        readAt: lastMsg.readAt,
-                      }
-                    : null,
-                }
-              : f
-          )
+          prev.map((f) => {
+            if (f.user._id !== friendId) return f;
+            const currentLastId = f.lastMessage?._id ?? null;
+            const nextLastId = lastMsg?._id ?? null;
+            const currentRead = f.lastMessage?.readAt ?? null;
+            const nextRead = lastMsg?.readAt ?? null;
+            if (currentLastId === nextLastId && currentRead === nextRead) return f;
+            return {
+              ...f,
+              lastMessage: lastMsg
+                ? {
+                    _id: lastMsg._id,
+                    content: lastMsg.content,
+                    senderId: lastMsg.senderId,
+                    createdAt: lastMsg.createdAt,
+                    readAt: lastMsg.readAt,
+                  }
+                : null,
+            };
+          })
         );
 
         if (hasNewIncoming) {
@@ -392,48 +515,89 @@ function FriendsContent() {
           setTypingByFriend((prev) => ({ ...prev, [friendId]: false }));
           markThreadRead(friendId);
         }
-      } catch {
+      } catch (err) {
+        if ((err as { name?: string })?.name === 'AbortError') return;
         // ignore transient sync failure
       }
     },
     [markThreadRead]
   );
 
-  // Load selected friend's conversation
+  // Load selected friend's conversation (always updates cache; never gets stuck loading)
   useEffect(() => {
-    if (!user || !selectedFriendId || activeTab !== 'messages') return;
-    let active = true;
-    const seq = ++threadFetchSeqRef.current;
-    const loader = requestAnimationFrame(() => {
-      if (active) setLoadingMessages(true);
-    });
-    fetch(`/api/messages/${encodeURIComponent(selectedFriendId)}`, { cache: 'no-store' })
+    if (!userSub || !selectedFriendId || activeTab !== 'messages') return;
+
+    // Abort any prior active load or background poll so stale data cannot overwrite this switch
+    activeLoadAbortRef.current?.abort();
+    pollAbortRef.current?.abort();
+    const controller = new AbortController();
+    activeLoadAbortRef.current = controller;
+
+    fetch(`/api/messages/${encodeURIComponent(selectedFriendId)}`, {
+      cache: 'no-store',
+      signal: controller.signal,
+    })
       .then(async (res) => {
-        const data = await res.json();
-        if (!active || seq !== threadFetchSeqRef.current) return;
-        if (res.ok) {
-          setMessages(data.messages || []);
-          markThreadRead(selectedFriendId);
-        } else {
-          setMessages([]);
+        const data = await res.json().catch(() => ({}));
+        if (controller.signal.aborted) return;
+
+        if (!res.ok) {
+          const msg = data?.error || 'Could not load messages.';
+          setMessagesByFriend((prev) => {
+            if (prev[selectedFriendId] !== undefined) return prev;
+            setThreadErrors((ePrev) => ({ ...ePrev, [selectedFriendId]: msg }));
+            return prev;
+          });
+          return;
         }
+
+        if (data.currentUserId) {
+          const uid = String(data.currentUserId);
+          myUserIdRef.current = uid;
+          setApiUserId((prev) => (prev === uid ? prev : uid));
+        }
+
+        const serverMessages: RealtimeMessagePayload[] = Array.isArray(data.messages)
+          ? data.messages
+          : [];
+
+        setThreadErrors((prev) => {
+          if (!prev[selectedFriendId]) return prev;
+          const next = { ...prev };
+          delete next[selectedFriendId];
+          return next;
+        });
+
+        setMessagesByFriend((prev) => {
+          const { next, changed } = mergeServerMessages(prev[selectedFriendId], serverMessages);
+          if (!changed) return prev;
+          return { ...prev, [selectedFriendId]: next };
+        });
+
+        markThreadRead(selectedFriendId);
       })
-      .catch(() => {
-        if (active && seq === threadFetchSeqRef.current) setMessages([]);
-      })
-      .finally(() => {
-        if (active && seq === threadFetchSeqRef.current) setLoadingMessages(false);
+      .catch((err) => {
+        if (controller.signal.aborted || (err as { name?: string })?.name === 'AbortError') {
+          return;
+        }
+        setMessagesByFriend((prev) => {
+          if (prev[selectedFriendId] !== undefined) return prev;
+          setThreadErrors((ePrev) => ({
+            ...ePrev,
+            [selectedFriendId]: 'Network error loading conversation. Please try again.',
+          }));
+          return prev;
+        });
       });
 
     return () => {
-      active = false;
-      cancelAnimationFrame(loader);
+      controller.abort();
     };
-  }, [user, selectedFriendId, activeTab, markThreadRead]);
+  }, [userSub, selectedFriendId, activeTab, markThreadRead, threadRetryTick]);
 
   // Safety catch-up polling & visibility sync so live chats never miss updates
   useEffect(() => {
-    if (!user) return;
+    if (!userSub) return;
 
     const handleWake = () => {
       if (document.visibilityState !== 'visible') return;
@@ -448,12 +612,12 @@ function FriendsContent() {
       if (activeTabRef.current === 'messages' && selectedFriendIdRef.current) {
         syncActiveThread(selectedFriendIdRef.current);
       }
-    }, 4000);
+    }, 4500);
 
     const friendsInterval = setInterval(() => {
       if (document.visibilityState !== 'visible') return;
       fetchFriendsData(true);
-    }, 10000);
+    }, 12000);
 
     document.addEventListener('visibilitychange', handleWake);
     window.addEventListener('focus', handleWake);
@@ -464,13 +628,18 @@ function FriendsContent() {
       document.removeEventListener('visibilitychange', handleWake);
       window.removeEventListener('focus', handleWake);
     };
-  }, [user, fetchFriendsData, syncActiveThread]);
+  }, [userSub, fetchFriendsData, syncActiveThread]);
 
-  // Auto-scroll to bottom when messages change
+  // Instant scroll when switching threads or loading first batch; smooth scroll for new live messages
   useEffect(() => {
-    if (messagesEndRef.current) {
-      messagesEndRef.current.scrollIntoView({ behavior: 'smooth', block: 'end' });
-    }
+    if (!messagesEndRef.current || !selectedFriendId) return;
+    if (messages.length === 0) return;
+    const isSameFriend = prevScrolledFriendRef.current === selectedFriendId;
+    const hadPreviousBatch = prevScrolledCountRef.current > 0;
+    const behavior: ScrollBehavior = isSameFriend && hadPreviousBatch ? 'smooth' : 'auto';
+    messagesEndRef.current.scrollIntoView({ behavior, block: 'end' });
+    prevScrolledFriendRef.current = selectedFriendId;
+    prevScrolledCountRef.current = messages.length;
   }, [messages.length, selectedFriendId]);
 
   const handleExactUserSearch = useCallback(async (e?: React.FormEvent) => {
@@ -516,10 +685,11 @@ function FriendsContent() {
 
   // Subscribe to real-time SSE events
   useEffect(() => {
-    if (!user) return;
+    if (!userSub) return;
     const unsub = subscribe((event) => {
       if (event.type === 'connected') {
         myUserIdRef.current = event.userId;
+        setApiUserId(event.userId);
         fetchFriendsData(true);
         if (activeTabRef.current === 'messages' && selectedFriendIdRef.current) {
           syncActiveThread(selectedFriendIdRef.current);
@@ -540,7 +710,11 @@ function FriendsContent() {
         fetchFriendsData(true);
         if (event.status === 'removed' && event.byUserId === selectedFriendIdRef.current) {
           setSelectedFriendId('');
-          setMessages([]);
+          setMessagesByFriend((prev) => {
+            const next = { ...prev };
+            delete next[event.byUserId];
+            return next;
+          });
         }
       } else if (event.type === 'message:new') {
         const msg = event.message;
@@ -565,36 +739,46 @@ function FriendsContent() {
               },
             };
           });
-          return [...updated].sort((a, b) => {
-            const at = a.lastMessage ? new Date(a.lastMessage.createdAt).getTime() : 0;
-            const bt = b.lastMessage ? new Date(b.lastMessage.createdAt).getTime() : 0;
-            return bt - at;
-          });
+          return sortFriendsByRecent(updated);
         });
 
-        if (isViewing) {
-          setMessages((prev) => {
-            if (prev.some((m) => m._id === msg._id)) return prev;
-            return [...prev, msg];
-          });
-          if (isFromOther) {
-            setFriendWaveSignal((n) => n + 1);
-            setTypingByFriend((prev) => ({ ...prev, [otherId]: false }));
-            markThreadRead(otherId);
-          }
+        // Update cache for this friend whether currently viewing or already cached
+        setMessagesByFriend((prev) => {
+          const existing = prev[otherId];
+          if (!isViewing && existing === undefined) return prev;
+          const list = existing ?? [];
+          if (list.some((m) => m._id === msg._id)) return prev;
+          return { ...prev, [otherId]: [...list, msg] };
+        });
+
+        if (isViewing && isFromOther) {
+          setFriendWaveSignal((n) => n + 1);
+          setTypingByFriend((prev) => ({ ...prev, [otherId]: false }));
+          markThreadRead(otherId);
         }
       } else if (event.type === 'message:read') {
         const readerId = event.readerId;
-        setMessages((prev) =>
-          prev.map((m) =>
-            m.recipientId === readerId && !m.readAt ? { ...m, readAt: event.readAt } : m
-          )
-        );
+        setMessagesByFriend((prev) => {
+          const existing = prev[readerId];
+          if (!existing) return prev;
+          return {
+            ...prev,
+            [readerId]: existing.map((m) =>
+              m.recipientId === readerId && !m.readAt ? { ...m, readAt: event.readAt } : m
+            ),
+          };
+        });
       } else if (event.type === 'message:deleted') {
         const { conversationKey, messageId } = event;
-        setMessages((prev) => prev.filter((m) => m._id !== messageId));
-        fetchFriendsData(true);
-        refreshCounts();
+        const targetFriend = friendsRef.current.find((f) => f.conversationKey === conversationKey);
+        if (targetFriend) {
+          const targetId = targetFriend.user._id;
+          setMessagesByFriend((prev) => {
+            const existing = prev[targetId];
+            if (!existing) return prev;
+            return { ...prev, [targetId]: existing.filter((m) => m._id !== messageId) };
+          });
+        }
         setFriends((prev) =>
           prev.map((f) =>
             f.conversationKey === conversationKey && f.lastMessage?._id === messageId
@@ -602,19 +786,21 @@ function FriendsContent() {
               : f
           )
         );
+        fetchFriendsData(true);
+        refreshCounts();
       } else if (event.type === 'conversation:cleared') {
         const { conversationKey } = event;
-        setFriends((prev) => {
-          const target = prev.find((f) => f.conversationKey === conversationKey);
-          if (target && target.user._id === selectedFriendIdRef.current) {
-            setMessages([]);
-          }
-          return prev.map((f) =>
+        const targetFriend = friendsRef.current.find((f) => f.conversationKey === conversationKey);
+        if (targetFriend) {
+          setMessagesByFriend((prev) => ({ ...prev, [targetFriend.user._id]: [] }));
+        }
+        setFriends((prev) =>
+          prev.map((f) =>
             f.conversationKey === conversationKey
               ? { ...f, lastMessage: null, unreadCount: 0 }
               : f
-          );
-        });
+          )
+        );
         refreshCounts();
       } else if (event.type === 'typing') {
         const senderId = event.senderId;
@@ -633,7 +819,7 @@ function FriendsContent() {
     return () => {
       unsub();
     };
-  }, [user, subscribe, fetchFriendsData, syncActiveThread, showToast, currentDbUserId, markThreadRead, refreshCounts]);
+  }, [userSub, subscribe, fetchFriendsData, syncActiveThread, showToast, currentDbUserId, markThreadRead, refreshCounts]);
 
   const setBusy = (key: string, value: boolean) => {
     setBusyIds((prev) => ({ ...prev, [key]: value }));
@@ -705,7 +891,11 @@ function FriendsContent() {
       }
       if (action === 'remove' && selectedFriendId === targetUserId) {
         setSelectedFriendId('');
-        setMessages([]);
+        setMessagesByFriend((prev) => {
+          const next = { ...prev };
+          delete next[targetUserId];
+          return next;
+        });
       }
       await fetchFriendsData(true);
       refreshCounts();
@@ -740,14 +930,57 @@ function FriendsContent() {
 
   const handleSendMessage = async (textOverride?: string) => {
     const content = (textOverride ?? draft).trim();
-    if (!content || !selectedFriendId || sending) return;
+    const friendId = selectedFriendId;
+    if (!content || !friendId || sending) return;
+
+    // Abort any in-flight poll so it can't overwrite the optimistic message
+    pollAbortRef.current?.abort();
+
+    tempSeqRef.current += 1;
+    const tempId = `temp-${tempSeqRef.current}`;
+    const nowIso = new Date().toISOString();
+    const senderId = effectiveMyUserId;
+    const convKey = friendsRef.current.find((f) => f.user._id === friendId)?.conversationKey || '';
+    const optimisticMsg: RealtimeMessagePayload = {
+      _id: tempId,
+      conversationKey: convKey,
+      senderId,
+      recipientId: friendId,
+      content,
+      readAt: null,
+      createdAt: nowIso,
+    };
 
     setSending(true);
     if (!textOverride) setDraft('');
-    sendTypingStatus(selectedFriendId, false);
+    sendTypingStatus(friendId, false);
+
+    setMessagesByFriend((prev) => ({
+      ...prev,
+      [friendId]: [...(prev[friendId] ?? []), optimisticMsg],
+    }));
+
+    setFriends((prev) =>
+      sortFriendsByRecent(
+        prev.map((f) =>
+          f.user._id === friendId
+            ? {
+                ...f,
+                lastMessage: {
+                  _id: tempId,
+                  content,
+                  senderId,
+                  createdAt: nowIso,
+                  readAt: null,
+                },
+              }
+            : f
+        )
+      )
+    );
 
     try {
-      const res = await fetch(`/api/messages/${encodeURIComponent(selectedFriendId)}`, {
+      const res = await fetch(`/api/messages/${encodeURIComponent(friendId)}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ content }),
@@ -755,15 +988,26 @@ function FriendsContent() {
       const data = await res.json();
       if (!res.ok) {
         showToast(data.error || 'Failed to send message.', 'error');
+        setMessagesByFriend((prev) => ({
+          ...prev,
+          [friendId]: (prev[friendId] ?? []).filter((m) => m._id !== tempId),
+        }));
         if (!textOverride) setDraft(content);
         return;
       }
       const saved: RealtimeMessagePayload = data.message;
-      setMessages((prev) => (prev.some((m) => m._id === saved._id) ? prev : [...prev, saved]));
+      setMessagesByFriend((prev) => {
+        const current = prev[friendId] ?? [];
+        const withoutTemp = current.filter((m) => m._id !== tempId);
+        if (withoutTemp.some((m) => m._id === saved._id)) {
+          return { ...prev, [friendId]: withoutTemp };
+        }
+        return { ...prev, [friendId]: [...withoutTemp, saved] };
+      });
       setFriends((prev) =>
-        [
-          ...prev.map((f) =>
-            f.user._id === selectedFriendId
+        sortFriendsByRecent(
+          prev.map((f) =>
+            f.user._id === friendId
               ? {
                   ...f,
                   lastMessage: {
@@ -775,15 +1019,15 @@ function FriendsContent() {
                   },
                 }
               : f
-          ),
-        ].sort((a, b) => {
-          const at = a.lastMessage ? new Date(a.lastMessage.createdAt).getTime() : 0;
-          const bt = b.lastMessage ? new Date(b.lastMessage.createdAt).getTime() : 0;
-          return bt - at;
-        })
+          )
+        )
       );
     } catch {
       showToast('Network error sending message.', 'error');
+      setMessagesByFriend((prev) => ({
+        ...prev,
+        [friendId]: (prev[friendId] ?? []).filter((m) => m._id !== tempId),
+      }));
       if (!textOverride) setDraft(content);
     } finally {
       setSending(false);
@@ -791,13 +1035,15 @@ function FriendsContent() {
   };
 
   const handleDeleteMessage = async (messageId: string) => {
-    if (!selectedFriendId || deletingMessageId) return;
+    const friendId = selectedFriendId;
+    if (!friendId || deletingMessageId || messageId.startsWith('temp-')) return;
     if (!confirm('Permanently delete this message for both of you?')) return;
 
+    pollAbortRef.current?.abort();
     setDeletingMessageId(messageId);
     try {
       const res = await fetch(
-        `/api/messages/${encodeURIComponent(selectedFriendId)}/${encodeURIComponent(messageId)}`,
+        `/api/messages/${encodeURIComponent(friendId)}/${encodeURIComponent(messageId)}`,
         { method: 'DELETE' }
       );
       const data = await res.json();
@@ -805,29 +1051,30 @@ function FriendsContent() {
         showToast(data.error || 'Could not delete message.', 'error');
         return;
       }
-      setMessages((prev) => {
-        const next = prev.filter((m) => m._id !== messageId);
-        const newLast = next.length > 0 ? next[next.length - 1] : null;
-        setFriends((fPrev) =>
-          fPrev.map((f) =>
-            f.user._id === selectedFriendId
-              ? {
-                  ...f,
-                  lastMessage: newLast
-                    ? {
-                        _id: newLast._id,
-                        content: newLast.content,
-                        senderId: newLast.senderId,
-                        createdAt: newLast.createdAt,
-                        readAt: newLast.readAt,
-                      }
-                    : null,
-                }
-              : f
-          )
-        );
-        return next;
-      });
+      const nextList = (messagesByFriend[friendId] ?? []).filter((m) => m._id !== messageId);
+      const newLast = nextList.length > 0 ? nextList[nextList.length - 1] : null;
+      setMessagesByFriend((prev) => ({
+        ...prev,
+        [friendId]: (prev[friendId] ?? []).filter((m) => m._id !== messageId),
+      }));
+      setFriends((fPrev) =>
+        fPrev.map((f) =>
+          f.user._id === friendId
+            ? {
+                ...f,
+                lastMessage: newLast
+                  ? {
+                      _id: newLast._id,
+                      content: newLast.content,
+                      senderId: newLast.senderId,
+                      createdAt: newLast.createdAt,
+                      readAt: newLast.readAt,
+                    }
+                  : null,
+              }
+            : f
+        )
+      );
       refreshCounts();
       showToast('Message deleted permanently.');
     } catch {
@@ -847,9 +1094,11 @@ function FriendsContent() {
       return;
     }
 
+    const friendId = selectedFriend.user._id;
+    pollAbortRef.current?.abort();
     setClearingChat(true);
     try {
-      const res = await fetch(`/api/messages/${encodeURIComponent(selectedFriend.user._id)}`, {
+      const res = await fetch(`/api/messages/${encodeURIComponent(friendId)}`, {
         method: 'DELETE',
       });
       const data = await res.json();
@@ -857,12 +1106,10 @@ function FriendsContent() {
         showToast(data.error || 'Could not clear conversation.', 'error');
         return;
       }
-      setMessages([]);
+      setMessagesByFriend((prev) => ({ ...prev, [friendId]: [] }));
       setFriends((prev) =>
         prev.map((f) =>
-          f.user._id === selectedFriend.user._id
-            ? { ...f, lastMessage: null, unreadCount: 0 }
-            : f
+          f.user._id === friendId ? { ...f, lastMessage: null, unreadCount: 0 } : f
         )
       );
       refreshCounts();
@@ -902,8 +1149,7 @@ function FriendsContent() {
   if (authLoading) {
     return (
       <div style={{ minHeight: '100vh', background: 'transparent' }}>
-        <Navbar />
-        <AuthGateSkeleton />
+                <FriendsPageSkeleton />
       </div>
     );
   }
@@ -911,8 +1157,7 @@ function FriendsContent() {
   if (!user) {
     return (
       <div style={{ minHeight: '100vh', background: 'transparent' }}>
-        <Navbar />
-        <div style={{ padding: '0 16px' }}>
+                <div style={{ padding: '0 16px' }}>
           <SignInPrompt
             title="Sign in to connect with friends"
             description="Send friend requests, interact with live real-time messages, and explore each other's 3D avatars."
@@ -925,8 +1170,7 @@ function FriendsContent() {
 
   return (
     <div style={{ minHeight: '100vh', background: 'transparent' }}>
-      <Navbar />
-
+      
       <main
         className="hh-page-main"
         style={{
@@ -1068,9 +1312,106 @@ function FriendsContent() {
 
         {/* Loading State */}
         {loading && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
-            <Canvas3DSkeleton height={420} label="Loading friends..." />
-            <Canvas3DSkeleton height={420} label="Loading messages..." />
+          <div className="hh-friends-skeleton-grid">
+            <div
+              style={{
+                background: 'var(--surface)',
+                border: '1px solid var(--line)',
+                borderRadius: 20,
+                padding: 14,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 12,
+                minHeight: 'min(68vh, 620px)',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '2px 4px' }}>
+                <div className="hh-skeleton" style={{ width: 108, height: 13, borderRadius: 6 }} />
+                <div className="hh-skeleton" style={{ width: 56, height: 26, borderRadius: 8 }} />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div
+                    key={i}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 11,
+                      padding: '10px 12px',
+                      borderRadius: 14,
+                      background: i === 0 ? 'var(--brand-soft)' : 'transparent',
+                    }}
+                  >
+                    <div className="hh-skeleton" style={{ width: 44, height: 44, borderRadius: '50%', flexShrink: 0 }} />
+                    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 7 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                        <div className="hh-skeleton" style={{ width: i % 2 === 0 ? '54%' : '42%', height: 13, borderRadius: 6 }} />
+                        <div className="hh-skeleton" style={{ width: 34, height: 10, borderRadius: 6 }} />
+                      </div>
+                      <div className="hh-skeleton" style={{ width: i % 3 === 0 ? '76%' : '62%', height: 11, borderRadius: 6 }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div
+              className="hh-friends-skeleton-chat"
+              style={{
+                background: 'var(--surface)',
+                border: '1px solid var(--line)',
+                borderRadius: 20,
+                padding: 16,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'flex-end',
+                minHeight: 'min(68vh, 620px)',
+              }}
+            >
+              <ChatMessagesSkeleton />
+            </div>
+          </div>
+        )}
+
+        {/* Load error banner with Retry */}
+        {!loading && friendsLoadError && (
+          <div
+            style={{
+              marginBottom: 16,
+              padding: '12px 16px',
+              borderRadius: 14,
+              background: 'rgba(239, 68, 68, 0.12)',
+              border: '1px solid rgba(239, 68, 68, 0.35)',
+              color: '#f87171',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              flexWrap: 'wrap',
+              fontSize: 13.5,
+              fontWeight: 600,
+            }}
+          >
+            <span>{friendsLoadError}</span>
+            <button
+              type="button"
+              onClick={() => fetchFriendsData(false)}
+              style={{
+                background: 'rgba(239, 68, 68, 0.18)',
+                border: '1px solid rgba(239, 68, 68, 0.45)',
+                color: '#fca5a5',
+                borderRadius: 9,
+                padding: '6px 12px',
+                fontWeight: 700,
+                fontSize: 12.5,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              <FiRefreshCw style={{ fontSize: 13 }} />
+              <span>Retry</span>
+            </button>
           </div>
         )}
 
@@ -1228,7 +1569,7 @@ function FriendsContent() {
                               {isTyping
                                 ? 'Typing...'
                                 : f.lastMessage
-                                ? `${f.lastMessage.senderId === currentDbUserId ? 'You: ' : ''}${f.lastMessage.content}`
+                                ? `${f.lastMessage.senderId === effectiveMyUserId ? 'You: ' : ''}${f.lastMessage.content}`
                                 : `@${f.user.username} · Say hi!`}
                             </span>
                             {f.unreadCount > 0 && (
@@ -1261,7 +1602,7 @@ function FriendsContent() {
                 key={isMobile && selectedFriend ? `mobile-chat-${selectedFriend.user._id}` : 'desktop-chat'}
                 initial={isMobile && selectedFriend ? { x: '100%', opacity: 0.7 } : false}
                 animate={{ x: 0, opacity: 1 }}
-                transition={{ type: 'spring', stiffness: 360, damping: 34, mass: 0.85 }}
+                transition={{ type: 'spring', stiffness: 440, damping: 38, mass: 0.78 }}
                 className={isMobile && selectedFriend ? 'friends-mobile-fullscreen' : 'friends-shell-card'}
                 style={{
                   background: 'var(--surface)',
@@ -1536,8 +1877,42 @@ function FriendsContent() {
                     {/* Messages Scroll Area */}
                     <div className="friends-chat-scroll">
                       {loadingMessages ? (
-                        <div style={{ margin: 'auto', color: 'var(--ink-muted)', fontSize: 13.5 }}>
-                          Loading conversation...
+                        <ChatMessagesSkeleton compact={isMobile} />
+                      ) : activeMessagesError ? (
+                        <div style={{ margin: 'auto', textAlign: 'center', color: 'var(--ink-muted)', maxWidth: 300 }}>
+                          <div style={{ fontWeight: 700, color: '#f87171', marginBottom: 6 }}>
+                            Failed to load conversation
+                          </div>
+                          <p style={{ fontSize: 13, margin: '0 0 14px', lineHeight: 1.5 }}>
+                            {activeMessagesError}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setThreadErrors((prev) => {
+                                const next = { ...prev };
+                                delete next[selectedFriend.user._id];
+                                return next;
+                              });
+                              setThreadRetryTick((n) => n + 1);
+                            }}
+                            style={{
+                              background: 'var(--brand-gradient)',
+                              color: '#fff',
+                              border: 'none',
+                              borderRadius: 10,
+                              padding: '8px 16px',
+                              fontWeight: 700,
+                              fontSize: 13,
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 6,
+                            }}
+                          >
+                            <FiRefreshCw style={{ fontSize: 13 }} />
+                            <span>Retry</span>
+                          </button>
                         </div>
                       ) : messages.length === 0 ? (
                         <div style={{ margin: 'auto', textAlign: 'center', color: 'var(--ink-muted)', maxWidth: 280 }}>
@@ -1559,10 +1934,11 @@ function FriendsContent() {
                         </div>
                       ) : (
                         messages.map((m) => {
-                          const isMine = m.senderId === currentDbUserId;
+                          const isMine = Boolean(effectiveMyUserId) && m.senderId === effectiveMyUserId;
+                          const isPending = m._id.startsWith('temp-');
                           const isHovered = hoveredMessageId === m._id;
                           const isDeleting = deletingMessageId === m._id;
-                          const deleteBtn = (
+                          const deleteBtn = isPending ? null : (
                             <button
                               type="button"
                               onClick={() => handleDeleteMessage(m._id)}
@@ -1588,11 +1964,9 @@ function FriendsContent() {
                             </button>
                           );
                           return (
-                            <motion.div
+                            <div
                               key={m._id}
-                              initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                              animate={{ opacity: 1, y: 0, scale: 1 }}
-                              transition={{ duration: 0.18, ease: 'easeOut' }}
+                              className="hh-chat-msg"
                               onMouseEnter={() => setHoveredMessageId(m._id)}
                               onMouseLeave={() => setHoveredMessageId((prev) => (prev === m._id ? null : prev))}
                               style={{
@@ -1600,6 +1974,7 @@ function FriendsContent() {
                                 justifyContent: isMine ? 'flex-end' : 'flex-start',
                                 alignItems: 'center',
                                 gap: 6,
+                                opacity: isPending ? 0.72 : 1,
                               }}
                             >
                               {!isMine && (
@@ -1641,8 +2016,8 @@ function FriendsContent() {
                                     opacity: isMine ? 0.85 : 0.65,
                                   }}
                                 >
-                                  <span>{formatMessageTime(m.createdAt)}</span>
-                                  {isMine && (
+                                  <span>{isPending ? 'Sending...' : formatMessageTime(m.createdAt)}</span>
+                                  {isMine && !isPending && (
                                     <FiCheckCircle
                                       style={{
                                         fontSize: 11,
@@ -1654,7 +2029,7 @@ function FriendsContent() {
                                 </div>
                               </div>
                               {!isMine && deleteBtn}
-                            </motion.div>
+                            </div>
                           );
                         })
                       )}
@@ -2575,8 +2950,7 @@ export default function FriendsPage() {
     <Suspense
       fallback={
         <div style={{ minHeight: '100vh', background: 'transparent' }}>
-          <Navbar />
-          <AuthGateSkeleton />
+                    <FriendsPageSkeleton />
         </div>
       }
     >
