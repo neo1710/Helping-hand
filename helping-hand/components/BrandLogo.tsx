@@ -24,7 +24,7 @@ export default function BrandLogo({
         }}
       >
         <img
-          src="/logos/Helping Hand logo (dark).png"
+          src="/Logos/Helping%20Hand%20logo%20(dark).png"
           alt="Helping Hand"
           className="hh-logo-dark"
           width={iconSize}
@@ -36,7 +36,7 @@ export default function BrandLogo({
           }}
         />
         <img
-          src="/logos/Helping Hand logo.png"
+          src="/Logos/Helping%20Hand%20logo.png"
           alt="Helping Hand"
           className="hh-logo-light"
           width={iconSize}
@@ -77,7 +77,7 @@ export default function BrandLogo({
         }}
       >
         <img
-          src="/logos/helping-hand-mark-dark.png"
+          src="/Logos/helping-hand-mark-dark.png"
           alt="Helping Hand logo"
           className="hh-logo-dark"
           width={iconSize}
@@ -89,7 +89,7 @@ export default function BrandLogo({
           }}
         />
         <img
-          src="/logos/helping-hand-mark-light.png"
+          src="/Logos/helping-hand-mark-light.png"
           alt="Helping Hand logo"
           className="hh-logo-light"
           width={iconSize}

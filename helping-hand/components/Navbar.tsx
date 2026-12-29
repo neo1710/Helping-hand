@@ -1,11 +1,14 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Suspense, useState, useEffect } from 'react';
+import { Suspense, useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useUser } from '@auth0/nextjs-auth0/client';
 import {
   FiBell,
+  FiBox,
+  FiCalendar,
+  FiChevronDown,
   FiCompass,
   FiMap,
   FiHome,
@@ -16,7 +19,6 @@ import {
   FiArrowRight,
   FiSmile,
   FiTarget,
-  FiRepeat,
   FiUsers,
   FiPlusCircle,
   FiUser,
@@ -67,11 +69,18 @@ function DesktopNavLinks({ items }: { items: DesktopLinkItem[] }) {
             onBlur={() => setHoveredHref(null)}
           >
             {active && (
-              <motion.span
-                layoutId="hhDesktopNavActive"
-                transition={{ type: 'spring', stiffness: 440, damping: 34 }}
-                className="hh-desktop-nav-active-bg"
-              />
+              <>
+                <motion.span
+                  layoutId="hhDesktopNavActive"
+                  transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                  className="hh-desktop-nav-active-bg"
+                />
+                <motion.span
+                  layoutId="hhDesktopNavUnderline"
+                  transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                  className="hh-desktop-nav-active-line"
+                />
+              </>
             )}
             {hovered && (
               <motion.span
@@ -82,7 +91,7 @@ function DesktopNavLinks({ items }: { items: DesktopLinkItem[] }) {
             )}
             <Icon className="hh-nav-tab-icon" />
             <span>{label}</span>
-            {liveDot && (
+            {liveDot && !(badge !== undefined && badge > 0) && (
               <span
                 title="Live updates connected"
                 className="hh-desktop-nav-live-dot"
@@ -214,9 +223,11 @@ function MobileDrawerLinks({
 
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isCompact, setIsCompact] = useState(false);
   const [isTiny, setIsTiny] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
   const { user, isLoading } = useUser();
   const {
     isConnected,
@@ -242,6 +253,7 @@ export default function Navbar() {
       setIsCompact(mqCompact.matches);
       setIsTiny(mqTiny.matches);
       if (!mqCompact.matches) setMobileOpen(false);
+      if (mqCompact.matches) setProfileOpen(false);
     };
     sync();
     mqCompact.addEventListener('change', sync);
@@ -252,7 +264,31 @@ export default function Navbar() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!profileOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target as Node)) {
+        setProfileOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setProfileOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [profileOpen]);
+
   const navLinks: DesktopLinkItem[] = [
+    {
+      href: '/',
+      label: 'Home',
+      icon: FiHome,
+      match: (p) => p === '/',
+    },
     {
       href: '/goals',
       label: 'Goals',
@@ -262,7 +298,7 @@ export default function Navbar() {
     {
       href: '/daily-goals',
       label: 'Daily Goals',
-      icon: FiRepeat,
+      icon: FiCalendar,
       match: (p) => p.startsWith('/daily-goals'),
     },
     {
@@ -282,7 +318,7 @@ export default function Navbar() {
     {
       href: '/avatar',
       label: '3D Avatar',
-      icon: FiSmile,
+      icon: FiBox,
       match: (p) => p.startsWith('/avatar'),
     },
     {
@@ -326,13 +362,13 @@ export default function Navbar() {
               width: '100%',
               maxWidth: 1600,
               margin: '0 auto',
-              padding: '0 clamp(14px, 3vw, 40px)',
+              padding: '0 clamp(14px, 2vw, 32px)',
               display: 'flex',
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'space-between',
               height: isCompact ? 60 : 70,
-              gap: 'clamp(10px, 1.5vw, 20px)',
+              gap: 'clamp(8px, 1.2vw, 16px)',
               boxSizing: 'border-box',
             }}
           >
@@ -415,106 +451,108 @@ export default function Navbar() {
               {!isLoading && user ? (
                 !isCompact ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <Link
-                    href="/profile"
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 8,
-                      textDecoration: 'none',
-                      color: 'inherit',
-                      padding: 4,
-                      borderRadius: 20,
-                    }}
-                    title="View & Edit Profile"
-                  >
-                    {currentUserAvatar ? (
-                      <div
-                        style={{
-                          borderRadius: '50%',
-                          padding: 1,
-                          border: `2px solid ${currentUserAvatar.tone || 'var(--brand)'}`,
-                          boxShadow: `0 0 10px ${currentUserAvatar.tone || 'var(--neon-glow)'}`,
-                          display: 'flex',
-                        }}
-                      >
-                        <Avatar config={currentUserAvatar} size={28} />
-                      </div>
-                    ) : user.picture ? (
-                      <img
-                        src={user.picture}
-                        alt={user.name || 'User avatar'}
-                        style={{
-                          width: 32,
-                          height: 32,
-                          borderRadius: '50%',
-                          border: '2px solid var(--brand)',
-                          boxShadow: '0 0 10px var(--neon-glow)',
-                        }}
-                      />
-                    ) : (
-                      <div
-                        style={{
-                          width: 32,
-                          height: 32,
-                          borderRadius: '50%',
-                          background: 'var(--brand-soft)',
-                          color: 'var(--brand)',
-                          fontWeight: 700,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          fontSize: 14,
-                        }}
-                      >
-                        {(user.name || user.email || 'U').charAt(0).toUpperCase()}
-                      </div>
-                    )}
-                    <span
-                      style={{
-                        fontSize: 13,
-                        fontWeight: 600,
-                        color: 'var(--ink)',
-                        maxWidth: 100,
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                      }}
+                  <div ref={profileMenuRef} style={{ position: 'relative' }}>
+                    <button
+                      type="button"
+                      className={`hh-profile-pill${profileOpen ? ' is-open' : ''}`}
+                      onClick={() => setProfileOpen((v) => !v)}
+                      aria-expanded={profileOpen}
+                      aria-haspopup="menu"
+                      title="Account menu"
                     >
-                      {user.name || user.email}
-                    </span>
-                  </Link>
+                      {currentUserAvatar ? (
+                        <span
+                          className="hh-profile-pill-avatar-ring"
+                          style={{
+                            borderColor: currentUserAvatar.tone || 'var(--brand)',
+                            boxShadow: `0 0 10px ${currentUserAvatar.tone || 'var(--neon-glow)'}`,
+                          }}
+                        >
+                          <Avatar config={currentUserAvatar} size={24} />
+                        </span>
+                      ) : user.picture ? (
+                        <img
+                          src={user.picture}
+                          alt={user.name || 'User avatar'}
+                          className="hh-profile-pill-img"
+                        />
+                      ) : (
+                        <span className="hh-profile-pill-fallback">
+                          {(user.name || user.email || 'U').charAt(0).toUpperCase()}
+                        </span>
+                      )}
+                      <span className="hh-profile-pill-name">
+                        {user.name || user.email}
+                      </span>
+                      <FiChevronDown
+                        className={`hh-profile-pill-chevron${profileOpen ? ' is-open' : ''}`}
+                      />
+                    </button>
 
-                  <a
-                    href="/auth/logout"
-                    style={{
-                      color: 'var(--ink-subtle)',
-                      textDecoration: 'none',
-                      fontSize: 13,
-                      fontWeight: 600,
-                      padding: '7px 12px',
-                      borderRadius: 999,
-                      border: '1px solid var(--line)',
-                      transition: 'all 0.2s ease',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      whiteSpace: 'nowrap',
-                    }}
-                    onMouseEnter={(e) => {
-                      const el = e.currentTarget;
-                      el.style.color = 'var(--danger)';
-                      el.style.borderColor = 'var(--danger)';
-                    }}
-                    onMouseLeave={(e) => {
-                      const el = e.currentTarget;
-                      el.style.color = 'var(--ink-subtle)';
-                      el.style.borderColor = 'var(--line)';
-                    }}
-                  >
-                    <FiLogOut style={{ fontSize: 14 }} />
-                    <span>Log Out</span>
-                  </a>
+                    <AnimatePresence>
+                      {profileOpen && (
+                        <motion.div
+                          role="menu"
+                          initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: 6, scale: 0.96 }}
+                          transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                          className="hh-profile-menu"
+                        >
+                          <div className="hh-profile-menu-header">
+                            <span className="hh-profile-menu-title">
+                              {user.name || 'Account'}
+                            </span>
+                            {user.email && (
+                              <span className="hh-profile-menu-email">{user.email}</span>
+                            )}
+                          </div>
+                          <Link
+                            href="/profile"
+                            role="menuitem"
+                            className="hh-profile-menu-item"
+                            onClick={() => setProfileOpen(false)}
+                          >
+                            <FiUser style={{ fontSize: 14 }} />
+                            <span>Profile</span>
+                          </Link>
+                          <Link
+                            href="/avatar"
+                            role="menuitem"
+                            className="hh-profile-menu-item"
+                            onClick={() => setProfileOpen(false)}
+                          >
+                            <FiBox style={{ fontSize: 14 }} />
+                            <span>3D Avatar Studio</span>
+                          </Link>
+                          <Link
+                            href="/notifications"
+                            role="menuitem"
+                            className="hh-profile-menu-item"
+                            onClick={() => setProfileOpen(false)}
+                          >
+                            <FiBell style={{ fontSize: 14 }} />
+                            <span>Notifications</span>
+                            {pendingCount > 0 && (
+                              <span className="hh-profile-menu-badge">
+                                {pendingCount > 99 ? '99+' : pendingCount}
+                              </span>
+                            )}
+                          </Link>
+                          <div className="hh-profile-menu-divider" />
+                          <a
+                            href="/auth/logout"
+                            role="menuitem"
+                            className="hh-profile-menu-item is-danger"
+                            onClick={() => setProfileOpen(false)}
+                          >
+                            <FiLogOut style={{ fontSize: 14 }} />
+                            <span>Log Out</span>
+                          </a>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
                 </div>
                 ) : null
               ) : (

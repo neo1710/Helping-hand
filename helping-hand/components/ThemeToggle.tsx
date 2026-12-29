@@ -119,44 +119,16 @@ export default function ThemeToggle({ variant = 'button', className = '', onThem
     <button
       type="button"
       onClick={toggle}
-      className={className}
+      className={`hh-theme-toggle-pill${className ? ` ${className}` : ''}`}
       aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-      style={{
-        background: 'var(--surface-raised)',
-        border: '1px solid var(--line)',
-        borderRadius: 999,
-        padding: '7px 13px',
-        cursor: 'pointer',
-        display: 'flex',
-        alignItems: 'center',
-        gap: 6,
-        color: 'var(--ink-muted)',
-        fontSize: 13,
-        fontWeight: 600,
-        transition: 'all 0.2s ease',
-        fontFamily: 'var(--font-sans)',
-        minHeight: 38,
-      }}
-      onMouseEnter={e => {
-        (e.currentTarget as HTMLElement).style.borderColor = 'var(--brand)';
-        (e.currentTarget as HTMLElement).style.color = 'var(--brand)';
-      }}
-      onMouseLeave={e => {
-        (e.currentTarget as HTMLElement).style.borderColor = 'var(--line)';
-        (e.currentTarget as HTMLElement).style.color = 'var(--ink-muted)';
-      }}
+      title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
     >
-      {theme === 'dark' ? (
-        <>
-          <FiSun style={{ fontSize: 16, color: '#f59e0b' }} />
-          <span>Light</span>
-        </>
-      ) : (
-        <>
-          <FiMoon style={{ fontSize: 16, color: '#0891b2' }} />
-          <span>Dark</span>
-        </>
-      )}
+      <span className="hh-theme-toggle-option is-sun" aria-hidden="true">
+        <FiSun style={{ fontSize: 13.5 }} />
+      </span>
+      <span className="hh-theme-toggle-option is-moon" aria-hidden="true">
+        <FiMoon style={{ fontSize: 13.5 }} />
+      </span>
     </button>
   );
 }
