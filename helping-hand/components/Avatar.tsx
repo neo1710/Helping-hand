@@ -22,6 +22,10 @@ export interface AvatarConfig {
     | string;
   hairColor: string;
   eyesColor?: string;
+  headShape?: 'round' | 'oval' | 'square' | 'heart' | 'diamond' | 'chiseled' | string;
+  chinStyle?: 'soft' | 'pointed' | 'square' | 'cleft' | 'strong' | string;
+  noseStyle?: 'button' | 'cute' | 'pointed' | 'sculpted' | 'broad' | 'none' | string;
+  eyebrowStyle?: 'arched' | 'soft' | 'bold' | 'sharp' | 'none' | string;
   clothingStyle?: 'hoodie' | 'armor' | 'jacket' | 'robe' | 'jersey' | 'tux' | string;
   outfitColor?: string;   // Primary outfit fabric/armor color
   accessory?:
@@ -37,8 +41,27 @@ export interface AvatarConfig {
     | 'halo'
     | 'horns'
     | 'catears'
+    | 'cybermask'
+    | 'antennas'
+    | 'monocle'
+    | 'goggles'
+    | 'tiara'
+    | 'samurai'
     | string;
-  backGear?: 'none' | 'cape' | 'wings' | 'jetpack' | 'backpack' | 'blades' | string;
+  backGear?:
+    | 'none'
+    | 'cape'
+    | 'wings'
+    | 'jetpack'
+    | 'backpack'
+    | 'blades'
+    | 'shield'
+    | 'haloRing'
+    | 'katana'
+    | 'hoverdrone'
+    | 'guitar'
+    | 'thrusters'
+    | string;
   auraEffect?: 'none' | 'ring' | 'orbs' | 'sparkles' | 'flames' | string;
   expression?: 'happy' | 'determined' | 'chill' | 'confident' | 'excited' | 'focused' | string;
 }
@@ -50,6 +73,10 @@ export interface AvatarProps {
   hairStyle?: string;
   hairColor?: string;
   eyesColor?: string;
+  headShape?: string;
+  chinStyle?: string;
+  noseStyle?: string;
+  eyebrowStyle?: string;
   clothingStyle?: string;
   outfitColor?: string;
   accessory?: string;
@@ -86,6 +113,10 @@ export default function Avatar({
   hairStyle,
   hairColor,
   eyesColor,
+  headShape,
+  chinStyle,
+  noseStyle,
+  eyebrowStyle,
   clothingStyle,
   outfitColor,
   accessory,
@@ -101,11 +132,32 @@ export default function Avatar({
   const activeHairStyle = config?.hairStyle || hairStyle || 'short';
   const activeHairColor = config?.hairColor || hairColor || '#2b2118';
   const activeEyesColor = config?.eyesColor || eyesColor || '#1a1a2e';
+  const activeHeadShape = config?.headShape || headShape || 'round';
+  const activeChinStyle = config?.chinStyle || chinStyle || 'soft';
+  const activeNoseStyle = config?.noseStyle || noseStyle || 'button';
+  const activeEyebrowStyle = config?.eyebrowStyle || eyebrowStyle || 'arched';
   const activeOutfit = config?.outfitColor || outfitColor || activeTone;
   const activeClothing = config?.clothingStyle || clothingStyle || 'hoodie';
   const activeAccessory = config?.accessory || accessory || 'none';
   const activeBackGear = config?.backGear || backGear || 'none';
   const activeExpression = config?.expression || expression || 'happy';
+
+  // Head silhouette path reflecting headShape + chinStyle
+  const headRx =
+    activeHeadShape === 'oval' ? 8.3 :
+    activeHeadShape === 'square' ? 9.3 :
+    activeHeadShape === 'heart' ? 9.4 :
+    activeHeadShape === 'diamond' ? 8.8 :
+    activeHeadShape === 'chiseled' ? 8.9 : 9;
+  const headRy =
+    activeHeadShape === 'oval' ? 10.6 :
+    activeHeadShape === 'square' ? 9.7 :
+    activeHeadShape === 'diamond' ? 10.3 :
+    activeHeadShape === 'chiseled' ? 10.1 : 10;
+  const browStroke =
+    activeEyebrowStyle === 'bold' ? 1.85 :
+    activeEyebrowStyle === 'sharp' ? 1.05 :
+    activeEyebrowStyle === 'soft' ? 1.2 : 1.3;
 
   return (
     <svg
@@ -148,6 +200,33 @@ export default function Avatar({
           <circle cx="34" cy="39" r="1.4" fill={activeTone} />
         </g>
       )}
+      {activeBackGear === 'shield' && (
+        <polygon points="24,18 35,24 35,36 24,42 13,36 13,24" fill="#1e293b" stroke={activeTone} strokeWidth="1.6" />
+      )}
+      {activeBackGear === 'haloRing' && (
+        <circle cx="24" cy="24" r="14.5" fill="none" stroke={activeTone} strokeWidth="1.5" opacity="0.7" />
+      )}
+      {activeBackGear === 'katana' && (
+        <line x1="36" y1="11" x2="18" y2="39" stroke={activeTone} strokeWidth="2.2" strokeLinecap="round" />
+      )}
+      {activeBackGear === 'hoverdrone' && (
+        <g>
+          <circle cx="39" cy="14" r="3" fill="#0f172a" stroke={activeTone} strokeWidth="1" />
+          <circle cx="39" cy="14" r="1.2" fill={activeTone} />
+        </g>
+      )}
+      {activeBackGear === 'guitar' && (
+        <g stroke={activeTone} strokeWidth="1.8" strokeLinecap="round">
+          <line x1="13" y1="13" x2="29" y2="38" />
+          <circle cx="29" cy="38" r="4.2" fill={activeTone} opacity="0.6" />
+        </g>
+      )}
+      {activeBackGear === 'thrusters' && (
+        <g fill={activeTone} opacity="0.78">
+          <path d="M13 30 L8 22 L12 37 Z" />
+          <path d="M35 30 L40 22 L36 37 Z" />
+        </g>
+      )}
 
       {/* Body / outfit */}
       <ellipse cx="24" cy="38.5" rx="10.5" ry="6.2" fill={activeOutfit} opacity="0.95" />
@@ -185,7 +264,26 @@ export default function Avatar({
       )}
 
       {/* Head */}
-      <ellipse cx="24" cy="22" rx="9" ry="10" fill={activeSkin} />
+      {activeChinStyle === 'pointed' || activeHeadShape === 'heart' || activeHeadShape === 'diamond' ? (
+        <path
+          d={`M ${24 - headRx} 21 C ${24 - headRx} 11.5, ${24 + headRx} 11.5, ${24 + headRx} 21 C ${24 + headRx} 28, 28 31.8, 24 32.8 C 20 31.8, ${24 - headRx} 28, ${24 - headRx} 21 Z`}
+          fill={activeSkin}
+        />
+      ) : activeChinStyle === 'square' || activeHeadShape === 'square' ? (
+        <rect
+          x={24 - headRx}
+          y={22 - headRy}
+          width={headRx * 2}
+          height={headRy * 2}
+          rx={activeHeadShape === 'square' ? 6.5 : 8}
+          fill={activeSkin}
+        />
+      ) : (
+        <ellipse cx="24" cy="22" rx={headRx} ry={headRy} fill={activeSkin} />
+      )}
+      {activeChinStyle === 'cleft' && (
+        <line x1="24" y1="30.2" x2="24" y2="31.5" stroke="#000" strokeOpacity="0.16" strokeWidth="0.9" strokeLinecap="round" />
+      )}
 
       {/* Subtle cheek blush */}
       <ellipse cx="18.2" cy="25.2" rx="1.6" ry="0.9" fill="#fb7185" opacity="0.28" />
@@ -205,27 +303,29 @@ export default function Avatar({
         <rect x="14.8" y="15" width="18.4" height="3" rx="1.5" fill={activeTone} />
       )}
 
-      {/* Eyebrows reflecting expression */}
-      {activeExpression === 'determined' || activeExpression === 'focused' ? (
-        <g stroke={activeHairColor} strokeWidth="1.3" strokeLinecap="round" opacity="0.85">
-          <line x1="18.5" y1="18.2" x2="22" y2="19.5" />
-          <line x1="29.5" y1="18.2" x2="26" y2="19.5" />
-        </g>
-      ) : activeExpression === 'confident' ? (
-        <g stroke={activeHairColor} strokeWidth="1.2" strokeLinecap="round" opacity="0.8">
-          <line x1="18.5" y1="19.2" x2="22" y2="18.8" />
-          <path d="M26 19.2 Q27.8 17.6 29.8 18.4" fill="none" />
-        </g>
-      ) : activeExpression === 'excited' ? (
-        <g stroke={activeHairColor} strokeWidth="1.2" strokeLinecap="round" opacity="0.8">
-          <path d="M18.5 18.8 Q20.4 17.2 22.2 18.6" fill="none" />
-          <path d="M25.8 18.6 Q27.6 17.2 29.5 18.8" fill="none" />
-        </g>
-      ) : (
-        <g stroke={activeHairColor} strokeWidth="1.1" strokeLinecap="round" opacity="0.65">
-          <line x1="18.8" y1="19" x2="22" y2="18.8" />
-          <line x1="26" y1="18.8" x2="29.2" y2="19" />
-        </g>
+      {/* Eyebrows reflecting expression & style */}
+      {activeEyebrowStyle !== 'none' && (
+        activeExpression === 'determined' || activeExpression === 'focused' ? (
+          <g stroke={activeHairColor} strokeWidth={browStroke} strokeLinecap="round" opacity="0.88">
+            <path d="M18.2 18.2 Q20.4 18.3 22 19.6" fill="none" />
+            <path d="M29.8 18.2 Q27.6 18.3 26 19.6" fill="none" />
+          </g>
+        ) : activeExpression === 'confident' ? (
+          <g stroke={activeHairColor} strokeWidth={browStroke} strokeLinecap="round" opacity="0.85">
+            <path d="M18.4 19.2 Q20.2 18.2 22 18.9" fill="none" />
+            <path d="M26 19.1 Q27.9 17.1 29.8 18.5" fill="none" />
+          </g>
+        ) : activeExpression === 'excited' ? (
+          <g stroke={activeHairColor} strokeWidth={browStroke} strokeLinecap="round" opacity="0.85">
+            <path d="M18.3 18.8 Q20.3 16.8 22.2 18.6" fill="none" />
+            <path d="M25.8 18.6 Q27.7 16.8 29.7 18.8" fill="none" />
+          </g>
+        ) : (
+          <g stroke={activeHairColor} strokeWidth={browStroke} strokeLinecap="round" opacity="0.78">
+            <path d="M18.5 19.0 Q20.4 17.5 22.2 18.8" fill="none" />
+            <path d="M25.8 18.8 Q27.6 17.5 29.5 19.0" fill="none" />
+          </g>
+        )
       )}
 
       {/* Eyes & Pupil Highlights */}
@@ -310,8 +410,77 @@ export default function Avatar({
         </g>
       )}
 
+      {/* Cyber Mask */}
+      {activeAccessory === 'cybermask' && (
+        <g>
+          <path d="M16.2 24.5 L31.8 24.5 L29.6 31.4 Q24 33 18.4 31.4 Z" fill="#0f172a" stroke={activeTone} strokeWidth="0.9" />
+          <circle cx="20.2" cy="28" r="1.4" fill="none" stroke={activeTone} strokeWidth="0.9" />
+          <circle cx="27.8" cy="28" r="1.4" fill="none" stroke={activeTone} strokeWidth="0.9" />
+        </g>
+      )}
+
+      {/* Antennas */}
+      {activeAccessory === 'antennas' && (
+        <g stroke="#1e293b" strokeWidth="1.2" strokeLinecap="round">
+          <path d="M15 20 Q13 12 15.5 7.5" fill="none" />
+          <path d="M33 20 Q35 12 32.5 7.5" fill="none" />
+          <circle cx="15.5" cy="7.2" r="1.6" fill={activeTone} stroke="none" />
+          <circle cx="32.5" cy="7.2" r="1.6" fill={activeTone} stroke="none" />
+        </g>
+      )}
+
+      {/* Monocle */}
+      {activeAccessory === 'monocle' && (
+        <g>
+          <circle cx="27.5" cy="22" r="3" fill={activeTone} fillOpacity="0.22" stroke="#fbbf24" strokeWidth="1.1" />
+          <path d="M30.5 22.8 Q32.5 26.5 31.8 28.5" fill="none" stroke="#fbbf24" strokeWidth="0.7" />
+        </g>
+      )}
+
+      {/* Goggles */}
+      {activeAccessory === 'goggles' && (
+        <g>
+          <rect x="14.6" y="14.5" width="18.8" height="2.4" rx="1" fill="#3b231c" />
+          <circle cx="20.4" cy="15.8" r="2.6" fill={activeTone} stroke="#d97706" strokeWidth="1" />
+          <circle cx="27.6" cy="15.8" r="2.6" fill={activeTone} stroke="#d97706" strokeWidth="1" />
+        </g>
+      )}
+
+      {/* Tiara */}
+      {activeAccessory === 'tiara' && (
+        <g>
+          <path d="M17 13.5 Q24 8.5 31 13.5" fill="none" stroke="#e2e8f0" strokeWidth="1.2" />
+          <polygon points="24,8 25.5,11 24,13 22.5,11" fill={activeTone} />
+        </g>
+      )}
+
+      {/* Samurai Crest */}
+      {activeAccessory === 'samurai' && (
+        <g>
+          <rect x="14.8" y="14.8" width="18.4" height="2.4" rx="1" fill="#0f172a" />
+          <path d="M24 15.2 L17.5 7.2" stroke="#fbbf24" strokeWidth="1.5" strokeLinecap="round" />
+          <path d="M24 15.2 L30.5 7.2" stroke="#fbbf24" strokeWidth="1.5" strokeLinecap="round" />
+          <circle cx="24" cy="15" r="1.4" fill={activeTone} />
+        </g>
+      )}
+
       {/* Nose */}
-      <ellipse cx="24" cy="24.8" rx="0.9" ry="0.6" fill={activeHairColor} opacity="0.32" />
+      {activeNoseStyle !== 'none' && (
+        activeNoseStyle === 'pointed' ? (
+          <path d="M24 23.4 L25 25.3 L23 25.3 Z" fill={activeHairColor} opacity="0.28" />
+        ) : activeNoseStyle === 'sculpted' ? (
+          <g fill="none" stroke={activeHairColor} strokeOpacity="0.34" strokeLinecap="round">
+            <line x1="24" y1="23.2" x2="24" y2="25.2" strokeWidth="0.9" />
+            <ellipse cx="24" cy="25.2" rx="1.2" ry="0.65" fill={activeHairColor} fillOpacity="0.24" stroke="none" />
+          </g>
+        ) : activeNoseStyle === 'broad' ? (
+          <ellipse cx="24" cy="24.9" rx="1.45" ry="0.78" fill={activeHairColor} opacity="0.28" />
+        ) : activeNoseStyle === 'cute' ? (
+          <ellipse cx="24" cy="24.6" rx="0.75" ry="0.48" fill="#fb7185" opacity="0.38" />
+        ) : (
+          <ellipse cx="24" cy="24.8" rx="0.95" ry="0.62" fill={activeHairColor} opacity="0.28" />
+        )
+      )}
 
       {/* Mouth Expression */}
       {activeExpression === 'determined' ? (

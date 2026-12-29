@@ -7,6 +7,10 @@ export interface ICustomAvatar {
   hairStyle: string;
   hairColor: string;
   eyesColor?: string;
+  headShape?: string;
+  chinStyle?: string;
+  noseStyle?: string;
+  eyebrowStyle?: string;
   clothingStyle?: string;
   outfitColor?: string;
   accessory?: string;
@@ -86,6 +90,10 @@ const UserSchema = new Schema<IUser>(
       hairStyle: { type: String, default: 'short' },
       hairColor: { type: String, default: '#2b2118' },
       eyesColor: { type: String, default: '#1a1a2e' },
+      headShape: { type: String, default: 'round' },
+      chinStyle: { type: String, default: 'soft' },
+      noseStyle: { type: String, default: 'button' },
+      eyebrowStyle: { type: String, default: 'arched' },
       clothingStyle: { type: String, default: 'hoodie' },
       outfitColor: { type: String, default: '#1e293b' },
       accessory: { type: String, default: 'none' },

@@ -124,23 +124,69 @@ const ACCESSORIES = [
   { id: 'glasses', label: 'Spectacles' },
   { id: 'sunglasses', label: 'Sunglasses' },
   { id: 'visor', label: 'Cyber Visor' },
+  { id: 'cybermask', label: 'Cyber Mask' },
+  { id: 'monocle', label: 'Monocle' },
+  { id: 'goggles', label: 'Pilot Goggles' },
   { id: 'headband', label: 'Headband' },
   { id: 'cap', label: 'Street Cap' },
   { id: 'beanie', label: 'Knit Beanie' },
   { id: 'headphones', label: 'Headphones' },
   { id: 'crown', label: 'Gold Crown' },
+  { id: 'tiara', label: 'Crystal Tiara' },
   { id: 'halo', label: 'Energy Halo' },
   { id: 'horns', label: 'Cyber Horns' },
   { id: 'catears', label: 'Cat Ears' },
+  { id: 'antennas', label: 'Mech Antennas' },
+  { id: 'samurai', label: 'Samurai Crest' },
 ];
 
 const BACK_GEAR = [
   { id: 'none', label: 'None' },
   { id: 'cape', label: 'Hero Cape' },
   { id: 'wings', label: 'Holo Wings' },
+  { id: 'haloRing', label: 'Sun Ring' },
   { id: 'jetpack', label: 'Jetpack' },
+  { id: 'thrusters', label: 'Mech Thrusters' },
   { id: 'backpack', label: 'Explorer Pack' },
+  { id: 'shield', label: 'Cyber Shield' },
   { id: 'blades', label: 'Twin Blades' },
+  { id: 'katana', label: 'Neon Katana' },
+  { id: 'hoverdrone', label: 'Hover Drone' },
+  { id: 'guitar', label: 'Synth Guitar' },
+];
+
+const HEAD_SHAPES = [
+  { id: 'round', label: 'Round', sub: 'Classic' },
+  { id: 'oval', label: 'Oval', sub: 'Balanced' },
+  { id: 'square', label: 'Square', sub: 'Strong jaw' },
+  { id: 'heart', label: 'Heart', sub: 'Tapered' },
+  { id: 'diamond', label: 'Diamond', sub: 'Cheekbones' },
+  { id: 'chiseled', label: 'Chiseled', sub: 'Heroic' },
+];
+
+const CHIN_STYLES = [
+  { id: 'soft', label: 'Soft' },
+  { id: 'pointed', label: 'Pointed' },
+  { id: 'square', label: 'Square' },
+  { id: 'cleft', label: 'Cleft' },
+  { id: 'strong', label: 'Strong' },
+];
+
+const NOSE_STYLES = [
+  { id: 'button', label: 'Button' },
+  { id: 'cute', label: 'Cute Tip' },
+  { id: 'pointed', label: 'Pointed' },
+  { id: 'sculpted', label: 'Sculpted' },
+  { id: 'broad', label: 'Broad' },
+  { id: 'none', label: 'Minimal' },
+];
+
+const EYEBROW_STYLES = [
+  { id: 'arched', label: 'Arched' },
+  { id: 'soft', label: 'Soft' },
+  { id: 'bold', label: 'Bold' },
+  { id: 'sharp', label: 'Sharp' },
+  { id: 'none', label: 'None' },
 ];
 
 const AURA_EFFECTS = [
@@ -169,10 +215,14 @@ const PRESETS: AvatarConfig[] = [
     hairStyle: 'spiky',
     hairColor: '#06b6d4',
     eyesColor: '#22d3ee',
+    headShape: 'chiseled',
+    chinStyle: 'strong',
+    noseStyle: 'pointed',
+    eyebrowStyle: 'sharp',
     clothingStyle: 'armor',
     outfitColor: '#0f172a',
     accessory: 'visor',
-    backGear: 'blades',
+    backGear: 'katana',
     auraEffect: 'ring',
     expression: 'confident',
   },
@@ -183,9 +233,13 @@ const PRESETS: AvatarConfig[] = [
     hairStyle: 'ponytail',
     hairColor: '#94a3b8',
     eyesColor: '#0284c7',
+    headShape: 'heart',
+    chinStyle: 'pointed',
+    noseStyle: 'cute',
+    eyebrowStyle: 'arched',
     clothingStyle: 'armor',
     outfitColor: '#f1f5f9',
-    accessory: 'halo',
+    accessory: 'tiara',
     backGear: 'wings',
     auraEffect: 'sparkles',
     expression: 'excited',
@@ -197,10 +251,14 @@ const PRESETS: AvatarConfig[] = [
     hairStyle: 'long',
     hairColor: '#8b5cf6',
     eyesColor: '#7c3aed',
+    headShape: 'diamond',
+    chinStyle: 'pointed',
+    noseStyle: 'sculpted',
+    eyebrowStyle: 'arched',
     clothingStyle: 'robe',
     outfitColor: '#312e81',
     accessory: 'horns',
-    backGear: 'cape',
+    backGear: 'haloRing',
     auraEffect: 'orbs',
     expression: 'focused',
   },
@@ -211,10 +269,14 @@ const PRESETS: AvatarConfig[] = [
     hairStyle: 'undercut',
     hairColor: '#2b2118',
     eyesColor: '#fbbf24',
+    headShape: 'square',
+    chinStyle: 'cleft',
+    noseStyle: 'sculpted',
+    eyebrowStyle: 'bold',
     clothingStyle: 'jacket',
     outfitColor: '#1e293b',
-    accessory: 'headphones',
-    backGear: 'backpack',
+    accessory: 'goggles',
+    backGear: 'hoverdrone',
     auraEffect: 'flames',
     expression: 'happy',
   },
@@ -225,10 +287,14 @@ const PRESETS: AvatarConfig[] = [
     hairStyle: 'dreads',
     hairColor: '#181412',
     eyesColor: '#ec4899',
+    headShape: 'oval',
+    chinStyle: 'soft',
+    noseStyle: 'broad',
+    eyebrowStyle: 'bold',
     clothingStyle: 'tux',
     outfitColor: '#0f172a',
-    accessory: 'crown',
-    backGear: 'cape',
+    accessory: 'monocle',
+    backGear: 'guitar',
     auraEffect: 'ring',
     expression: 'confident',
   },
@@ -239,10 +305,14 @@ const PRESETS: AvatarConfig[] = [
     hairStyle: 'twinbuns',
     hairColor: '#181412',
     eyesColor: '#059669',
+    headShape: 'round',
+    chinStyle: 'soft',
+    noseStyle: 'button',
+    eyebrowStyle: 'soft',
     clothingStyle: 'jersey',
     outfitColor: '#115e59',
-    accessory: 'catears',
-    backGear: 'jetpack',
+    accessory: 'cybermask',
+    backGear: 'thrusters',
     auraEffect: 'sparkles',
     expression: 'chill',
   },
@@ -334,6 +404,10 @@ export default function CustomAvatarStudioPage() {
     hairStyle: 'short',
     hairColor: '#2b2118',
     eyesColor: '#1a1a2e',
+    headShape: 'round',
+    chinStyle: 'soft',
+    noseStyle: 'button',
+    eyebrowStyle: 'arched',
     clothingStyle: 'hoodie',
     outfitColor: '#1e293b',
     accessory: 'none',
@@ -343,8 +417,16 @@ export default function CustomAvatarStudioPage() {
   });
 
   const [activeTab, setActiveTab] = useState<StudioTab>('style');
+  const [camFocus, setCamFocus] = useState<{ mode: 'full' | 'face' | 'back'; signal: number }>({
+    mode: 'full',
+    signal: 0,
+  });
   const [saving, setSaving] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
+
+  const focusCamera = (mode: 'full' | 'face' | 'back') => {
+    setCamFocus((prev) => ({ mode, signal: prev.signal + 1 }));
+  };
 
   // Load saved avatar on mount (only when authenticated)
   useEffect(() => {
@@ -357,6 +439,10 @@ export default function CustomAvatarStudioPage() {
           setAvatar((prev) => ({
             ...prev,
             ...data.customAvatar,
+            headShape: data.customAvatar.headShape || 'round',
+            chinStyle: data.customAvatar.chinStyle || 'soft',
+            noseStyle: data.customAvatar.noseStyle || 'button',
+            eyebrowStyle: data.customAvatar.eyebrowStyle || 'arched',
             outfitColor: data.customAvatar.outfitColor || '#1e293b',
             backGear: data.customAvatar.backGear || 'none',
             auraEffect: data.customAvatar.auraEffect || 'ring',
@@ -409,6 +495,10 @@ export default function CustomAvatarStudioPage() {
       hairStyle: pick(HAIR_STYLES).id,
       hairColor: pick(HAIR_COLORS).color,
       eyesColor: pick(EYE_COLORS).color,
+      headShape: pick(HEAD_SHAPES).id,
+      chinStyle: pick(CHIN_STYLES).id,
+      noseStyle: pick(NOSE_STYLES).id,
+      eyebrowStyle: pick(EYEBROW_STYLES).id,
       clothingStyle: pick(OUTFIT_STYLES).id,
       outfitColor: pick(OUTFIT_COLORS).color,
       accessory: pick(ACCESSORIES).id,
@@ -518,8 +608,12 @@ export default function CustomAvatarStudioPage() {
         >
           {/* ── Left Column: 3D Viewport + Live Preview + Presets ── */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <div style={{ height: 'clamp(290px, 42svh, 510px)', position: 'relative' }}>
-              <Avatar3DCanvas config={avatar} />
+            <div style={{ height: 'clamp(310px, 46svh, 520px)', position: 'relative' }}>
+              <Avatar3DCanvas
+                config={avatar}
+                focusMode={camFocus.mode}
+                focusSignal={camFocus.signal}
+              />
             </div>
 
             {/* Live 2D Roadmap Badge Preview */}
@@ -693,7 +787,11 @@ export default function CustomAvatarStudioPage() {
                   <button
                     key={tab.id}
                     type="button"
-                    onClick={() => setActiveTab(tab.id)}
+                    onClick={() => {
+                      setActiveTab(tab.id);
+                      if (tab.id === 'face') focusCamera('face');
+                      else if (tab.id === 'style' || tab.id === 'aura' || tab.id === 'hair') focusCamera('full');
+                    }}
                     style={{
                       padding: '8px 2px',
                       borderRadius: 10,
@@ -820,7 +918,7 @@ export default function CustomAvatarStudioPage() {
               </div>
             )}
 
-            {/* ── TAB 3: FACE & EXPRESSIONS ── */}
+            {/* ── TAB 3: FACE, SCULPT & EXPRESSIONS ── */}
             {activeTab === 'face' && (
               <div style={{ display: 'grid', gap: 18 }}>
                 <div>
@@ -833,6 +931,144 @@ export default function CustomAvatarStudioPage() {
                     onChange={(color) => setAvatar((a) => ({ ...a, skin: color }))}
                     glowColor={avatar.tone}
                   />
+                </div>
+
+                <div>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)', marginBottom: 10 }}>
+                    Head Shape ({HEAD_SHAPES.length})
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))', gap: 8 }}>
+                    {HEAD_SHAPES.map((hs) => {
+                      const isSelected = (avatar.headShape || 'round') === hs.id;
+                      return (
+                        <button
+                          key={hs.id}
+                          type="button"
+                          onClick={() => {
+                            setAvatar((a) => ({ ...a, headShape: hs.id }));
+                            focusCamera('face');
+                          }}
+                          style={{
+                            padding: '9px 8px',
+                            borderRadius: 12,
+                            border: `1.5px solid ${isSelected ? avatar.tone : 'var(--line)'}`,
+                            background: isSelected ? `${avatar.tone}1c` : 'var(--bg)',
+                            color: isSelected ? avatar.tone : 'var(--ink)',
+                            cursor: 'pointer',
+                            textAlign: 'center',
+                          }}
+                        >
+                          <div style={{ fontSize: 12, fontWeight: 800 }}>{hs.label}</div>
+                          <div style={{ fontSize: 10, color: 'var(--ink-muted)', marginTop: 1 }}>{hs.sub}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)', marginBottom: 10 }}>
+                    Chin & Jawline ({CHIN_STYLES.length})
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(84px, 1fr))', gap: 8 }}>
+                    {CHIN_STYLES.map((cs) => {
+                      const isSelected = (avatar.chinStyle || 'soft') === cs.id;
+                      return (
+                        <button
+                          key={cs.id}
+                          type="button"
+                          onClick={() => {
+                            setAvatar((a) => ({ ...a, chinStyle: cs.id }));
+                            focusCamera('face');
+                          }}
+                          style={{
+                            padding: '9px 6px',
+                            borderRadius: 12,
+                            border: `1.5px solid ${isSelected ? avatar.tone : 'var(--line)'}`,
+                            background: isSelected ? `${avatar.tone}1c` : 'var(--bg)',
+                            color: isSelected ? avatar.tone : 'var(--ink)',
+                            fontWeight: isSelected ? 800 : 600,
+                            fontSize: 12,
+                            cursor: 'pointer',
+                            textAlign: 'center',
+                            minHeight: 40,
+                          }}
+                        >
+                          {cs.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)', marginBottom: 10 }}>
+                    Nose Shape ({NOSE_STYLES.length})
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(92px, 1fr))', gap: 8 }}>
+                    {NOSE_STYLES.map((ns) => {
+                      const isSelected = (avatar.noseStyle || 'button') === ns.id;
+                      return (
+                        <button
+                          key={ns.id}
+                          type="button"
+                          onClick={() => {
+                            setAvatar((a) => ({ ...a, noseStyle: ns.id }));
+                            focusCamera('face');
+                          }}
+                          style={{
+                            padding: '9px 8px',
+                            borderRadius: 12,
+                            border: `1.5px solid ${isSelected ? avatar.tone : 'var(--line)'}`,
+                            background: isSelected ? `${avatar.tone}1c` : 'var(--bg)',
+                            color: isSelected ? avatar.tone : 'var(--ink)',
+                            fontWeight: isSelected ? 800 : 600,
+                            fontSize: 12,
+                            cursor: 'pointer',
+                            textAlign: 'center',
+                            minHeight: 40,
+                          }}
+                        >
+                          {ns.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)', marginBottom: 10 }}>
+                    Eyebrow Style ({EYEBROW_STYLES.length})
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(84px, 1fr))', gap: 8 }}>
+                    {EYEBROW_STYLES.map((eb) => {
+                      const isSelected = (avatar.eyebrowStyle || 'arched') === eb.id;
+                      return (
+                        <button
+                          key={eb.id}
+                          type="button"
+                          onClick={() => {
+                            setAvatar((a) => ({ ...a, eyebrowStyle: eb.id }));
+                            focusCamera('face');
+                          }}
+                          style={{
+                            padding: '9px 6px',
+                            borderRadius: 12,
+                            border: `1.5px solid ${isSelected ? avatar.tone : 'var(--line)'}`,
+                            background: isSelected ? `${avatar.tone}1c` : 'var(--bg)',
+                            color: isSelected ? avatar.tone : 'var(--ink)',
+                            fontWeight: isSelected ? 800 : 600,
+                            fontSize: 12,
+                            cursor: 'pointer',
+                            textAlign: 'center',
+                            minHeight: 40,
+                          }}
+                        >
+                          {eb.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 <div>
@@ -859,7 +1095,10 @@ export default function CustomAvatarStudioPage() {
                         <button
                           key={exp.id}
                           type="button"
-                          onClick={() => setAvatar((a) => ({ ...a, expression: exp.id }))}
+                          onClick={() => {
+                            setAvatar((a) => ({ ...a, expression: exp.id }));
+                            focusCamera('face');
+                          }}
                           style={{
                             padding: '10px 8px',
                             borderRadius: 12,
@@ -889,14 +1128,17 @@ export default function CustomAvatarStudioPage() {
                   <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)', marginBottom: 10 }}>
                     Headgear & Eyewear ({ACCESSORIES.length})
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(102px, 1fr))', gap: 8 }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(104px, 1fr))', gap: 8 }}>
                     {ACCESSORIES.map((acc) => {
                       const isSelected = (avatar.accessory || 'none') === acc.id;
                       return (
                         <button
                           key={acc.id}
                           type="button"
-                          onClick={() => setAvatar((a) => ({ ...a, accessory: acc.id }))}
+                          onClick={() => {
+                            setAvatar((a) => ({ ...a, accessory: acc.id }));
+                            focusCamera(acc.id === 'none' ? 'full' : 'face');
+                          }}
                           style={{
                             padding: '10px 8px',
                             borderRadius: 12,
@@ -919,16 +1161,19 @@ export default function CustomAvatarStudioPage() {
 
                 <div>
                   <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)', marginBottom: 6 }}>
-                    Back Gear <span style={{ color: 'var(--ink-subtle)', fontWeight: 600, fontSize: 11.5 }}>(drag 3D model to admire!)</span>
+                    Back Gear ({BACK_GEAR.length}) <span style={{ color: 'var(--ink-subtle)', fontWeight: 600, fontSize: 11.5 }}>(auto-rotates to admire!)</span>
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(112px, 1fr))', gap: 8 }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: 8 }}>
                     {BACK_GEAR.map((bg) => {
                       const isSelected = (avatar.backGear || 'none') === bg.id;
                       return (
                         <button
                           key={bg.id}
                           type="button"
-                          onClick={() => setAvatar((a) => ({ ...a, backGear: bg.id }))}
+                          onClick={() => {
+                            setAvatar((a) => ({ ...a, backGear: bg.id }));
+                            focusCamera(bg.id === 'none' ? 'full' : 'back');
+                          }}
                           style={{
                             padding: '10px 8px',
                             borderRadius: 12,
