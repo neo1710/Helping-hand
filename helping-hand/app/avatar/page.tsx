@@ -45,13 +45,41 @@ const SKIN_TONES = [
   { label: 'Frost Synth', color: '#cbd5e1' },
 ];
 
-const OUTFIT_STYLES = [
+const TOP_STYLES = [
   { id: 'hoodie', label: 'Cozy Hoodie', sub: 'Casual & soft' },
+  { id: 'windbreaker', label: 'Windbreaker', sub: 'Chevron zip' },
+  { id: 'denim', label: 'Denim Jacket', sub: 'Contrast stitching' },
+  { id: 'sailor', label: 'Sailor Top', sub: 'Ribbon collar' },
   { id: 'armor', label: 'Cyber Armor', sub: 'Core reactor' },
   { id: 'jacket', label: 'Varsity Jacket', sub: 'Layered street' },
+  { id: 'trench', label: 'Trench Coat', sub: 'Noir belted' },
+  { id: 'bomber', label: 'Bomber Jacket', sub: 'Quilted zip' },
+  { id: 'tshirt', label: 'Classic Tee', sub: 'Short sleeve' },
+  { id: 'vest', label: 'Tech Vest', sub: 'Utility gear' },
+  { id: 'sweater', label: 'Knit Sweater', sub: 'Turtleneck' },
+  { id: 'kimono', label: 'Cyber Kimono', sub: 'Obi wrap' },
   { id: 'robe', label: 'Astral Cloak', sub: 'Rune mantle' },
   { id: 'jersey', label: 'Track Runner', sub: 'Sporty stripe' },
   { id: 'tux', label: 'Crisp Suit', sub: 'Bow tie chic' },
+];
+
+const SHOES = [
+  { id: 'auto', label: 'Match outfit' },
+  { id: 'high', label: 'High tops' },
+  { id: 'runner', label: 'Runners' },
+  { id: 'boots', label: 'Trail boots' },
+] as const;
+
+const PANTS_STYLES = [
+  { id: 'joggers', label: 'Joggers', sub: 'Tapered & cuffs' },
+  { id: 'jeans', label: 'Denim Jeans', sub: 'Folded cuff' },
+  { id: 'cargo', label: 'Cargo Pants', sub: 'Side pockets' },
+  { id: 'shorts', label: 'Sport Shorts', sub: 'Crew socks' },
+  { id: 'greaves', label: 'Cyber Greaves', sub: 'Armored plates' },
+  { id: 'slacks', label: 'Dress Slacks', sub: 'Sharp crease' },
+  { id: 'pleated', label: 'Pleated Skirt', sub: 'Trim & socks' },
+  { id: 'baggy', label: 'Street Baggy', sub: 'Wide & belt' },
+  { id: 'leggings', label: 'Aero Leggings', sub: 'Neon contour' },
 ];
 
 const OUTFIT_COLORS = [
@@ -64,10 +92,31 @@ const OUTFIT_COLORS = [
   { label: 'Crimson', color: '#881337' },
   { label: 'Forest', color: '#14532d' },
   { label: 'Espresso', color: '#451a03' },
+  { label: 'Cobalt', color: '#1d4ed8' },
+  { label: 'Amber Clay', color: '#b45309' },
+  { label: 'Plum', color: '#581c87' },
+];
+
+const PANTS_COLORS = [
+  { label: 'Void Black', color: '#09090b' },
+  { label: 'Obsidian', color: '#0f172a' },
+  { label: 'Charcoal', color: '#27272a' },
+  { label: 'Denim Blue', color: '#1e3a5f' },
+  { label: 'Light Wash', color: '#475569' },
+  { label: 'Olive Cargo', color: '#365314' },
+  { label: 'Khaki Sand', color: '#786245' },
+  { label: 'Snow White', color: '#e2e8f0' },
+  { label: 'Deep Plum', color: '#3b0764' },
+  { label: 'Burgundy', color: '#4c0519' },
+  { label: 'Midnight Teal', color: '#0d4a4f' },
+  { label: 'Slate Indigo', color: '#1e1b4b' },
 ];
 
 const HAIR_STYLES = [
   { id: 'short', label: 'Short Crop' },
+  { id: 'curtains', label: 'Curtain Cut' },
+  { id: 'waves', label: 'Soft Waves' },
+  { id: 'braids', label: 'Twin Braids' },
   { id: 'undercut', label: 'Undercut' },
   { id: 'spiky', label: 'Spiky Anime' },
   { id: 'mohawk', label: 'Mohawk' },
@@ -120,6 +169,8 @@ const AURA_TONES = [
 
 const ACCESSORIES = [
   { id: 'none', label: 'None' },
+  { id: 'starclips', label: 'Star Clips' },
+  { id: 'earrings', label: 'Orbit Hoops' },
   { id: 'glasses', label: 'Spectacles' },
   { id: 'sunglasses', label: 'Sunglasses' },
   { id: 'visor', label: 'Cyber Visor' },
@@ -141,6 +192,8 @@ const ACCESSORIES = [
 
 const BACK_GEAR = [
   { id: 'none', label: 'None' },
+  { id: 'butterfly', label: 'Prism Wings' },
+  { id: 'star', label: 'Star Buddy' },
   { id: 'cape', label: 'Hero Cape' },
   { id: 'wings', label: 'Holo Wings' },
   { id: 'haloRing', label: 'Sun Ring' },
@@ -220,6 +273,8 @@ const PRESETS: AvatarConfig[] = [
     eyebrowStyle: 'sharp',
     clothingStyle: 'armor',
     outfitColor: '#0f172a',
+    pantsStyle: 'greaves',
+    pantsColor: '#1e293b',
     accessory: 'visor',
     backGear: 'katana',
     auraEffect: 'ring',
@@ -236,8 +291,10 @@ const PRESETS: AvatarConfig[] = [
     chinStyle: 'pointed',
     noseStyle: 'cute',
     eyebrowStyle: 'arched',
-    clothingStyle: 'armor',
+    clothingStyle: 'kimono',
     outfitColor: '#f1f5f9',
+    pantsStyle: 'pleated',
+    pantsColor: '#1e1b4b',
     accessory: 'tiara',
     backGear: 'wings',
     auraEffect: 'sparkles',
@@ -254,8 +311,10 @@ const PRESETS: AvatarConfig[] = [
     chinStyle: 'pointed',
     noseStyle: 'sculpted',
     eyebrowStyle: 'arched',
-    clothingStyle: 'robe',
+    clothingStyle: 'trench',
     outfitColor: '#312e81',
+    pantsStyle: 'slacks',
+    pantsColor: '#0f172a',
     accessory: 'horns',
     backGear: 'haloRing',
     auraEffect: 'orbs',
@@ -272,8 +331,10 @@ const PRESETS: AvatarConfig[] = [
     chinStyle: 'cleft',
     noseStyle: 'sculpted',
     eyebrowStyle: 'bold',
-    clothingStyle: 'jacket',
+    clothingStyle: 'bomber',
     outfitColor: '#1e293b',
+    pantsStyle: 'cargo',
+    pantsColor: '#365314',
     accessory: 'goggles',
     backGear: 'hoverdrone',
     auraEffect: 'flames',
@@ -292,6 +353,8 @@ const PRESETS: AvatarConfig[] = [
     eyebrowStyle: 'bold',
     clothingStyle: 'tux',
     outfitColor: '#0f172a',
+    pantsStyle: 'slacks',
+    pantsColor: '#09090b',
     accessory: 'monocle',
     backGear: 'guitar',
     auraEffect: 'ring',
@@ -308,8 +371,10 @@ const PRESETS: AvatarConfig[] = [
     chinStyle: 'soft',
     noseStyle: 'button',
     eyebrowStyle: 'soft',
-    clothingStyle: 'jersey',
+    clothingStyle: 'vest',
     outfitColor: '#115e59',
+    pantsStyle: 'baggy',
+    pantsColor: '#1e3a5f',
     accessory: 'cybermask',
     backGear: 'thrusters',
     auraEffect: 'sparkles',
@@ -344,6 +409,7 @@ function ColorPaletteRow({
             onClick={() => onChange(sw.color)}
             title={sw.label}
             aria-label={sw.label}
+            aria-pressed={isSelected}
             style={{
               width: responsiveSize,
               height: responsiveSize,
@@ -379,6 +445,7 @@ function ColorPaletteRow({
         <span style={{ fontSize: 'var(--text-body)', fontWeight: 900, color: '#fff', textShadow: '0 1px 3px rgba(0,0,0,0.75)' }}>+</span>
         <input
           type="color"
+          aria-label="Pick a custom color"
           value={/^#[0-9a-f]{6}$/i.test(value) ? value : '#06b6d4'}
           onChange={(e) => onChange(e.target.value)}
           style={{ position: 'absolute', opacity: 0, inset: 0, cursor: 'pointer', width: '100%', height: '100%' }}
@@ -390,7 +457,7 @@ function ColorPaletteRow({
 
 /* ─────────────────────────── MAIN STUDIO PAGE ─────────────────────────── */
 
-type StudioTab = 'style' | 'hair' | 'face' | 'gear' | 'aura';
+type StudioTab = 'tops' | 'pants' | 'hair' | 'face' | 'gear' | 'aura';
 
 export default function CustomAvatarStudioPage() {
   const router = useRouter();
@@ -410,14 +477,16 @@ export default function CustomAvatarStudioPage() {
     eyebrowStyle: 'arched',
     clothingStyle: 'hoodie',
     outfitColor: '#1e293b',
+    pantsStyle: 'joggers',
+    pantsColor: '#0f172a',
     accessory: 'none',
     backGear: 'none',
     auraEffect: 'ring',
     expression: 'happy',
   });
 
-  const [activeTab, setActiveTab] = useState<StudioTab>('style');
-  const [camFocus, setCamFocus] = useState<{ mode: 'full' | 'face' | 'back'; signal: number }>({
+  const [activeTab, setActiveTab] = useState<StudioTab>('tops');
+  const [camFocus, setCamFocus] = useState<{ mode: 'full' | 'face' | 'legs' | 'back'; signal: number }>({
     mode: 'full',
     signal: 0,
   });
@@ -432,7 +501,7 @@ export default function CustomAvatarStudioPage() {
     }
   }, [activeTab]);
 
-  const focusCamera = (mode: 'full' | 'face' | 'back') => {
+  const focusCamera = (mode: 'full' | 'face' | 'legs' | 'back') => {
     setCamFocus((prev) => ({ mode, signal: prev.signal + 1 }));
   };
 
@@ -452,6 +521,8 @@ export default function CustomAvatarStudioPage() {
             noseStyle: data.customAvatar.noseStyle || 'button',
             eyebrowStyle: data.customAvatar.eyebrowStyle || 'arched',
             outfitColor: data.customAvatar.outfitColor || '#1e293b',
+            pantsStyle: data.customAvatar.pantsStyle || 'joggers',
+            pantsColor: data.customAvatar.pantsColor || '#0f172a',
             backGear: data.customAvatar.backGear || 'none',
             auraEffect: data.customAvatar.auraEffect || 'ring',
           }));
@@ -492,7 +563,7 @@ export default function CustomAvatarStudioPage() {
   };
 
   const handleRandomize = () => {
-    const pick = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
+    const pick = <T,>(arr: readonly T[]): T => arr[Math.floor(Math.random() * arr.length)];
     const titles = ['Nova', 'Vortex', 'Kairo', 'Orion', 'Zephyr', 'Astra', 'Zenith', 'Sol', 'Valkyr', 'Echo', 'Lyra'];
     const roles = ['Hero', 'Runner', 'Sage', 'Scout', 'Pilot', 'Knight', 'Dreamer'];
 
@@ -502,13 +573,17 @@ export default function CustomAvatarStudioPage() {
       skin: pick(SKIN_TONES).color,
       hairStyle: pick(HAIR_STYLES).id,
       hairColor: pick(HAIR_COLORS).color,
+      hairHighlight: Math.random() < 0.35 ? pick(HAIR_COLORS).color : 'none',
+      shoeStyle: pick(SHOES).id,
       eyesColor: pick(EYE_COLORS).color,
       headShape: pick(HEAD_SHAPES).id,
       chinStyle: pick(CHIN_STYLES).id,
       noseStyle: pick(NOSE_STYLES).id,
       eyebrowStyle: pick(EYEBROW_STYLES).id,
-      clothingStyle: pick(OUTFIT_STYLES).id,
+      clothingStyle: pick(TOP_STYLES).id,
       outfitColor: pick(OUTFIT_COLORS).color,
+      pantsStyle: pick(PANTS_STYLES).id,
+      pantsColor: pick(PANTS_COLORS).color,
       accessory: pick(ACCESSORIES).id,
       backGear: pick(BACK_GEAR).id,
       auraEffect: pick(AURA_EFFECTS).id,
@@ -536,7 +611,7 @@ export default function CustomAvatarStudioPage() {
                 3D Avatar <span className="gradient-text">Studio</span>
               </h1>
               <p className="hh-avatar-studio-subtitle">
-                Forge a custom hero with outfits, back gear, expressions, and live aura effects!
+                Choose a look, try on gear, and see your companion in motion.
               </p>
             </div>
 
@@ -697,15 +772,16 @@ export default function CustomAvatarStudioPage() {
                 />
               </div>
 
-              {/* 5-Tab Studio Navigation */}
-              <div className="hh-avatar-studio-tabs">
+              {/* 6-Tab Studio Navigation (Top & Pants separated!) */}
+              <div className="hh-avatar-studio-tabs" style={{ gridTemplateColumns: 'repeat(6, minmax(0, 1fr))' }}>
                 {(
                   [
-                    { id: 'style', label: 'Outfit', icon: FiShield },
-                    { id: 'hair', label: 'Hair', icon: FiSliders },
-                    { id: 'face', label: 'Face', icon: FiEye },
-                    { id: 'gear', label: 'Gear', icon: FiSmile },
-                    { id: 'aura', label: 'Aura', icon: FiZap },
+                    { id: 'tops', label: 'Top', icon: FiShield, focus: 'full' as const },
+                    { id: 'pants', label: 'Pants', icon: FiTag, focus: 'legs' as const },
+                    { id: 'hair', label: 'Hair', icon: FiSliders, focus: 'face' as const },
+                    { id: 'face', label: 'Face', icon: FiEye, focus: 'face' as const },
+                    { id: 'gear', label: 'Gear', icon: FiSmile, focus: 'full' as const },
+                    { id: 'aura', label: 'Aura', icon: FiZap, focus: 'full' as const },
                   ] as const
                 ).map((tab) => {
                   const isActive = activeTab === tab.id;
@@ -715,7 +791,10 @@ export default function CustomAvatarStudioPage() {
                       key={tab.id}
                       type="button"
                       className="hh-avatar-studio-tab"
-                      onClick={() => setActiveTab(tab.id)}
+                      onClick={() => {
+                        setActiveTab(tab.id);
+                        focusCamera(tab.focus);
+                      }}
                       style={{
                         border: isActive ? `1px solid ${avatar.tone}55` : '1px solid transparent',
                         background: isActive ? 'var(--surface)' : 'transparent',
@@ -734,15 +813,15 @@ export default function CustomAvatarStudioPage() {
             {/* Scrollable Options Body (desktop scrolls only here!) */}
             <div ref={controlsBodyRef} className="hh-avatar-studio-controls-body">
 
-            {/* ── TAB 1: OUTFIT & STYLE ── */}
-            {activeTab === 'style' && (
+            {/* ── TAB 1: TOPS ── */}
+            {activeTab === 'tops' && (
               <div style={{ display: 'grid', gap: 16 }}>
                 <div>
                   <div className="hh-avatar-studio-section-title">
-                    Hero Outfit
+                    Top Style ({TOP_STYLES.length})
                   </div>
                   <div className="hh-avatar-studio-option-grid--cards">
-                    {OUTFIT_STYLES.map((os) => {
+                    {TOP_STYLES.map((os) => {
                       const isSelected = (avatar.clothingStyle || 'hoodie') === os.id;
                       return (
                         <button
@@ -766,12 +845,79 @@ export default function CustomAvatarStudioPage() {
 
                 <div>
                   <div className="hh-avatar-studio-section-title">
-                    Outfit Base Color
+                    Top Color
                   </div>
                   <ColorPaletteRow
                     swatches={OUTFIT_COLORS}
                     value={avatar.outfitColor || '#1e293b'}
                     onChange={(color) => setAvatar((a) => ({ ...a, outfitColor: color }))}
+                    glowColor={avatar.tone}
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* ── TAB 2: PANTS & BOTTOMS ── */}
+            {activeTab === 'pants' && (
+              <div style={{ display: 'grid', gap: 16 }}>
+                <div>
+                  <div className="hh-avatar-studio-section-title">Footwear</div>
+                  <div className="hh-avatar-studio-option-grid">
+                    {SHOES.map(({ id, label }) => {
+                      const selected = (avatar.shoeStyle || 'auto') === id;
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          className="hh-avatar-studio-option-btn"
+                          aria-pressed={selected}
+                          onClick={() => setAvatar(a => ({ ...a, shoeStyle: id }))}
+                          style={selected ? { color: avatar.tone, borderColor: avatar.tone, background: avatar.tone + '1c' } : undefined}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div>
+                  <div className="hh-avatar-studio-section-title">
+                    Pants &amp; Bottoms ({PANTS_STYLES.length})
+                  </div>
+                  <div className="hh-avatar-studio-option-grid--cards">
+                    {PANTS_STYLES.map((ps) => {
+                      const isSelected = (avatar.pantsStyle || 'joggers') === ps.id;
+                      return (
+                        <button
+                          key={ps.id}
+                          type="button"
+                          className="hh-avatar-studio-card-btn"
+                          onClick={() => {
+                            setAvatar((a) => ({ ...a, pantsStyle: ps.id }));
+                            focusCamera('legs');
+                          }}
+                          style={{
+                            border: `1.5px solid ${isSelected ? avatar.tone : 'var(--line)'}`,
+                            background: isSelected ? `${avatar.tone}1c` : 'var(--bg)',
+                            color: isSelected ? avatar.tone : 'var(--ink)',
+                          }}
+                        >
+                          <div className="hh-avatar-studio-card-title">{ps.label}</div>
+                          <div className="hh-avatar-studio-card-sub">{ps.sub}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <div className="hh-avatar-studio-section-title">
+                    Pants Color
+                  </div>
+                  <ColorPaletteRow
+                    swatches={PANTS_COLORS}
+                    value={avatar.pantsColor || '#0f172a'}
+                    onChange={(color) => setAvatar((a) => ({ ...a, pantsColor: color }))}
                     glowColor={avatar.tone}
                   />
                 </div>
@@ -817,6 +963,24 @@ export default function CustomAvatarStudioPage() {
                       swatches={HAIR_COLORS}
                       value={avatar.hairColor}
                       onChange={(color) => setAvatar((a) => ({ ...a, hairColor: color }))}
+                      glowColor={avatar.tone}
+                    />
+                    <div className="hh-avatar-studio-section-title" style={{ marginTop: 16 }}>
+                      Hair highlights
+                      <button
+                        type="button"
+                        className="hh-avatar-studio-option-btn"
+                        style={{ marginLeft: 12, padding: '4px 10px' }}
+                        disabled={!avatar.hairHighlight || avatar.hairHighlight === 'none'}
+                        onClick={() => setAvatar(a => ({ ...a, hairHighlight: 'none' }))}
+                      >
+                        Clear
+                      </button>
+                    </div>
+                    <ColorPaletteRow
+                      swatches={HAIR_COLORS}
+                      value={avatar.hairHighlight || 'none'}
+                      onChange={(hairHighlight) => setAvatar(a => ({ ...a, hairHighlight }))}
                       glowColor={avatar.tone}
                     />
                   </div>
@@ -1005,7 +1169,10 @@ export default function CustomAvatarStudioPage() {
                           key={acc.id}
                           type="button"
                           className="hh-avatar-studio-option-btn"
-                          onClick={() => setAvatar((a) => ({ ...a, accessory: acc.id }))}
+                          onClick={() => {
+                            setAvatar((a) => ({ ...a, accessory: acc.id }));
+                            focusCamera('face');
+                          }}
                           style={{
                             border: `1.5px solid ${isSelected ? avatar.tone : 'var(--line)'}`,
                             background: isSelected ? `${avatar.tone}1c` : 'var(--bg)',
@@ -1034,7 +1201,7 @@ export default function CustomAvatarStudioPage() {
                           className="hh-avatar-studio-option-btn"
                           onClick={() => {
                             setAvatar((a) => ({ ...a, backGear: bg.id }));
-                            focusCamera(bg.id === 'none' ? 'full' : 'back');
+                            focusCamera(bg.id === 'none' || bg.id === 'star' ? 'full' : 'back');
                           }}
                           style={{
                             border: `1.5px solid ${isSelected ? avatar.tone : 'var(--line)'}`,

@@ -3,7 +3,6 @@ import { useState, useEffect, Suspense } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { motion } from 'framer-motion';
 import {
   FiArrowLeft,
   FiTarget,
@@ -60,10 +59,12 @@ interface ProfileData {
 }
 
 function ProfileContent() {
-  const params = useParams();
-  const router = useRouter();
-  const rawUsername = (params?.username as string) || '';
+  const { username } = useParams<{ username: string }>();
+  return <UserProfile key={username} rawUsername={username} />;
+}
 
+function UserProfile({ rawUsername }: { rawUsername: string }) {
+  const router = useRouter();
   const [data, setData] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -73,7 +74,6 @@ function ProfileContent() {
 
   useEffect(() => {
     if (!rawUsername) return;
-    setLoading(true);
     fetch(`/api/user/profile/${encodeURIComponent(rawUsername)}`)
       .then(async res => {
         const json = await res.json();
@@ -239,6 +239,7 @@ function ProfileContent() {
 
   // Safe fallback 3D avatar configuration
   const avatarConfig: AvatarConfig = {
+    ...user.customAvatar,
     name: user.customAvatar?.name || user.name || 'Hero',
     tone: user.customAvatar?.tone || '#06b6d4',
     skin: user.customAvatar?.skin || '#f0c4a0',
@@ -247,6 +248,8 @@ function ProfileContent() {
     eyesColor: user.customAvatar?.eyesColor || '#1a1a2e',
     clothingStyle: user.customAvatar?.clothingStyle || 'hoodie',
     outfitColor: user.customAvatar?.outfitColor || '#1e293b',
+    pantsStyle: user.customAvatar?.pantsStyle || 'joggers',
+    pantsColor: user.customAvatar?.pantsColor || '#0f172a',
     accessory: user.customAvatar?.accessory || 'none',
     backGear: user.customAvatar?.backGear || 'none',
     auraEffect: user.customAvatar?.auraEffect || 'ring',

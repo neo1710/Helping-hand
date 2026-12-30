@@ -27,6 +27,8 @@ export const DEFAULT_CUSTOM_AVATAR: ICustomAvatar = {
   eyesColor: '#1a1a2e',
   clothingStyle: 'hoodie',
   outfitColor: '#1e293b',
+  pantsStyle: 'joggers',
+  pantsColor: '#0f172a',
   accessory: 'none',
   backGear: 'none',
   auraEffect: 'ring',

@@ -6,6 +6,9 @@ export interface AvatarConfig {
   tone: string;           // Accent / aura glow color
   skin: string;           // Character skin tone
   hairStyle:
+    | 'curtains'
+    | 'braids'
+    | 'waves'
     | 'short'
     | 'long'
     | 'bun'
@@ -21,15 +24,47 @@ export interface AvatarConfig {
     | 'bald'
     | string;
   hairColor: string;
+  hairHighlight?: string;
+  shoeStyle?: 'auto' | 'high' | 'boots' | 'runner';
   eyesColor?: string;
   headShape?: 'round' | 'oval' | 'square' | 'heart' | 'diamond' | 'chiseled' | string;
   chinStyle?: 'soft' | 'pointed' | 'square' | 'cleft' | 'strong' | string;
   noseStyle?: 'button' | 'cute' | 'pointed' | 'sculpted' | 'broad' | 'none' | string;
   eyebrowStyle?: 'arched' | 'soft' | 'bold' | 'sharp' | 'none' | string;
-  clothingStyle?: 'hoodie' | 'armor' | 'jacket' | 'robe' | 'jersey' | 'tux' | string;
-  outfitColor?: string;   // Primary outfit fabric/armor color
+  clothingStyle?:
+    | 'sailor'
+    | 'denim'
+    | 'windbreaker'
+    | 'hoodie'
+    | 'armor'
+    | 'jacket'
+    | 'robe'
+    | 'jersey'
+    | 'tux'
+    | 'tshirt'
+    | 'trench'
+    | 'bomber'
+    | 'vest'
+    | 'sweater'
+    | 'kimono'
+    | string;
+  outfitColor?: string;   // Primary top fabric/armor color
+  pantsStyle?:
+    | 'joggers'
+    | 'jeans'
+    | 'cargo'
+    | 'shorts'
+    | 'greaves'
+    | 'slacks'
+    | 'pleated'
+    | 'baggy'
+    | 'leggings'
+    | string;
+  pantsColor?: string;    // Primary pants/bottoms color
   accessory?:
     | 'none'
+    | 'starclips'
+    | 'earrings'
     | 'glasses'
     | 'sunglasses'
     | 'visor'
@@ -50,6 +85,8 @@ export interface AvatarConfig {
     | string;
   backGear?:
     | 'none'
+    | 'butterfly'
+    | 'star'
     | 'cape'
     | 'wings'
     | 'jetpack'
@@ -79,6 +116,8 @@ export interface AvatarProps {
   eyebrowStyle?: string;
   clothingStyle?: string;
   outfitColor?: string;
+  pantsStyle?: string;
+  pantsColor?: string;
   accessory?: string;
   backGear?: string;
   auraEffect?: string;
@@ -103,6 +142,9 @@ const HAIR_PATHS: Record<string, string> = {
   dreads: 'M14.5 28 L14.5 17 C14.5 11.5 18.5 9.2 24 9.2 C29.5 9.2 33.5 11.5 33.5 17 L33.5 28 L31.2 28 L31.2 18 L29.5 26.5 L27.6 17.5 L25.4 16.4 L22.6 16.4 L20.4 17.5 L18.5 26.5 L16.8 18 L16.8 28 Z',
   bob: 'M14.2 26 C13.8 13.5 18 9.2 24 9.2 C30 9.2 34.2 13.5 33.8 26 C32.2 24.5 31.8 19.2 30.2 16.4 C27.2 15.4 20.6 16.2 17.4 17.4 C16.2 19.8 15.8 24.5 14.2 26 Z',
   undercut: 'M16 17.5 C15.8 10.6 20 7.4 25.5 7.4 C30.5 7.4 33 10.2 32.2 14.8 C29.4 13.2 25 13 21.2 14.4 C18.8 15.2 17.2 16.4 16 17.5 Z',
+  curtains: 'M14 21 Q12 8 24 9 Q36 8 34 21 Q27 19 24 13 Q21 19 14 21',
+  waves: 'M14 33 C9 27 15 23 13 18 Q13 7 24 9 Q36 7 35 18 C33 23 39 27 34 33 L31 29 L31 18 Q26 18 24 14 Q22 18 17 18 L17 29 Z',
+  braids: 'M14 22 Q11 9 24 9 Q37 9 34 22 Q25 17 24 14 Q21 18 14 22 M14 22 Q10 24 13 26 Q9 28 12 30 Q8 32 12 35 Q16 34 14 30 Q17 28 15 26 Q18 24 14 22 M34 22 Q38 24 35 26 Q39 28 36 30 Q40 32 36 35 Q32 34 34 30 Q31 28 33 26 Q30 24 34 22',
   bald: '',
 };
 
@@ -119,6 +161,8 @@ export default function Avatar({
   eyebrowStyle,
   clothingStyle,
   outfitColor,
+  pantsStyle,
+  pantsColor,
   accessory,
   backGear,
   expression,
@@ -138,6 +182,8 @@ export default function Avatar({
   const activeEyebrowStyle = config?.eyebrowStyle || eyebrowStyle || 'arched';
   const activeOutfit = config?.outfitColor || outfitColor || activeTone;
   const activeClothing = config?.clothingStyle || clothingStyle || 'hoodie';
+  const activePants = config?.pantsStyle || pantsStyle || 'joggers';
+  const activePantsColor = config?.pantsColor || pantsColor || '#0f172a';
   const activeAccessory = config?.accessory || accessory || 'none';
   const activeBackGear = config?.backGear || backGear || 'none';
   const activeExpression = config?.expression || expression || 'happy';
@@ -177,6 +223,10 @@ export default function Avatar({
       <circle cx="24" cy="24" r="23" fill="none" stroke={activeTone} strokeWidth="1.5" opacity="0.65" />
 
       {/* Back gear behind character */}
+      {activeBackGear === 'butterfly' && (
+        <path d="M23 37 Q2 12 4 30 Q4 36 12 36 Q6 44 15 43 L23 38 M25 37 Q46 12 44 30 Q44 36 36 36 Q42 44 33 43 L25 38" fill={activeTone} />
+      )}
+      {activeBackGear === 'star' && <path d="M38 17 L40 22 L45 22 L41 26 L42 31 L38 28 L34 31 L35 26 L31 22 L36 22 Z" fill={activeTone} />}
       {activeBackGear === 'wings' && (
         <g fill={activeTone} opacity="0.72">
           <path d="M16 32 L5 23 L7 31 L14 36 Z" />
@@ -228,16 +278,27 @@ export default function Avatar({
         </g>
       )}
 
+      {/* Subtle pants band hint at bottom of 2D pin */}
+      <rect x="17" y="42.2" width="6" height="4.2" rx="1.8" fill={activePants === 'shorts' ? activeSkin : activePantsColor} opacity="0.95" />
+      <rect x="25" y="42.2" width="6" height="4.2" rx="1.8" fill={activePants === 'shorts' ? activeSkin : activePantsColor} opacity="0.95" />
+      {activePants === 'pleated' && (
+        <path d="M16 41.2 L32 41.2 L33.4 45.2 L14.6 45.2 Z" fill={activePantsColor} opacity="0.95" />
+      )}
+
       {/* Body / outfit */}
-      <ellipse cx="24" cy="38.5" rx="10.5" ry="6.2" fill={activeOutfit} opacity="0.95" />
+      <ellipse cx="24" cy="38" rx="10.5" ry="5.8" fill={activeOutfit} opacity="0.95" />
+      {activeClothing === 'denim' && <path d="M17 38 H21 M24 35 V43 M27 38 H31" stroke={activeTone} strokeWidth="2" />}
+      {(activeClothing === 'sailor' || activeClothing === 'windbreaker') && (
+        <path d="M16 35 L24 40 L32 35" fill="none" stroke={activeTone} strokeWidth="2.5" />
+      )}
       {activeClothing === 'armor' && (
         <path d="M19 35 L24 39 L29 35 L27 42 L21 42 Z" fill={activeTone} opacity="0.9" />
       )}
       {activeClothing === 'robe' && (
         <path d="M17 34 L24 41 L31 34" fill="none" stroke={activeTone} strokeWidth="1.8" />
       )}
-      {activeClothing === 'jacket' && (
-        <line x1="24" y1="33" x2="24" y2="44" stroke={activeTone} strokeWidth="2" />
+      {(activeClothing === 'jacket' || activeClothing === 'bomber' || activeClothing === 'trench') && (
+        <line x1="24" y1="33" x2="24" y2="43" stroke={activeTone} strokeWidth="2" />
       )}
       {activeClothing === 'jersey' && (
         <path d="M16 39 L32 34" stroke={activeTone} strokeWidth="2.4" />
@@ -253,6 +314,24 @@ export default function Avatar({
           <line x1="22" y1="34" x2="22" y2="39" stroke={activeTone} strokeWidth="1.1" strokeLinecap="round" />
           <line x1="26" y1="34" x2="26" y2="39" stroke={activeTone} strokeWidth="1.1" strokeLinecap="round" />
         </>
+      )}
+      {activeClothing === 'vest' && (
+        <>
+          <rect x="19" y="34.5" width="3.5" height="5.5" rx="0.8" fill={activeTone} opacity="0.65" />
+          <rect x="25.5" y="34.5" width="3.5" height="5.5" rx="0.8" fill={activeTone} opacity="0.65" />
+        </>
+      )}
+      {activeClothing === 'kimono' && (
+        <>
+          <path d="M19 33 L27 41" stroke={activeTone} strokeWidth="1.7" />
+          <rect x="15.5" y="39.5" width="17" height="2" rx="0.8" fill={activeTone} opacity="0.85" />
+        </>
+      )}
+      {activeClothing === 'sweater' && (
+        <path d="M16.5 36.5 Q24 39 31.5 36.5" fill="none" stroke={activeTone} strokeWidth="1.2" opacity="0.7" />
+      )}
+      {activeClothing === 'tshirt' && (
+        <circle cx="24" cy="37.8" r="1.8" fill={activeTone} opacity="0.85" />
       )}
 
       {/* Neck */}
@@ -299,6 +378,11 @@ export default function Avatar({
       )}
 
       {/* Headband accessory */}
+      {config?.hairHighlight && config.hairHighlight !== 'none' && activeHairStyle !== 'bald' && (
+        <path d="M26 11 Q31 12 32 17 Q28 16 26 11" fill={config.hairHighlight} />
+      )}
+      {activeAccessory === 'starclips' && <path d="M31 12 L32 15 L35 15 L33 17 L34 20 L31 18 L28 20 L29 17 L27 15 L30 15 Z" fill={activeTone} />}
+      {activeAccessory === 'earrings' && [14, 34].map(x => <circle key={x} cx={x} cy="26" r="1.6" stroke={activeTone} fill="none" />)}
       {activeAccessory === 'headband' && (
         <rect x="14.8" y="15" width="18.4" height="3" rx="1.5" fill={activeTone} />
       )}
@@ -502,10 +586,10 @@ export default function Avatar({
 
 // 6 Pre-made avatar companion presets
 export const AVATAR_CONFIGS: AvatarConfig[] = [
-  { name: 'Alex', tone: '#06b6d4', skin: '#f0c4a0', hairStyle: 'short', hairColor: '#2b2118', clothingStyle: 'hoodie', outfitColor: '#1e293b', auraEffect: 'ring' },
-  { name: 'Sam', tone: '#14b8a6', skin: '#c98e66', hairStyle: 'long', hairColor: '#1b1410', clothingStyle: 'jacket', outfitColor: '#0f172a', backGear: 'cape' },
-  { name: 'Jordan', tone: '#38bdf8', skin: '#8d5a3b', hairStyle: 'bun', hairColor: '#120d0a', clothingStyle: 'robe', outfitColor: '#1e293b', accessory: 'halo', auraEffect: 'orbs' },
-  { name: 'Taylor', tone: '#f43f5e', skin: '#f3d3b8', hairStyle: 'twinbuns', hairColor: '#6b3f1f', clothingStyle: 'jersey', outfitColor: '#312e81', accessory: 'headphones' },
-  { name: 'Morgan', tone: '#8b5cf6', skin: '#e0a982', hairStyle: 'spiky', hairColor: '#3a2a1e', clothingStyle: 'armor', outfitColor: '#0f172a', accessory: 'visor', backGear: 'wings' },
-  { name: 'Casey', tone: '#10b981', skin: '#f0c4a0', hairStyle: 'afro', hairColor: '#a35f2a', clothingStyle: 'hoodie', outfitColor: '#1f2937', accessory: 'glasses', backGear: 'backpack' },
+  { name: 'Alex', tone: '#06b6d4', skin: '#f0c4a0', hairStyle: 'short', hairColor: '#2b2118', clothingStyle: 'hoodie', outfitColor: '#1e293b', pantsStyle: 'joggers', pantsColor: '#0f172a', auraEffect: 'ring' },
+  { name: 'Sam', tone: '#14b8a6', skin: '#c98e66', hairStyle: 'long', hairColor: '#1b1410', clothingStyle: 'jacket', outfitColor: '#0f172a', pantsStyle: 'jeans', pantsColor: '#1e3a5f', backGear: 'cape' },
+  { name: 'Jordan', tone: '#38bdf8', skin: '#8d5a3b', hairStyle: 'bun', hairColor: '#120d0a', clothingStyle: 'robe', outfitColor: '#1e293b', pantsStyle: 'leggings', pantsColor: '#0f172a', accessory: 'halo', auraEffect: 'orbs' },
+  { name: 'Taylor', tone: '#f43f5e', skin: '#f3d3b8', hairStyle: 'twinbuns', hairColor: '#6b3f1f', clothingStyle: 'jersey', outfitColor: '#312e81', pantsStyle: 'shorts', pantsColor: '#1e1b4b', accessory: 'headphones' },
+  { name: 'Morgan', tone: '#8b5cf6', skin: '#e0a982', hairStyle: 'spiky', hairColor: '#3a2a1e', clothingStyle: 'armor', outfitColor: '#0f172a', pantsStyle: 'greaves', pantsColor: '#1e293b', accessory: 'visor', backGear: 'wings' },
+  { name: 'Casey', tone: '#10b981', skin: '#f0c4a0', hairStyle: 'afro', hairColor: '#a35f2a', clothingStyle: 'bomber', outfitColor: '#1f2937', pantsStyle: 'cargo', pantsColor: '#365314', accessory: 'glasses', backGear: 'backpack' },
 ];

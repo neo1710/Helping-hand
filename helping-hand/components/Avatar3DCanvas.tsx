@@ -4,13 +4,14 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { AvatarConfig } from './Avatar';
-import { FiRotateCw, FiPlay, FiMaximize2, FiSun, FiEye, FiRefreshCw } from 'react-icons/fi';
+import { FiRotateCw, FiPlay, FiMaximize2, FiSun, FiEye, FiRefreshCw, FiChevronDown } from 'react-icons/fi';
 import { HiSparkles } from 'react-icons/hi2';
 import {
   buildAvatar,
   buildHair,
   buildAccessory,
-  buildOutfit,
+  buildTop,
+  buildPants,
   buildBackGear,
   buildAuraEffect,
   buildExpression,
@@ -20,23 +21,21 @@ import {
   disposeObject,
   DEFAULT_EYE_COLOR,
   DEFAULT_OUTFIT_COLOR,
+  DEFAULT_PANTS_COLOR,
   type AvatarParts,
 } from './Avatar3DModel';
 
-// Camera framing. Adjusted to show full character, wings/cape, halo, and pedestal cleanly.
+// Camera framing. Adjusted to show full character (head-to-toe with legs, wings/cape, halo & pedestal).
 const CAMERA_FOV = 36;
-const FRAME_HEIGHT = 5.4;
+const FRAME_HEIGHT = 6.05;
 const FRAME_WIDTH = 4.6;
-const FRAME_CENTER_Y = 0.05;
-const CAMERA_ELEVATION = 0.52;
+const FRAME_CENTER_Y = 0.25;
+const CAMERA_ELEVATION = 0.42;
 
 // Motion
 const AUTO_ROTATE_SPEED = 0.65;
 const DAMPING = 7.2;
-const FLOAT_HEIGHT = 0.055;
-const FLOAT_SPEED = 2.0;
-const SPIN_SPEED = 9.5;
-const JUMP_HEIGHT = 0.45;
+const JUMP_HEIGHT = 0.56;
 
 // Preview studio backdrops (preview only — does not affect saved avatar)
 const STUDIO_THEMES = [
@@ -74,7 +73,7 @@ const STUDIO_THEMES = [
   },
 ] as const;
 
-export type CameraFocusMode = 'full' | 'face' | 'back';
+export type CameraFocusMode = 'full' | 'face' | 'legs' | 'back';
 
 interface Avatar3DCanvasProps {
   config: AvatarConfig;
@@ -119,6 +118,11 @@ export default function Avatar3DCanvas({
   }, [config]);
 
   const [autoRotate, setAutoRotate] = useState(autoRotateDefault);
+  const [motion, setMotion] = useState('Idle');
+  const motionRef = useRef(motion);
+  useEffect(() => {
+    motionRef.current = motion;
+  }, [motion]);
   const [studioIdx, setStudioIdx] = useState(
     Math.max(0, Math.min(STUDIO_THEMES.length - 1, initialThemeIndex))
   );
@@ -137,8 +141,9 @@ export default function Avatar3DCanvas({
     expressionRef.current = config.expression || 'happy';
   }, [config.expression]);
 
-  const spinRef = useRef({ active: false, angle: 0 });
+  const spinRef = useRef({ active: false, time: 0, duration: 1.12 });
   const waveRef = useRef({ active: false, time: 0 });
+  const walkBlendRef = useRef(0);
   const bounceRef = useRef(0);
   const isDraggingRef = useRef(false);
   const isPinchingRef = useRef(false);
@@ -159,11 +164,15 @@ export default function Avatar3DCanvas({
 
   const moveCameraToPreset = (preset: CameraFocusMode) => {
     if (preset === 'face') {
-      camTargetRef.current = { zoom: 0.52, centerY: 0.68 };
+      camTargetRef.current = { zoom: 0.54, centerY: 1.29 };
       rotationTargetRef.current = { y: 0, x: 0.02 };
       autoRotateRef.current = false;
+    } else if (preset === 'legs') {
+      camTargetRef.current = { zoom: 0.56, centerY: -0.95 };
+      rotationTargetRef.current = { y: 0.18, x: -0.04 };
+      autoRotateRef.current = false;
     } else if (preset === 'back') {
-      camTargetRef.current = { zoom: 0.94, centerY: 0.08 };
+      camTargetRef.current = { zoom: 0.96, centerY: 0.25 };
       rotationTargetRef.current = { y: Math.PI, x: 0.04 };
       autoRotateRef.current = false;
     } else {
@@ -174,7 +183,7 @@ export default function Avatar3DCanvas({
 
   const applyCameraPreset = (preset: CameraFocusMode) => {
     setDockCamState({ preset, signal: focusSignal });
-    if (preset === 'face' || preset === 'back') {
+    if (preset === 'face' || preset === 'legs' || preset === 'back') {
       setAutoRotate(false);
     }
     moveCameraToPreset(preset);
@@ -215,17 +224,24 @@ export default function Avatar3DCanvas({
       alpha: true,
       powerPreference: 'high-performance',
     });
-    renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
+    const sizeRenderer = (w: number, h: number) => {
+      // Supersample small previews, but cap total pixels on large and HiDPI displays.
+      const ratio = Math.min(Math.max(window.devicePixelRatio || 1, 1.75), 2.5, Math.sqrt(2400000 / (w * h)));
+      renderer.setPixelRatio(ratio);
+      renderer.setSize(w, h);
+    };
+    sizeRenderer(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 0.87;
     renderer.domElement.style.display = 'block';
     container.appendChild(renderer.domElement);
 
     /* ── Procedural Studio Environment Map (crisp reflections on eyes, visor, armor, metals) ── */
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     pmremGenerator.compileEquirectangularShader();
-    const envTarget = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
+    const room = new RoomEnvironment();
+    const envTarget = pmremGenerator.fromScene(room, 0.04);
+    room.dispose();
     scene.environment = envTarget.texture;
     scene.environmentIntensity = STUDIO_THEMES[0].env;
     pmremGenerator.dispose();
@@ -235,7 +251,7 @@ export default function Avatar3DCanvas({
     scene.add(ambient);
     ambientLightRef.current = ambient;
 
-    const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x0f172a, 0.65);
+    const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x0f172a, 0.38);
     scene.add(hemi);
 
     const keyLight = new THREE.DirectionalLight(STUDIO_THEMES[0].key, 2.55);
@@ -250,65 +266,124 @@ export default function Avatar3DCanvas({
     scene.add(rimLight);
     rimLightRef.current = rimLight;
 
-    const softFill = new THREE.DirectionalLight(0xe2e8f0, 0.8);
+    const softFill = new THREE.DirectionalLight(0xe2e8f0, 0.4);
     softFill.position.set(-2.4, -0.8, 3.2);
     scene.add(softFill);
 
-    const underLight = new THREE.PointLight(initialCfg.tone || '#06b6d4', 3.2, 6.5);
-    underLight.position.set(0, -1.25, 0.9);
+    const underLight = new THREE.PointLight(initialCfg.tone || '#06b6d4', 0.85, 5);
+    underLight.position.set(0, -1.75, 0.9);
     scene.add(underLight);
     underLightRef.current = underLight;
 
     /* ── Character ── */
     const parts = buildAvatar(initialCfg);
+    // The stage, floor lighting and aura stay anchored during a jump.
+    const performer = new THREE.Group();
+    parts.root.add(performer);
+    performer.add(parts.hipGroup);
     scene.add(parts.root);
     partsRef.current = parts;
 
     /* ── Animation loop ── */
-    const clock = new THREE.Clock();
+    const clock = new THREE.Timer();
+    clock.connect(document);
     let frameId = 0;
-    let blinkIn = 2.6;
-    let blinkLeft = 0;
+    let blinkIn = 2.4;
+    let blinkElapsed = 0;
+    let blinking = false;
+    const blinkDuration = 0.17;
+    let doubleBlinkQueued = false;
 
     const animate = () => {
       frameId = requestAnimationFrame(animate);
+      clock.update();
       const delta = Math.min(clock.getDelta(), 0.1);
-      const t = clock.elapsedTime;
+      const t = clock.getElapsed();
       const target = rotationTargetRef.current;
 
-      // Subtle breathing float
-      let y = Math.sin(t * FLOAT_SPEED) * FLOAT_HEIGHT;
+      // Grounded avatar stays flush on pedestal (tiny settle during walk preview)
+      performer.position.y = 0;
+      performer.rotation.y = 0;
 
-      // Blink
-      blinkIn -= delta;
-      if (blinkIn <= 0) {
-        blinkLeft = 0.12;
-        blinkIn = 2.5 + Math.random() * 2.4;
+      // Smooth curved blink (fast close, brief hold, gentler open, occasional double-blink!)
+      let blinkAmount = 0;
+      if (blinking) {
+        blinkElapsed += delta;
+        const bp = Math.min(1, blinkElapsed / blinkDuration);
+        if (bp < 0.36) {
+          blinkAmount = Math.sin((bp / 0.36) * (Math.PI / 2));
+        } else if (bp < 0.50) {
+          blinkAmount = 1;
+        } else {
+          blinkAmount = Math.cos(((bp - 0.50) / 0.50) * (Math.PI / 2));
+        }
+        if (bp >= 1) {
+          blinking = false;
+          blinkElapsed = 0;
+          if (doubleBlinkQueued) {
+            doubleBlinkQueued = false;
+            blinkIn = 0.14;
+          } else {
+            blinkIn = 2.2 + Math.random() * 2.8;
+            if (Math.random() < 0.22) doubleBlinkQueued = true;
+          }
+        }
+      } else {
+        blinkIn -= delta;
+        if (blinkIn <= 0) {
+          blinking = true;
+          blinkElapsed = 0;
+        }
       }
-      blinkLeft -= delta;
 
       // Smooth gaze tracking
-      const gazeEase = 1 - Math.exp(-9 * delta);
+      const gazeEase = 1 - Math.exp(-10 * delta);
       gazeCurrentRef.current.x += (gazeTargetRef.current.x - gazeCurrentRef.current.x) * gazeEase;
       gazeCurrentRef.current.y += (gazeTargetRef.current.y - gazeCurrentRef.current.y) * gazeEase;
 
-      // Full character animation
+      // Smoothly ramp live walk/run preview (hip bounce is driven by animateAvatarParts)
+      const preview = motionRef.current;
+      const walkTarget = spinRef.current.active ? 0 : preview === 'Run' ? 1 : preview === 'Walk' ? 0.36 : 0;
+      walkBlendRef.current += (walkTarget - walkBlendRef.current) * (1 - Math.exp(-9 * delta));
+
+      // Wave & Celebration state machines
       const wave = waveRef.current;
       const spin = spinRef.current;
       if (wave.active && !spin.active) {
         wave.time += delta;
-        if (wave.time > 1.8) {
+        if (wave.time > 1.9) {
           wave.active = false;
           wave.time = 0;
         }
       }
 
+      let celebrateProgress = 0;
+      if (spin.active) {
+        spin.time += delta;
+        celebrateProgress = Math.min(1, spin.time / spin.duration);
+        // Anticipation crouch (0..0.14), airborne parabolic leap (0.14..0.78), landing recovery (0.78..1.0)
+        if (celebrateProgress >= 0.14 && celebrateProgress <= 0.78) {
+          const air = (celebrateProgress - 0.14) / 0.64;
+          performer.rotation.y = THREE.MathUtils.smoothstep(air, 0, 1) * Math.PI * 2;
+          performer.position.y = 4 * air * (1 - air) * JUMP_HEIGHT;
+        }
+        if (celebrateProgress >= 1) {
+          spin.active = false;
+          spin.time = 0;
+        }
+      } else if (autoRotateRef.current && !isDraggingRef.current) {
+        target.y += delta * AUTO_ROTATE_SPEED;
+      }
+
       animateAvatarParts(parts, t, delta, {
         expression: expressionRef.current,
         celebrating: spin.active,
+        dancing: preview === 'Dance',
+        celebrateProgress,
         waving: wave.active && !spin.active,
         waveTime: wave.time,
-        blinkOpen: blinkLeft <= 0,
+        blinkAmount,
+        travelSpeed: spin.active ? 0 : walkBlendRef.current,
         lookX: isDraggingRef.current ? 0 : gazeCurrentRef.current.x,
         lookY: isDraggingRef.current ? 0 : gazeCurrentRef.current.y,
       });
@@ -316,35 +391,22 @@ export default function Avatar3DCanvas({
       // Tactile customization pop-in bounce
       if (bounceRef.current > 0.005) {
         bounceRef.current *= Math.exp(-10 * delta);
-        const pulse = Math.sin(bounceRef.current * Math.PI * 1.4) * bounceRef.current * 0.055;
-        parts.root.scale.set(1 + pulse, 1 - pulse * 0.7, 1 + pulse);
-      } else if (parts.root.scale.x !== 1 || parts.root.scale.y !== 1) {
-        parts.root.scale.set(1, 1, 1);
-      }
-
-      // Celebration spin jump
-      if (spin.active) {
-        const step = delta * SPIN_SPEED;
-        spin.angle += step;
-        target.y += step;
-        parts.root.rotation.y += step;
-        y += Math.abs(Math.sin(spin.angle)) * JUMP_HEIGHT;
-        if (spin.angle >= Math.PI * 2) spin.active = false;
-      } else if (autoRotateRef.current && !isDraggingRef.current) {
-        target.y += delta * AUTO_ROTATE_SPEED;
+        const pulse = Math.sin(bounceRef.current * Math.PI * 1.4) * bounceRef.current * 0.045;
+        performer.scale.set(1 + pulse, 1 - pulse * 0.6, 1 + pulse);
+      } else if (performer.scale.x !== 1 || performer.scale.y !== 1) {
+        performer.scale.set(1, 1, 1);
       }
 
       // Smoothly chase target rotation
       const k = 1 - Math.exp(-DAMPING * delta);
       parts.root.rotation.y += (target.y - parts.root.rotation.y) * k;
       parts.root.rotation.x += (target.x - parts.root.rotation.x) * k;
-      parts.root.position.y = y;
 
       // Smoothly chase target camera zoom & vertical center
       const ck = 1 - Math.exp(-6.5 * delta);
       camCurrentRef.current.zoom += (camTargetRef.current.zoom - camCurrentRef.current.zoom) * ck;
       camCurrentRef.current.centerY += (camTargetRef.current.centerY - camCurrentRef.current.centerY) * ck;
-      const dist = baseDist * camCurrentRef.current.zoom;
+      const dist = baseDist * camCurrentRef.current.zoom * (1 + 0.18 * performer.position.y);
       const elev = CAMERA_ELEVATION * Math.min(1, camCurrentRef.current.zoom);
       camera.position.set(0, camCurrentRef.current.centerY + elev, dist);
       camera.lookAt(0, camCurrentRef.current.centerY, 0);
@@ -357,18 +419,20 @@ export default function Avatar3DCanvas({
       const w = container.clientWidth;
       const h = container.clientHeight;
       if (!w || !h) return;
-      renderer.setSize(w, h);
+      sizeRenderer(w, h);
       computeBaseDist(w, h);
     });
     resizeObserver.observe(container);
 
     return () => {
       cancelAnimationFrame(frameId);
+      clock.dispose();
       resizeObserver.disconnect();
       envTarget.dispose();
       disposeObject(scene);
       renderer.dispose();
       if (renderer.domElement.parentNode === container) container.removeChild(renderer.domElement);
+      hasMountedRef.current = false;
       partsRef.current = null;
       sceneRef.current = null;
       rimLightRef.current = null;
@@ -393,13 +457,24 @@ export default function Avatar3DCanvas({
     p.noseMat.color.copy(getShadedSkinColor(config.skin, 0.14));
     p.toneMat.color.set(config.tone);
     p.outfitMat.color.set(config.outfitColor || DEFAULT_OUTFIT_COLOR);
+    p.pantsMat.color.set(config.pantsColor || DEFAULT_PANTS_COLOR);
+    // Keep vertex-tinted skin and separately shaded fabric in sync.
+    p.root.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      const syncKey = mesh.userData?.syncColor;
+      if (!syncKey || !(mesh.material instanceof THREE.MeshStandardMaterial)) return;
+      if (syncKey === 'skin') mesh.material.color.set(config.skin);
+      else if (syncKey === 'outfit') mesh.material.color.set(config.outfitColor || DEFAULT_OUTFIT_COLOR);
+      else if (syncKey === 'pants') mesh.material.color.set(config.pantsColor || DEFAULT_PANTS_COLOR);
+      else if (syncKey === 'tone') mesh.material.color.set(config.tone);
+    });
     p.ringMat.color.set(config.tone);
     p.ringMat.emissive.set(config.tone);
     p.eyeMat.color.set(config.eyesColor || DEFAULT_EYE_COLOR);
     if (p.floorGlowMat) p.floorGlowMat.color.set(config.tone);
     if (rimLightRef.current) rimLightRef.current.color.set(config.tone);
     if (underLightRef.current) underLightRef.current.color.set(config.tone);
-  }, [config.skin, config.tone, config.outfitColor, config.eyesColor]);
+  }, [config.skin, config.tone, config.outfitColor, config.pantsColor, config.eyesColor]);
 
   useEffect(() => {
     const p = partsRef.current;
@@ -410,23 +485,47 @@ export default function Avatar3DCanvas({
 
   useEffect(() => {
     const p = partsRef.current;
-    if (!p) return;
-    const { leftArm, rightArm } = buildOutfit(
-      p.bodyGroup,
+    if (!p || !hasMountedRef.current) return;
+    const armRig = buildTop(
+      p.topGroup,
       config.clothingStyle || 'hoodie',
       p.outfitMat,
       p.toneMat,
       p.ringMat,
       p.skinMat
     );
-    p.leftArm = leftArm;
-    p.rightArm = rightArm;
-    if (hasMountedRef.current) triggerBounce();
+    p.leftArm = armRig.leftArm;
+    p.rightArm = armRig.rightArm;
+    p.leftForearm = armRig.leftForearm;
+    p.rightForearm = armRig.rightForearm;
+    triggerBounce();
   }, [config.clothingStyle]);
 
   useEffect(() => {
     const p = partsRef.current;
-    if (!p) return;
+    if (!p || !hasMountedRef.current) return;
+    const legRig = buildPants(
+      p.hipGroup,
+      p.pantsGroup,
+      config.pantsStyle || 'joggers',
+      p.pantsMat,
+      p.toneMat,
+      p.ringMat,
+      p.skinMat,
+      config.shoeStyle
+    );
+    p.leftLeg = legRig.leftLeg;
+    p.rightLeg = legRig.rightLeg;
+    p.leftShin = legRig.leftShin;
+    p.rightShin = legRig.rightShin;
+    p.leftFoot = legRig.leftFoot;
+    p.rightFoot = legRig.rightFoot;
+    triggerBounce();
+  }, [config.pantsStyle, config.shoeStyle]);
+
+  useEffect(() => {
+    const p = partsRef.current;
+    if (!p || !hasMountedRef.current) return;
     buildExpression(
       p.expression,
       config.expression || 'happy',
@@ -436,34 +535,34 @@ export default function Avatar3DCanvas({
       p.noseMat,
       p.skinMat
     );
-    if (hasMountedRef.current) triggerBounce();
+    triggerBounce();
   }, [config.expression, config.hairColor, config.noseStyle, config.eyebrowStyle]);
 
   useEffect(() => {
     const p = partsRef.current;
-    if (!p) return;
-    buildHair(p.hair, config.hairStyle, config.hairColor, config.tone);
-    if (hasMountedRef.current) triggerBounce();
-  }, [config.hairStyle, config.hairColor, config.tone]);
+    if (!p || !hasMountedRef.current) return;
+    buildHair(p.hair, config.hairStyle, config.hairColor, config.tone, configRef.current);
+    triggerBounce();
+  }, [config.hairStyle, config.hairColor, config.tone, config.hairHighlight, config.accessory]);
 
   useEffect(() => {
     const p = partsRef.current;
-    if (!p) return;
+    if (!p || !hasMountedRef.current) return;
     buildAccessory(p.accessory, config.accessory || 'none', config.tone, config.outfitColor || DEFAULT_OUTFIT_COLOR);
-    if (hasMountedRef.current) triggerBounce();
+    triggerBounce();
   }, [config.accessory, config.tone, config.outfitColor]);
 
   useEffect(() => {
     const p = partsRef.current;
-    if (!p) return;
+    if (!p || !hasMountedRef.current) return;
     buildBackGear(p.backGear, config.backGear || 'none', config.tone);
-    if (hasMountedRef.current) triggerBounce();
+    triggerBounce();
   }, [config.backGear, config.tone]);
 
   useEffect(() => {
     const p = partsRef.current;
     if (!p) return;
-    buildAuraEffect(p.aura, config.auraEffect || 'ring', config.tone);
+    if (hasMountedRef.current) buildAuraEffect(p.aura, config.auraEffect || 'ring', config.tone);
     hasMountedRef.current = true;
   }, [config.auraEffect, config.tone]);
 
@@ -477,7 +576,7 @@ export default function Avatar3DCanvas({
     camTargetRef.current.zoom = nextZoom;
     // Gently aim camera toward face as user zooms close
     const faceBlend = THREE.MathUtils.clamp((0.88 - nextZoom) / 0.4, 0, 1);
-    camTargetRef.current.centerY = THREE.MathUtils.lerp(FRAME_CENTER_Y, 0.68, faceBlend);
+    camTargetRef.current.centerY = THREE.MathUtils.lerp(FRAME_CENTER_Y, 1.15, faceBlend);
   };
 
   useEffect(() => {
@@ -572,7 +671,7 @@ export default function Avatar3DCanvas({
 
   const triggerCelebrationSpin = () => {
     if (spinRef.current.active) return;
-    spinRef.current = { active: true, angle: 0 };
+    spinRef.current = { active: true, time: 0, duration: 1.12 };
   };
 
   const triggerWave = () => {
@@ -595,7 +694,7 @@ export default function Avatar3DCanvas({
   const prevCelebrateSignalRef = useRef(celebrateSignal);
   useEffect(() => {
     if (celebrateSignal > prevCelebrateSignalRef.current && !spinRef.current.active) {
-      spinRef.current = { active: true, angle: 0 };
+      spinRef.current = { active: true, time: 0, duration: 1.12 };
     }
     prevCelebrateSignalRef.current = celebrateSignal;
   }, [celebrateSignal]);
@@ -646,7 +745,7 @@ export default function Avatar3DCanvas({
       />
 
       {/* Three.js canvas */}
-      <div ref={containerRef} style={{ position: 'absolute', inset: 0, touchAction: 'none', overscrollBehavior: 'contain' }} />
+      <div ref={containerRef} className="avatar-viewport" style={{ position: 'absolute', top: 0, left: 0, right: 0, touchAction: 'none', overscrollBehavior: 'contain' }} />
 
       {/* Top-left badge */}
       <div
@@ -800,6 +899,32 @@ export default function Avatar3DCanvas({
               <button
                 type="button"
                 className="avatar-dock-text-btn"
+                onClick={() => applyCameraPreset(camPreset === 'legs' ? 'full' : 'legs')}
+                title="Zoom Pants & Shoes"
+                style={{
+                  background: camPreset === 'legs' ? `${config.tone}33` : 'transparent',
+                  color: camPreset === 'legs' ? config.tone : '#fff',
+                  border: camPreset === 'legs' ? `1px solid ${config.tone}66` : '1px solid transparent',
+                  borderRadius: 20,
+                  padding: '0 9px',
+                  height: 30,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  cursor: 'pointer',
+                  fontSize: 'var(--text-xs)',
+                  fontWeight: 700,
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
+                }}
+              >
+                <FiChevronDown style={{ fontSize: 12.5 }} />
+                {!compact && <span className="avatar-dock-label">Legs</span>}
+              </button>
+
+              <button
+                type="button"
+                className="avatar-dock-text-btn"
                 onClick={() => applyCameraPreset(camPreset === 'back' ? 'full' : 'back')}
                 title="Inspect Back Gear"
                 style={{
@@ -849,6 +974,20 @@ export default function Avatar3DCanvas({
               >
                 Wave
               </button>
+
+              <select
+                aria-label="Animation preview"
+                title="Preview an animation"
+                value={motion}
+                onChange={e => setMotion(e.target.value)}
+                style={{
+                  color: '#fff', background: '#163242', border: '1px solid #335266',
+                  borderRadius: 16, height: 30, padding: '0 6px', fontSize: 12, fontWeight: 700,
+                  cursor: 'pointer', flexShrink: 0,
+                }}
+              >
+                {['Idle', 'Walk', 'Run', 'Dance'].map(name => <option key={name}>{name}</option>)}
+              </select>
 
               <button
                 type="button"

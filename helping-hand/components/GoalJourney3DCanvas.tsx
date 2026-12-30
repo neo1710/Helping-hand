@@ -70,7 +70,7 @@ const END_T = 0.97;
 const mapT = (f: number) => START_T + Math.min(1, Math.max(0, f)) * (END_T - START_T);
 
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
-const AVATAR_BASE_Y = 0.92;
+const AVATAR_BASE_Y = 1.18;
 
 /* ─────────────────────────────── GEOMETRY HELPERS ─────────────────────────────── */
 
@@ -1106,9 +1106,9 @@ export default function GoalJourney3DCanvas({
     scene.add(avatarRoot);
     avatarGroupRef.current = avatarRoot;
 
-    // Enable FULL avatar look including auraEffect on the 3D Journey Roadmap!
+    // Enable FULL avatar look including legs & auraEffect on the 3D Journey Roadmap!
     const avatarParts = buildAvatar(cfg, { withPedestal: false, withHoverRing: true, withAura: true });
-    avatarParts.root.scale.set(0.65, 0.65, 0.65);
+    avatarParts.root.scale.set(0.60, 0.60, 0.60);
     avatarRoot.add(avatarParts.root);
     partsRef.current = avatarParts;
 
@@ -1446,10 +1446,11 @@ export default function GoalJourney3DCanvas({
       }
       blinkLeft -= delta;
 
-      // FULL shared character animation (head tilt, arms, travel stride, wings, cape, jetpack, halo, aura FX!)
+      // FULL articulated skeletal animation (hips, torso twist, elbows, knees, ankles, wings, cape, jetpack, halo, aura FX!)
       animateAvatarParts(avatarParts, elapsed, delta, {
         expression: cfg.expression || 'happy',
         celebrating: cel.active,
+        celebrateProgress: cel.active ? Math.min(1, cel.time / 1.6) : 0,
         blinkOpen: blinkLeft <= 0,
         travelSpeed: travelIntensity,
       });

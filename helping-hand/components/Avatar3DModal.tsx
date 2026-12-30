@@ -30,6 +30,7 @@ export function resolveAvatarConfig(
   fallbackName = 'Hero'
 ): AvatarConfig {
   return {
+    ...customAvatar,
     name: customAvatar?.name || fallbackName,
     tone: customAvatar?.tone || '#06b6d4',
     skin: customAvatar?.skin || '#f0c4a0',
@@ -42,6 +43,8 @@ export function resolveAvatarConfig(
     eyebrowStyle: customAvatar?.eyebrowStyle || 'arched',
     clothingStyle: customAvatar?.clothingStyle || 'hoodie',
     outfitColor: customAvatar?.outfitColor || '#1e293b',
+    pantsStyle: customAvatar?.pantsStyle || 'joggers',
+    pantsColor: customAvatar?.pantsColor || '#0f172a',
     accessory: customAvatar?.accessory || 'none',
     backGear: customAvatar?.backGear || 'none',
     auraEffect: customAvatar?.auraEffect || 'ring',

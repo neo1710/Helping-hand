@@ -121,6 +121,7 @@ export default function GoalJourneyMap({
   // Use custom companion if defined (preserving ALL 3D & 2D fields!), otherwise preset config
   const av: AvatarConfig = customAvatar?.skin || customAvatar?.tone
     ? {
+        ...customAvatar,
         name: customAvatar.name || 'Hero',
         tone: customAvatar.tone || '#06b6d4',
         skin: customAvatar.skin || '#f0c4a0',
@@ -129,6 +130,8 @@ export default function GoalJourneyMap({
         eyesColor: customAvatar.eyesColor || '#1a1a2e',
         clothingStyle: customAvatar.clothingStyle || 'hoodie',
         outfitColor: customAvatar.outfitColor || '#1e293b',
+        pantsStyle: customAvatar.pantsStyle || 'joggers',
+        pantsColor: customAvatar.pantsColor || '#0f172a',
         accessory: customAvatar.accessory || 'none',
         backGear: customAvatar.backGear || 'none',
         auraEffect: customAvatar.auraEffect || 'ring',

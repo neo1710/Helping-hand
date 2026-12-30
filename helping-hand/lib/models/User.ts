@@ -6,6 +6,8 @@ export interface ICustomAvatar {
   skin: string;
   hairStyle: string;
   hairColor: string;
+  hairHighlight?: string;
+  shoeStyle?: 'auto' | 'high' | 'boots' | 'runner';
   eyesColor?: string;
   headShape?: string;
   chinStyle?: string;
@@ -13,6 +15,8 @@ export interface ICustomAvatar {
   eyebrowStyle?: string;
   clothingStyle?: string;
   outfitColor?: string;
+  pantsStyle?: string;
+  pantsColor?: string;
   accessory?: string;
   backGear?: string;
   auraEffect?: string;
@@ -88,6 +92,8 @@ const UserSchema = new Schema<IUser>(
       tone: { type: String, default: '#06b6d4' },
       skin: { type: String, default: '#f0c4a0' },
       hairStyle: { type: String, default: 'short' },
+      hairHighlight: { type: String, default: 'none' },
+      shoeStyle: { type: String, default: 'auto' },
       hairColor: { type: String, default: '#2b2118' },
       eyesColor: { type: String, default: '#1a1a2e' },
       headShape: { type: String, default: 'round' },
@@ -96,6 +102,8 @@ const UserSchema = new Schema<IUser>(
       eyebrowStyle: { type: String, default: 'arched' },
       clothingStyle: { type: String, default: 'hoodie' },
       outfitColor: { type: String, default: '#1e293b' },
+      pantsStyle: { type: String, default: 'joggers' },
+      pantsColor: { type: String, default: '#0f172a' },
       accessory: { type: String, default: 'none' },
       backGear: { type: String, default: 'none' },
       auraEffect: { type: String, default: 'ring' },
