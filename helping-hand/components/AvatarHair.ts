@@ -10,13 +10,17 @@ const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 class HairMesh {
   private positions: number[] = [];
   private colors: number[] = [];
+  private uv: number[] = [];
+  private row = 0;
   private indices: number[] = [];
 
   ring(count: number, first: boolean, sample: (u: number) => [V, THREE.Color]) {
     const start = this.positions.length / 3;
+    this.row = first ? 0 : this.row + 1;
     for (let i = 0; i < count; i++) {
       const [p, c] = sample(i / count * tau);
       this.positions.push(p.x, p.y, p.z);
+      this.uv.push(i * 0.044, this.row * 0.027);
       this.colors.push(c.r, c.g, c.b);
       if (first) continue;
       const a = start + i, b = start + (i + 1) % count;
@@ -58,19 +62,59 @@ class HairMesh {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(this.positions, 3));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(this.colors, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
     geo.setIndex(this.indices);
     geo.computeVertexNormals();
     group.add(new THREE.Mesh(geo, mat));
   }
 }
 
+// Deterministic fine fibres along each lock, with mipmaps for smaller avatars.
+const size = 256;
+let fibres: Uint8Array<ArrayBuffer> | undefined;
+function makeFibres() {
+  const data = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    const t = y / size * tau;
+    for (let x = 0; x < size; x++) {
+      const u = x / size * tau + Math.sin(t) * 0.01;
+      const value = Math.round(187 + 29 * Math.sin(67 * u) + 24 * Math.cos(97 * u + Math.sin(t))
+        + 11 * Math.sin(113 * u) + 4 * Math.cos(7 * u + t));
+      const i = (y * size + x) * 4;
+      data[i] = data[i + 1] = data[i + 2] = value;
+      data[i + 3] = 255;
+    }
+  }
+  return data;
+}
+
+function fibreMap() {
+  fibres ??= makeFibres();
+  const map = new THREE.DataTexture(fibres, size, size);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.magFilter = THREE.LinearFilter;
+  map.minFilter = THREE.LinearMipmapLinearFilter;
+  map.generateMipmaps = true;
+  map.anisotropy = 4;
+  map.needsUpdate = true;
+  return map;
+}
+
 export function sculptHair(
   group: THREE.Group, style: string, color: string, accent: string, surface: Surface,
-  highlight?: string, accessory?: string
+  highlight?: string, accessory?: string, backGear?: string
 ) {
   const base = new THREE.Color(color);
   const tips = highlight && highlight !== 'none' ? new THREE.Color(highlight) : undefined;
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.57 });
+  const material = new THREE.MeshPhysicalMaterial({
+    vertexColors: true, map: fibreMap(), roughness: 0.57, specularIntensity: 0.53,
+    sheen: 0.25, sheenRoughness: 0.52, sheenColor: base.clone().lerp(new THREE.Color(0xffddbd), 0.14),
+  });
+  const packed = backGear && !['none', 'hoverdrone', 'star'].includes(backGear);
+  const phones = accessory === 'headphones';
+  const headpiece = ['crown', 'tiara', 'catears', 'headband', 'samurai'].includes(accessory || '');
+  const eyewear = ['glasses', 'sunglasses', 'visor', 'goggles', 'monocle'].includes(accessory || '');
+  const volume = phones || headpiece ? 0.65 : 1;
   const tieMat = new THREE.MeshStandardMaterial({ color: accent, roughness: 0.32, metalness: 0.35 });
   const hair = new HairMesh();
   const hat = accessory === 'cap' || accessory === 'beanie';
@@ -109,18 +153,33 @@ export function sculptHair(
     const bob = style === 'bob', locs = style === 'dreads', waves = style === 'waves';
     const count = locs ? 17 : 23;
     for (let i = 0; i < count; i++) {
-      const angle = 56 + i * 248 / (count - 1);
+      const start = eyewear ? 64 : 53;
+      const angle = start + i * (360 - 2 * start) / (count - 1);
       const a = angle * tau / 360;
-      const length = (bob ? 0.98 : locs ? 1.15 : 1.65) + Math.sin(i * 7.3) * (bob ? 0.04 : 0.14);
-      const point = (y: number, radius: number, bend = 0) =>
-        v(Math.sin(a + bend) * radius, y, Math.cos(a + bend) * radius - 0.04);
+      const back = THREE.MathUtils.smoothstep(-Math.cos(a), 0.02, 0.83);
+      const looseLength = (bob ? 1.02 : locs ? 1.21 : 1.66) + Math.sin(i * 7.3) * (bob ? 0.045 : 0.13);
+      // Tuck the nape above the pack and sweep the longer ends over the shoulders.
+      const length = packed ? THREE.MathUtils.lerp(looseLength, 0.666 + 0.077 * Math.cos(2 * a)
+        + 0.041 * Math.sin(i * 9.3), back) : looseLength;
+      const wave = waves ? 1 - 0.75 * back : 0;
+      const point = (y: number, radius: number, bend = 0) => {
+        const fall = THREE.MathUtils.smoothstep(-y, 0.09, length);
+        const sweep = packed ? -Math.sign(Math.sin(a)) * (1 - back) * fall * 0.42 : 0;
+        const d = a + bend + sweep;
+        const r = radius - (packed ? back * fall * 0.295 : 0) + (packed ? (1 - back) * fall * 0.107 : 0);
+        return v(Math.sin(d) * r, y, Math.cos(d) * r - 0.04);
+      };
       const points = [
-        surface(hat ? 71 : 26, angle - 8, 0.025), surface(66, angle, 0.11),
-        point(-0.16, 1.055, waves ? 0.1 : 0), point(-length * 0.5, waves ? 1.16 : 1.04, waves ? -0.1 : 0.035),
-        point(-length * 0.78, bob ? 1.02 : 1.09, waves ? 0.12 : 0),
-        point(-length, bob ? 0.82 : waves ? 1.19 : 0.94, -0.08),
+        surface(hat ? 49 : 19, angle - 12, 0.029), surface(53, angle - 6, hat ? 0.018 : 0.1),
+        point(-0.16, 1.055, wave * 0.1), point(-length * 0.5, 1.04 + 0.12 * wave, 0.035 - 0.135 * wave),
+        point(-length * 0.78, bob ? 1.02 : 1.09, wave * 0.12),
+        point(-length, bob ? 0.82 : 0.94 + 0.25 * wave, -0.08 * (1 - back)),
       ];
-      hair.lock(points, locs ? 0.115 : 0.205, locs ? 0.11 : 0.15, shade(i), tips, bob || locs);
+      hair.lock(points, locs ? 0.114 : 0.178, locs ? 0.104 : 0.117, shade(i), tips, bob || locs);
+      if (!locs && i % 2 === 0) {
+        const streak = points.map((p, j) => p.clone().add(v(Math.sin(a) * 0.092 + Math.cos(j) * 0.022, -0.04, Math.cos(a) * 0.093)));
+        hair.lock(streak, 0.034, 0.035, shade(i + 2).multiplyScalar(1.36), tips);
+      }
       if (locs && i % 3 === 0) band(points[3], points[4].clone().sub(points[2]), 0.107);
     }
   }
@@ -133,17 +192,28 @@ export function sculptHair(
         const az = (i + row * 0.4) * 360 / count;
         const polar = row * 19 + Math.sin(i * 11) * 3;
         if (polar > edge(az * tau / 360) + 3) continue;
-        const p = surface(polar, az, afro ? 0.27 : 0.105);
+        const p = surface(polar, az, (afro ? 0.27 : 0.105) * volume);
         p.y += 0.09 * Math.max(0, Math.cos(az * tau / 360));
-        const r = (afro ? 0.34 : 0.246) * (1 + 0.14 * Math.sin(i * 3.8 + row));
+        const r = (afro ? 0.34 : 0.23) * (0.57 + volume * 0.43) * (1 + 0.14 * Math.sin(i * 3.8 + row));
         const curl = shade(i + row);
         if (tips) curl.lerp(tips, row * 0.14);
+        if (!afro) {
+          const axis = p.clone().normalize();
+          const u = v(0, 0, 1).cross(axis).normalize();
+          const w = axis.clone().cross(u);
+          const coil = Array.from({length: 9}, (_, j) => {
+            const a = j * 1.03 + i * 0.77;
+            return p.clone().addScaledVector(axis, Math.sin(j * Math.PI / 8) * r * 0.4)
+              .addScaledVector(u, Math.cos(a) * r * 0.65).addScaledVector(w, Math.sin(a) * r * 0.65);
+          });
+          hair.lock(coil, r * 0.49, r * 0.54, curl, tips, true);
+        }
         for (let j = 0; j <= 12; j++) {
           const b = j * Math.PI / 12;
           hair.ring(16, j === 0, a => {
             const ripple = Math.sin(5 * a + b * 3) * Math.sin(b);
             const d = v(-Math.sin(a) * Math.sin(b), Math.cos(b), Math.cos(a) * Math.sin(b));
-            return [p.clone().addScaledVector(d, r * (1 + 0.085 * ripple)), curl.clone().multiplyScalar(0.9 + ripple * 0.17)];
+            return [p.clone().addScaledVector(d, r * ((afro ? 1 : 0.8) + 0.085 * ripple)), curl.clone().multiplyScalar(0.9 + ripple * 0.17)];
           });
         }
       }
@@ -156,29 +226,49 @@ export function sculptHair(
       const p = surface(polar, az, 0);
       const dir = p.clone().normalize().add(v(0.14, 0.6, -0.4)).normalize();
       hair.lock([p.clone().multiplyScalar(0.8), p.clone().addScaledVector(dir, 0.16),
-        p.clone().addScaledVector(dir, 0.54 + 0.14 * Math.cos(i * 5)).add(v(0, 0.035, -0.15))],
+        p.clone().addScaledVector(dir, volume * (0.54 + 0.14 * Math.cos(i * 5))).add(v(0, 0.035, -0.15))],
         ridge ? 0.19 : 0.255, 0.24, shade(i), tips);
     }
   } else if (!hat && style === 'undercut') {
-    for (let i = -3; i <= 3; i++) {
-      const x = i * 0.17;
-      hair.lock([surface(58, i * 12, -0.06), v(x, 0.91, 0.72), v(x + 0.12, 1.21 - x * x * 0.5, 0.35),
-        v(x + 0.21, 1.1 - x * x * 0.5, -0.2), surface(52, 172 - i * 10, 0.03)],
-        0.21, 0.17, shade(i), tips);
+    // The front lifts off the fade and sweeps across, then tucks into the crown.
+    for (let i = 0; i < 13; i++) {
+      const f = i / 12;
+      const x = f * 1.26 - 0.63;
+      const sweep = 0.24 * Math.sin(f * Math.PI);
+      const lift = (0.23 + 0.04 * Math.cos(4 * i)) * volume;
+      hair.lock([surface(55 + 10 * f, -49 + 91 * f, -0.043),
+        v(x - 0.053, 0.736 - x * x * 0.26, 0.807 - x * x * 0.67),
+        v(x - 0.134 + sweep * 0.4, 0.88 + lift - x * x * 0.65, 0.588),
+        v(x + sweep, 1.03 + lift * 0.74 - x * x * 0.68, 0.084),
+        v(x + sweep * 0.68, 0.938 - x * x * 0.62, -0.431),
+        surface(56, 218 - 78 * f, 0.006)],
+        0.154, 0.105, shade(i), tips);
     }
   } else if (!hat) {
-    // Overlapping swept fringe. Keep the central part clear of the brow line.
+    // Staggered layers leave a readable part and softer, tapered ends.
     const curtain = ['curtains', 'waves', 'long', 'bun', 'braids'].includes(style);
     for (const side of [-1, 1]) {
-      const count = curtain ? 6 : side === 1 ? 7 : 3;
+      const count = curtain ? 9 : side === 1 ? 12 : 5;
       for (let i = 0; i < count; i++) {
         const f = i / (count - 1);
-        const part = curtain ? 0 : -24;
-        const az = part + side * (curtain ? 17 + 53 * f : 12 + (side === 1 ? 77 : 41) * f);
-        const y = (curtain ? 62 : 63) + f * f * (curtain ? 39 : 27) + Math.cos(i * 4) * 3;
-        hair.lock([surface(12 + 16 * f, part, -0.04), surface(36, az * 0.57, 0.118),
-          surface(49 + f * 11, az * 0.83, 0.148), surface(y - 7, az, 0.106),
-          surface(y, az - side * 4, 0.062)], 0.18 + f * 0.045, 0.128, shade(i + side), tips);
+        const part = curtain ? 0 : -31;
+        const az = part + side * (curtain ? 12 + 61 * f : 12 + (side === 1 ? 94 : 36) * f);
+        const temple = THREE.MathUtils.smoothstep(Math.abs(az), 36, 70);
+        const end = 62 + temple * (eyewear ? 10 : 30) + Math.sin(4.2 * i) * 3.6 + (curtain ? 0 : 2);
+        const lift = volume * (0.155 - 0.039 * f + Math.cos(i * 3.4) * 0.016);
+        const points = [
+          surface(3 + 17 * f, part - side * 18, 0.009),
+          surface(25 + 10 * f, part * 0.55 + az * 0.45, lift * 0.75),
+          surface(43 + 7 * f, part * 0.4 + az * 0.6, lift * 1.18),
+          surface(end - 10, az - side * 6, lift),
+          surface(end, az + side * 3, 0.059),
+        ];
+        hair.lock(points, 0.134 + f * 0.016, 0.082, shade(i + side), tips);
+        if (i % 2 === 0) {
+          const fine = points.map((p, j) => p.clone().multiplyScalar(1 + 0.082 * Math.sin(j * 0.77)));
+          fine[4].y -= 0.045;
+          hair.lock(fine, 0.025, 0.022, shade(i).multiplyScalar(1.25), tips);
+        }
       }
     }
   }
@@ -186,7 +276,7 @@ export function sculptHair(
 
   if (!hat && (style === 'bun' || style === 'twinbuns')) {
     for (const side of style === 'bun' ? [0] : [-1, 1]) {
-      const center = surface(side ? 39 : 19, side ? side * 76 : 180, 0.245);
+      const center = surface(side ? 39 : headpiece ? 54 : 19, side ? side * (headpiece || phones ? 126 : 76) : 180, 0.245);
       const r = side ? 0.37 : 0.42;
       band(center.clone().multiplyScalar(0.85), center, r * 0.86);
       const bun = new THREE.SphereGeometry(r, 64, 32);
@@ -227,7 +317,7 @@ export function sculptHair(
         for (let i = -2; i <= 2; i++) {
           const x = i * 0.106;
           tail.lock([v(0, 0, 0), v(x, 0.22, -0.36), v(x, -0.14, -0.71),
-            v(x * 1.12, -0.82, -0.67), v(x * 1.25, -1.4 + x, -0.91)], 0.17, 0.22, shade(i), tips);
+            v(x * 1.12, -0.82, packed ? -0.98 : -0.67), v(x * 1.25, -1.4 + x, packed ? -1.22 : -0.91)], 0.17, 0.22, shade(i), tips);
         }
         band(pivot.position.clone().add(v(0, 0.105, -0.15)), v(0, 0.5, -1), 0.23);
       }

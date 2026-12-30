@@ -24,6 +24,9 @@ export interface AvatarConfig {
     | 'bald'
     | string;
   hairColor: string;
+  bodyStyle?: 'classic' | 'male' | 'female';
+  eyeStyle?: 'round' | 'almond' | 'lash';
+  faceDetail?: 'none' | 'freckles' | 'stubble' | 'beard' | 'moustache';
   hairHighlight?: string;
   shoeStyle?: 'auto' | 'high' | 'boots' | 'runner';
   eyesColor?: string;
@@ -50,6 +53,8 @@ export interface AvatarConfig {
     | string;
   outfitColor?: string;   // Primary top fabric/armor color
   pantsStyle?:
+    | 'flares'
+    | 'cropped'
     | 'joggers'
     | 'jeans'
     | 'cargo'
@@ -266,9 +271,11 @@ export default function Avatar({
         </g>
       )}
       {activeBackGear === 'guitar' && (
-        <g stroke={activeTone} strokeWidth="1.8" strokeLinecap="round">
-          <line x1="13" y1="13" x2="29" y2="38" />
-          <circle cx="29" cy="38" r="4.2" fill={activeTone} opacity="0.6" />
+        <g transform="rotate(-48 24 31)">
+          <rect x="22.8" y="10" width="2.4" height="28" rx=".6" fill="#784321" stroke="#deb88f" strokeWidth=".6" />
+          <rect x="22" y="9" width="4" height="6" rx="1" fill="#edbb78" />
+          <path d="M24 34 Q17 30 19 36 C11 46 37 46 29 36 Q31 30 24 34" fill={activeTone} />
+          <path d="M23 36 H25 V40 H23 Z" fill="white" />
         </g>
       )}
       {activeBackGear === 'thrusters' && (
@@ -286,7 +293,7 @@ export default function Avatar({
       )}
 
       {/* Body / outfit */}
-      <ellipse cx="24" cy="38" rx="10.5" ry="5.8" fill={activeOutfit} opacity="0.95" />
+      <ellipse cx="24" cy="38" rx={config?.bodyStyle === 'male' ? 11.9 : config?.bodyStyle === 'female' ? 9.5 : 10.5} ry="5.8" fill={activeOutfit} opacity="0.95" />
       {activeClothing === 'denim' && <path d="M17 38 H21 M24 35 V43 M27 38 H31" stroke={activeTone} strokeWidth="2" />}
       {(activeClothing === 'sailor' || activeClothing === 'windbreaker') && (
         <path d="M16 35 L24 40 L32 35" fill="none" stroke={activeTone} strokeWidth="2.5" />
@@ -364,6 +371,19 @@ export default function Avatar({
         <line x1="24" y1="30.2" x2="24" y2="31.5" stroke="#000" strokeOpacity="0.16" strokeWidth="0.9" strokeLinecap="round" />
       )}
 
+      {config?.faceDetail === 'freckles' && [18, 28].map(x => (
+        <g key={x} fill="#713920" opacity="0.7">
+          <circle cx={x} cy="24" r=".31" /><circle cx={x + 1} cy="24.8" r=".28" />
+          <circle cx={x + 1.9} cy="24" r=".34" />
+        </g>
+      ))}
+      {(config?.faceDetail === 'beard' || config?.faceDetail === 'stubble') && (
+        <path d="M15.4 23 Q24 35.4 32.6 23 Q31 32.4 24 32.4 Q17 32.4 15.4 23" fill={activeHairColor}
+          opacity={config.faceDetail === 'beard' ? 0.9 : 0.33} />
+      )}
+      {(config?.faceDetail === 'beard' || config?.faceDetail === 'moustache') && (
+        <path d="M21 27 Q24 24.6 27 27" stroke={activeHairColor} strokeWidth="1.04" strokeLinecap="round" fill="none" />
+      )}
       {/* Subtle cheek blush */}
       <ellipse cx="18.2" cy="25.2" rx="1.6" ry="0.9" fill="#fb7185" opacity="0.28" />
       <ellipse cx="29.8" cy="25.2" rx="1.6" ry="0.9" fill="#fb7185" opacity="0.28" />
@@ -426,8 +446,9 @@ export default function Avatar({
         </g>
       ) : (
         <>
-          <ellipse cx="20.5" cy="22" rx="1.5" ry={activeExpression === 'chill' ? 1.2 : 1.8} fill={activeEyesColor} />
-          <ellipse cx="27.5" cy="22" rx="1.5" ry={activeExpression === 'chill' ? 1.2 : 1.8} fill={activeEyesColor} />
+          <ellipse cx="20.5" cy="22" rx="1.5" ry={activeExpression === 'chill' || config?.eyeStyle === 'almond' ? 1.2 : 1.8} fill={activeEyesColor} />
+          <ellipse cx="27.5" cy="22" rx="1.5" ry={activeExpression === 'chill' || config?.eyeStyle === 'almond' ? 1.2 : 1.8} fill={activeEyesColor} />
+          {config?.eyeStyle === 'lash' && <path d="M17.9 20.3 Q19.8 21.3 20.4 20.6 M30.1 20.3 Q28.2 21.3 27.6 20.6" stroke="#2c1821" strokeWidth=".8" fill="none" />}
           <circle cx="21.1" cy="21.3" r="0.55" fill="white" />
           <circle cx="28.1" cy="21.3" r="0.55" fill="white" />
         </>

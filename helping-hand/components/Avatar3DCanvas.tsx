@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { AvatarConfig } from './Avatar';
+import { fitEyes } from './AvatarFace';
 import { FiRotateCw, FiPlay, FiMaximize2, FiSun, FiEye, FiRefreshCw, FiChevronDown } from 'react-icons/fi';
 import { HiSparkles } from 'react-icons/hi2';
 import {
@@ -163,21 +164,24 @@ export default function Avatar3DCanvas({
   const currentTheme = STUDIO_THEMES[studioIdx];
 
   const moveCameraToPreset = (preset: CameraFocusMode) => {
+    const yaw = partsRef.current?.root.rotation.y || 0;
+    const angle = preset === 'back' ? Math.PI : preset === 'legs' ? 0.18 : 0;
+    const y = angle + Math.round((yaw - angle) / (2 * Math.PI)) * (2 * Math.PI);
     if (preset === 'face') {
-      camTargetRef.current = { zoom: 0.54, centerY: 1.29 };
-      rotationTargetRef.current = { y: 0, x: 0.02 };
+      camTargetRef.current = { zoom: 0.54, centerY: 1.445 };
+      rotationTargetRef.current = { y, x: 0.02 };
       autoRotateRef.current = false;
     } else if (preset === 'legs') {
-      camTargetRef.current = { zoom: 0.56, centerY: -0.95 };
-      rotationTargetRef.current = { y: 0.18, x: -0.04 };
+      camTargetRef.current = { zoom: 0.485, centerY: -1.025 };
+      rotationTargetRef.current = { y, x: -0.04 };
       autoRotateRef.current = false;
     } else if (preset === 'back') {
-      camTargetRef.current = { zoom: 0.96, centerY: 0.25 };
-      rotationTargetRef.current = { y: Math.PI, x: 0.04 };
+      camTargetRef.current = { zoom: 0.87, centerY: 0.19 };
+      rotationTargetRef.current = { y, x: 0.04 };
       autoRotateRef.current = false;
     } else {
       camTargetRef.current = { zoom: 1.0, centerY: FRAME_CENTER_Y };
-      rotationTargetRef.current = { y: 0, x: 0 };
+      rotationTargetRef.current = { y, x: 0 };
     }
   };
 
@@ -287,6 +291,7 @@ export default function Avatar3DCanvas({
     /* ── Animation loop ── */
     const clock = new THREE.Timer();
     clock.connect(document);
+    let t = 0;
     let frameId = 0;
     let blinkIn = 2.4;
     let blinkElapsed = 0;
@@ -298,7 +303,7 @@ export default function Avatar3DCanvas({
       frameId = requestAnimationFrame(animate);
       clock.update();
       const delta = Math.min(clock.getDelta(), 0.1);
-      const t = clock.getElapsed();
+      t += delta;
       const target = rotationTargetRef.current;
 
       // Grounded avatar stays flush on pedestal (tiny settle during walk preview)
@@ -404,9 +409,13 @@ export default function Avatar3DCanvas({
 
       // Smoothly chase target camera zoom & vertical center
       const ck = 1 - Math.exp(-6.5 * delta);
-      camCurrentRef.current.zoom += (camTargetRef.current.zoom - camCurrentRef.current.zoom) * ck;
+      const targetZoom = camTargetRef.current.zoom;
+      const tallHair = Math.max(0, parts.hair.userData.height - 1.29);
+      const clearance = camTargetRef.current.centerY > 1.4 && targetZoom === 0.54
+        ? Math.max(configRef.current.accessory === 'halo' ? 0.075 : 0, tallHair * 0.245) : 0;
+      camCurrentRef.current.zoom += (targetZoom + clearance - camCurrentRef.current.zoom) * ck;
       camCurrentRef.current.centerY += (camTargetRef.current.centerY - camCurrentRef.current.centerY) * ck;
-      const dist = baseDist * camCurrentRef.current.zoom * (1 + 0.18 * performer.position.y);
+      const dist = baseDist * camCurrentRef.current.zoom * (1 + 0.22 * performer.position.y);
       const elev = CAMERA_ELEVATION * Math.min(1, camCurrentRef.current.zoom);
       camera.position.set(0, camCurrentRef.current.centerY + elev, dist);
       camera.lookAt(0, camCurrentRef.current.centerY, 0);
@@ -476,12 +485,6 @@ export default function Avatar3DCanvas({
     if (underLightRef.current) underLightRef.current.color.set(config.tone);
   }, [config.skin, config.tone, config.outfitColor, config.pantsColor, config.eyesColor]);
 
-  useEffect(() => {
-    const p = partsRef.current;
-    if (!p || !hasMountedRef.current) return;
-    updateAvatarHeadShape(p, configRef.current);
-    triggerBounce();
-  }, [config.headShape, config.chinStyle]);
 
   useEffect(() => {
     const p = partsRef.current;
@@ -492,14 +495,15 @@ export default function Avatar3DCanvas({
       p.outfitMat,
       p.toneMat,
       p.ringMat,
-      p.skinMat
+      p.skinMat,
+      config.bodyStyle
     );
-    p.leftArm = armRig.leftArm;
-    p.rightArm = armRig.rightArm;
-    p.leftForearm = armRig.leftForearm;
-    p.rightForearm = armRig.rightForearm;
+    for (const key of Object.keys(armRig) as (keyof typeof armRig)[]) {
+      armRig[key].quaternion.copy(p[key].quaternion);
+      p[key] = armRig[key];
+    }
     triggerBounce();
-  }, [config.clothingStyle]);
+  }, [config.clothingStyle, config.bodyStyle]);
 
   useEffect(() => {
     const p = partsRef.current;
@@ -514,43 +518,40 @@ export default function Avatar3DCanvas({
       p.skinMat,
       config.shoeStyle
     );
-    p.leftLeg = legRig.leftLeg;
-    p.rightLeg = legRig.rightLeg;
-    p.leftShin = legRig.leftShin;
-    p.rightShin = legRig.rightShin;
-    p.leftFoot = legRig.leftFoot;
-    p.rightFoot = legRig.rightFoot;
+    for (const key of Object.keys(legRig) as (keyof typeof legRig)[]) {
+      legRig[key].quaternion.copy(p[key].quaternion);
+      p[key] = legRig[key];
+    }
     triggerBounce();
   }, [config.pantsStyle, config.shoeStyle]);
 
+  // A preset may update many fields at once. Refit each piece at most once per edit.
+  const previousLook = useRef(config);
   useEffect(() => {
     const p = partsRef.current;
+    const before = previousLook.current;
+    previousLook.current = config;
     if (!p || !hasMountedRef.current) return;
-    buildExpression(
-      p.expression,
-      config.expression || 'happy',
-      config.hairColor,
-      config.noseStyle || 'button',
-      config.eyebrowStyle || 'arched',
-      p.noseMat,
-      p.skinMat
-    );
-    triggerBounce();
-  }, [config.expression, config.hairColor, config.noseStyle, config.eyebrowStyle]);
-
-  useEffect(() => {
-    const p = partsRef.current;
-    if (!p || !hasMountedRef.current) return;
-    buildHair(p.hair, config.hairStyle, config.hairColor, config.tone, configRef.current);
-    triggerBounce();
-  }, [config.hairStyle, config.hairColor, config.tone, config.hairHighlight, config.accessory]);
-
-  useEffect(() => {
-    const p = partsRef.current;
-    if (!p || !hasMountedRef.current) return;
-    buildAccessory(p.accessory, config.accessory || 'none', config.tone, config.outfitColor || DEFAULT_OUTFIT_COLOR);
-    triggerBounce();
-  }, [config.accessory, config.tone, config.outfitColor]);
+    const changed = (...fields: (keyof AvatarConfig)[]) => fields.some(key => config[key] !== before[key]);
+    if (changed('headShape', 'chinStyle', 'faceDetail') ||
+        (changed('hairColor') && ['stubble', 'beard'].includes(config.faceDetail || ''))) {
+      updateAvatarHeadShape(p, config);
+      triggerBounce();
+      return;
+    }
+    if (changed('eyeStyle')) fitEyes(p.eyes, config.eyeStyle);
+    if (changed('expression', 'hairColor', 'noseStyle', 'eyebrowStyle', 'skin')) {
+      buildExpression(p.expression, config.expression || 'happy', config.hairColor, config.noseStyle,
+        config.eyebrowStyle, p.noseMat, p.skinMat, config);
+    }
+    if (changed('hairStyle', 'hairColor', 'tone', 'hairHighlight', 'accessory', 'backGear')) {
+      buildHair(p.hair, config.hairStyle, config.hairColor, config.tone, config);
+    }
+    if (changed('accessory', 'tone', 'outfitColor', 'hairStyle')) {
+      buildAccessory(p.accessory, config.accessory || 'none', config.tone, config.outfitColor, config);
+    }
+    if (changed('hairStyle', 'accessory', 'expression', 'noseStyle', 'eyebrowStyle')) triggerBounce();
+  }, [config]);
 
   useEffect(() => {
     const p = partsRef.current;
@@ -574,9 +575,10 @@ export default function Avatar3DCanvas({
       1.45
     );
     camTargetRef.current.zoom = nextZoom;
-    // Gently aim camera toward face as user zooms close
+    // Keep the selected region in view when zooming further into gear or shoes.
+    if (camTargetRef.current.centerY < 0 || camTargetRef.current.centerY === 0.19) return;
     const faceBlend = THREE.MathUtils.clamp((0.88 - nextZoom) / 0.4, 0, 1);
-    camTargetRef.current.centerY = THREE.MathUtils.lerp(FRAME_CENTER_Y, 1.15, faceBlend);
+    camTargetRef.current.centerY = THREE.MathUtils.lerp(FRAME_CENTER_Y, 1.395, faceBlend);
   };
 
   useEffect(() => {

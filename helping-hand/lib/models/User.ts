@@ -6,6 +6,9 @@ export interface ICustomAvatar {
   skin: string;
   hairStyle: string;
   hairColor: string;
+  bodyStyle?: 'classic' | 'male' | 'female';
+  eyeStyle?: 'round' | 'almond' | 'lash';
+  faceDetail?: 'none' | 'freckles' | 'stubble' | 'beard' | 'moustache';
   hairHighlight?: string;
   shoeStyle?: 'auto' | 'high' | 'boots' | 'runner';
   eyesColor?: string;
@@ -92,6 +95,9 @@ const UserSchema = new Schema<IUser>(
       tone: { type: String, default: '#06b6d4' },
       skin: { type: String, default: '#f0c4a0' },
       hairStyle: { type: String, default: 'short' },
+      bodyStyle: { type: String, default: 'classic' },
+      eyeStyle: { type: String, default: 'round' },
+      faceDetail: { type: String, default: 'none' },
       hairHighlight: { type: String, default: 'none' },
       shoeStyle: { type: String, default: 'auto' },
       hairColor: { type: String, default: '#2b2118' },

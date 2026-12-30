@@ -70,8 +70,33 @@ const SHOES = [
   { id: 'boots', label: 'Trail boots' },
 ] as const;
 
+const LOOKS = [
+  { label: 'Classic', bodyStyle: 'classic', headShape: 'round', chinStyle: 'soft', hairStyle: 'short',
+    noseStyle: 'button', eyebrowStyle: 'arched', eyeStyle: 'round', faceDetail: 'none',
+    clothingStyle: 'hoodie', pantsStyle: 'joggers' },
+  { label: 'Male', bodyStyle: 'male', headShape: 'chiseled', chinStyle: 'strong', hairStyle: 'undercut',
+    noseStyle: 'sculpted', eyebrowStyle: 'bold', eyeStyle: 'almond', faceDetail: 'stubble',
+    clothingStyle: 'denim', pantsStyle: 'cargo' },
+  { label: 'Female', bodyStyle: 'female', headShape: 'heart', chinStyle: 'soft', hairStyle: 'waves',
+    noseStyle: 'cute', eyebrowStyle: 'soft', eyeStyle: 'lash', faceDetail: 'freckles',
+    clothingStyle: 'sailor', pantsStyle: 'flares' },
+] as const;
+
+const BODY_STYLES = [
+  { id: 'classic', label: 'Classic' }, { id: 'male', label: 'Broad' }, { id: 'female', label: 'Tapered' },
+] as const;
+const EYE_STYLES = [
+  { id: 'round', label: 'Round' }, { id: 'almond', label: 'Almond' }, { id: 'lash', label: 'Winged lashes' },
+] as const;
+const FACE_DETAILS = [
+  { id: 'none', label: 'Natural' }, { id: 'freckles', label: 'Freckles' },
+  { id: 'stubble', label: 'Stubble' }, { id: 'beard', label: 'Beard' }, { id: 'moustache', label: 'Moustache' },
+] as const;
+
 const PANTS_STYLES = [
   { id: 'joggers', label: 'Joggers', sub: 'Tapered & cuffs' },
+  { id: 'flares', label: 'Flared Pants', sub: 'Bell hem' },
+  { id: 'cropped', label: 'Culottes', sub: 'Cropped wide leg' },
   { id: 'jeans', label: 'Denim Jeans', sub: 'Folded cuff' },
   { id: 'cargo', label: 'Cargo Pants', sub: 'Side pockets' },
   { id: 'shorts', label: 'Sport Shorts', sub: 'Crew socks' },
@@ -384,6 +409,29 @@ const PRESETS: AvatarConfig[] = [
 
 /* ─────────────────────────── SWATCH PICKER COMPONENT ─────────────────────────── */
 
+function FeatureRow<T extends string>({ title, options, value, onChange, tone }: {
+  title: string;
+  options: readonly { id: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+  tone: string;
+}) {
+  return (
+    <div role="group" aria-label={title}>
+      <div className="hh-avatar-studio-section-title">{title}</div>
+      <div className="hh-avatar-studio-option-grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+        {options.map(({ id, label }) => (
+          <button key={id} type="button" className="hh-avatar-studio-option-btn" aria-pressed={value === id}
+            style={value === id ? { color: tone, background: tone + '1c', borderColor: tone } : undefined}
+            onClick={() => onChange(id)}>
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function ColorPaletteRow({
   swatches,
   value,
@@ -572,6 +620,9 @@ export default function CustomAvatarStudioPage() {
       tone: pick(AURA_TONES).color,
       skin: pick(SKIN_TONES).color,
       hairStyle: pick(HAIR_STYLES).id,
+      bodyStyle: pick(BODY_STYLES).id,
+      eyeStyle: pick(EYE_STYLES).id,
+      faceDetail: pick(FACE_DETAILS).id,
       hairColor: pick(HAIR_COLORS).color,
       hairHighlight: Math.random() < 0.35 ? pick(HAIR_COLORS).color : 'none',
       shoeStyle: pick(SHOES).id,
@@ -772,6 +823,35 @@ export default function CustomAvatarStudioPage() {
                 />
               </div>
 
+              <div role="group" aria-label="Starter looks" style={{
+                display: 'grid', gridTemplateColumns: 'auto repeat(3, minmax(0, 1fr))',
+                alignItems: 'center', gap: 5,
+              }}>
+                <span style={{ fontWeight: 700, color: 'var(--ink-muted)', fontSize: 'var(--text-xs)', marginRight: 4 }}>Starter look</span>
+                {LOOKS.map(({ label, ...look }) => {
+                  const selected = Object.entries(look).every(([key, value]) =>
+                    (avatar[key as keyof AvatarConfig] ?? LOOKS[0][key as keyof typeof look]) === value
+                  );
+                  return (
+                    <button key={label} type="button" aria-pressed={selected}
+                      className="hh-avatar-studio-option-btn"
+                      style={{
+                        padding: '7px 2px', minWidth: 0,
+                        color: selected ? 'var(--brand)' : 'var(--ink)',
+                        background: selected ? 'var(--brand-soft)' : 'var(--bg)',
+                        borderColor: selected ? 'var(--brand)' : 'var(--line)',
+                      }}
+                      title="Apply body, face, hair, top and pants. Keep current colors, shoes and gear."
+                      onClick={() => {
+                        setAvatar(prev => ({ ...prev, ...look }));
+                        focusCamera('full');
+                      }}>
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+
               {/* 6-Tab Studio Navigation (Top & Pants separated!) */}
               <div className="hh-avatar-studio-tabs" style={{ gridTemplateColumns: 'repeat(6, minmax(0, 1fr))' }}>
                 {(
@@ -816,6 +896,8 @@ export default function CustomAvatarStudioPage() {
             {/* ── TAB 1: TOPS ── */}
             {activeTab === 'tops' && (
               <div style={{ display: 'grid', gap: 16 }}>
+                <FeatureRow title="Body build" options={BODY_STYLES} tone={avatar.tone}
+                  value={avatar.bodyStyle || 'classic'} onChange={bodyStyle => setAvatar(a => ({ ...a, bodyStyle }))} />
                 <div>
                   <div className="hh-avatar-studio-section-title">
                     Top Style ({TOP_STYLES.length})
@@ -991,6 +1073,10 @@ export default function CustomAvatarStudioPage() {
             {/* ── TAB 3: FACE, SCULPT & EXPRESSIONS ── */}
             {activeTab === 'face' && (
               <div style={{ display: 'grid', gap: 16 }}>
+                <FeatureRow title="Eye shape" options={EYE_STYLES} tone={avatar.tone}
+                  value={avatar.eyeStyle || 'round'} onChange={eyeStyle => setAvatar(a => ({ ...a, eyeStyle }))} />
+                <FeatureRow title="Facial details" options={FACE_DETAILS} tone={avatar.tone}
+                  value={avatar.faceDetail || 'none'} onChange={faceDetail => setAvatar(a => ({ ...a, faceDetail }))} />
                 <div>
                   <div className="hh-avatar-studio-section-title">
                     Skin & Chassis Tone
@@ -1201,7 +1287,7 @@ export default function CustomAvatarStudioPage() {
                           className="hh-avatar-studio-option-btn"
                           onClick={() => {
                             setAvatar((a) => ({ ...a, backGear: bg.id }));
-                            focusCamera(bg.id === 'none' || bg.id === 'star' ? 'full' : 'back');
+                            focusCamera(['none', 'star', 'hoverdrone'].includes(bg.id) ? 'full' : 'back');
                           }}
                           style={{
                             border: `1.5px solid ${isSelected ? avatar.tone : 'var(--line)'}`,
