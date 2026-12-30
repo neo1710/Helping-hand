@@ -1,18 +1,17 @@
+import { poses, migrateAvatar } from '@/lib/avatarConfig';
 import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import { getOrCreateCurrentUser, handleApiAuthError } from '@/lib/userHelper';
 
 const VALID_BODY_STYLES = [
-  'classic', 'male', 'female', 'slim', 'athletic', 'broad', 'tapered', 'curvy', 'petite', 'fuller',
+  'classic', 'male', 'female', 'slim', 'athletic', 'broad', 'tapered', 'curvy', 'petite', 'fuller', 'tall','neutral',
 ];
 const VALID_EYE_STYLES = ['round', 'almond', 'lash', 'soft_almond', 'sharp'];
 const VALID_FACE_DETAILS = ['none', 'freckles', 'stubble', 'beard', 'moustache'];
 const VALID_SHOES = [
-  'auto', 'sneakers', 'runner', 'high', 'boots', 'ankle_boots', 'combat_boots', 'flats', 'platforms', 'formal', 'fantasy_boots',
+  'auto', 'sneakers', 'runner', 'high', 'boots', 'ankle_boots', 'combat_boots', 'flats', 'platforms', 'formal', 'fantasy_boots', 'sandals','heels',
 ];
-const VALID_POSES = [
-  'Idle', 'Walk', 'Run', 'Wave', 'Jump', 'Celebrate', 'Victory', 'Determined', 'Dance',
-];
+const VALID_POSES: readonly string[] = poses;
 
 const DEFAULT_AVATAR = {
   name: 'Hero Companion',
@@ -58,9 +57,7 @@ export async function GET() {
     const currentUser = await getOrCreateCurrentUser();
 
     return NextResponse.json({
-      customAvatar: currentUser.customAvatar
-        ? { ...DEFAULT_AVATAR, ...currentUser.customAvatar }
-        : DEFAULT_AVATAR,
+      customAvatar: migrateAvatar({ ...DEFAULT_AVATAR, ...currentUser.toObject().customAvatar, version: 4 }),
       hasCustomAvatar: Boolean(currentUser.customAvatar?.name),
     });
   } catch (err: unknown) {
@@ -111,6 +108,7 @@ export async function POST(req: NextRequest) {
     } = body;
 
     currentUser.customAvatar = {
+      ...migrateAvatar({sculpt:body.sculpt}),
       name: String(name).slice(0, 40).trim() || 'Hero Companion',
       tone: safeHexOrNone(tone, '#06b6d4'),
       skin: safeHexOrNone(skin, '#f0c4a0'),

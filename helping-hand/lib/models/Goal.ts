@@ -1,3 +1,4 @@
+import { sculptSchema } from './avatarFields';
 import mongoose, { Schema, Document, Model, Types } from 'mongoose';
 import { ICustomAvatar } from './User';
 
@@ -86,6 +87,7 @@ const CheckpointRewardSchema = new Schema<ICheckpointReward>(
 
 const CustomAvatarSchema = new Schema(
   {
+    ...sculptSchema,
     name: { type: String, default: 'My Hero' },
     tone: { type: String, default: '#06b6d4' },
     skin: { type: String, default: '#f0c4a0' },

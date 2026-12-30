@@ -1,6 +1,8 @@
+import type { AvatarV4 } from '../avatarConfig';
+import { sculptSchema } from './avatarFields';
 import mongoose, { Schema, Document, Model } from 'mongoose';
 
-export interface ICustomAvatar {
+export interface ICustomAvatar extends AvatarV4 {
   name: string;
   tone: string;
   skin: string;
@@ -99,6 +101,7 @@ const UserSchema = new Schema<IUser>(
       maxlength: 280,
     },
     customAvatar: {
+      ...sculptSchema,
       name: { type: String, default: 'My Hero' },
       tone: { type: String, default: '#06b6d4' },
       skin: { type: String, default: '#f0c4a0' },

@@ -14,7 +14,8 @@ export type BodyStyleId =
   | 'fuller'
   | string;
 
-export interface AvatarConfig {
+import { dial, type AvatarV4 } from '../lib/avatarConfig';
+export interface AvatarConfig extends AvatarV4 {
   name: string;
   tone: string;           // Accent / aura glow color
   skin: string;           // Character skin tone
@@ -168,13 +169,13 @@ export default function Avatar({
   const activeExpression = config?.expression || expression || 'happy';
 
   // Head silhouette path reflecting headShape + chinStyle
-  const headRx =
+  const headRx = .58*dial(config?.sculpt,'faceWidth') + (activeHeadShape === 'long'?7.95:activeHeadShape === 'angular'?8.6:
     activeHeadShape === 'oval' ? 8.3 :
     activeHeadShape === 'square' ? 9.3 :
     activeHeadShape === 'heart' ? 9.4 :
     activeHeadShape === 'diamond' ? 8.8 :
-    activeHeadShape === 'chiseled' ? 8.9 : 9;
-  const headRy =
+    activeHeadShape === 'chiseled' ? 8.9 : 9);
+  const headRy = activeHeadShape === 'long'?11.15:
     activeHeadShape === 'oval' ? 10.6 :
     activeHeadShape === 'square' ? 9.7 :
     activeHeadShape === 'diamond' ? 10.3 :
@@ -262,7 +263,7 @@ export default function Avatar({
       {/* Subtle pants band hint at bottom of 2D pin */}
       <rect x="17" y="42.2" width="6" height="4.2" rx="1.8" fill={activePants === 'shorts' ? activeSkin : activePantsColor} opacity="0.95" />
       <rect x="25" y="42.2" width="6" height="4.2" rx="1.8" fill={activePants === 'shorts' ? activeSkin : activePantsColor} opacity="0.95" />
-      {(activePants === 'pleated' || activePants === 'tiered') && (
+      {(['pleated','tiered','denim_skirt','long_skirt','evening','indian','sundress'].includes(activePants)) && (
         <path d="M16 41.2 L32 41.2 L33.4 45.2 L14.6 45.2 Z" fill={activePantsColor} opacity="0.95" />
       )}
 
@@ -300,7 +301,7 @@ export default function Avatar({
       {activeClothing === 'jersey' && (
         <path d="M16 39 L32 34" stroke={activeTone} strokeWidth="2.4" />
       )}
-      {activeClothing === 'tux' && (
+      {['tux','blazer'].includes(activeClothing) && (
         <>
           <path d="M21 33 L24 39 L27 33 Z" fill="#f8fafc" />
           <circle cx="24" cy="35" r="1.2" fill={activeTone} />
@@ -318,7 +319,7 @@ export default function Avatar({
           <rect x="25.5" y="34.5" width="3.5" height="5.5" rx="0.8" fill={activeTone} opacity="0.65" />
         </>
       )}
-      {activeClothing === 'kimono' && (
+      {['kimono','saree'].includes(activeClothing) && (
         <>
           <path d="M19 33 L27 41" stroke={activeTone} strokeWidth="1.7" />
           <rect x="15.5" y="39.5" width="17" height="2" rx="0.8" fill={activeTone} opacity="0.85" />
@@ -340,7 +341,7 @@ export default function Avatar({
       )}
 
       {/* Head */}
-      {activeChinStyle === 'pointed' || activeHeadShape === 'heart' || activeHeadShape === 'diamond' ? (
+      {activeChinStyle === 'pointed' || activeHeadShape === 'soft' || activeHeadShape === 'heart' || activeHeadShape === 'diamond' ? (
         <path
           d={`M ${24 - headRx} 21 C ${24 - headRx} 11.5, ${24 + headRx} 11.5, ${24 + headRx} 21 C ${24 + headRx} 28, 28 31.8, 24 32.8 C 20 31.8, ${24 - headRx} 28, ${24 - headRx} 21 Z`}
           fill={activeSkin}
@@ -409,7 +410,7 @@ export default function Avatar({
             <path d="M18.4 19.2 Q20.2 18.2 22 18.9" fill="none" />
             <path d="M26 19.1 Q27.9 17.1 29.8 18.5" fill="none" />
           </g>
-        ) : activeExpression === 'excited' ? (
+        ) : ['excited','laughing','surprised'].includes(activeExpression) ? (
           <g stroke={activeHairColor} strokeWidth={browStroke} strokeLinecap="round" opacity="0.85">
             <path d="M18.3 18.8 Q20.3 16.8 22.2 18.6" fill="none" />
             <path d="M25.8 18.6 Q27.7 16.8 29.7 18.8" fill="none" />
@@ -578,15 +579,15 @@ export default function Avatar({
       )}
 
       {/* Mouth Expression */}
-      {activeExpression === 'determined' ? (
+      {activeExpression === 'sad' ? <path d="M21 29 Q24 26 27 29" stroke={activeHairColor} strokeWidth="1.2" fill="none"/> : activeExpression === 'determined' ? (
         <path d="M21 28 Q24 27 27 28" fill="none" stroke={activeHairColor} strokeWidth="1.4" strokeLinecap="round" opacity="0.78" />
-      ) : activeExpression === 'focused' ? (
+      ) : ['focused','thinking','neutral'].includes(activeExpression) ? (
         <line x1="21.5" y1="28" x2="26.5" y2="28" stroke={activeHairColor} strokeWidth="1.3" strokeLinecap="round" opacity="0.78" />
       ) : activeExpression === 'chill' ? (
         <path d="M21.5 27.6 Q24 28.8 26.5 27.6" fill="none" stroke={activeHairColor} strokeWidth="1.2" strokeLinecap="round" opacity="0.68" />
       ) : activeExpression === 'confident' ? (
         <path d="M21 28.2 Q25 28.8 27.6 26.4" fill="none" stroke={activeHairColor} strokeWidth="1.3" strokeLinecap="round" opacity="0.78" />
-      ) : activeExpression === 'excited' ? (
+      ) : ['excited','laughing','surprised'].includes(activeExpression) ? (
         <path d="M20.5 26.8 Q24 31.6 27.5 26.8 Z" fill="#e11d48" stroke={activeHairColor} strokeWidth="0.9" opacity="0.88" />
       ) : (
         <path d="M21 27.3 Q24 30.2 27 27.3" fill="none" stroke={activeHairColor} strokeWidth="1.3" strokeLinecap="round" opacity="0.7" />

@@ -1,3 +1,5 @@
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import type { getBodyProfile } from './AvatarAnatomy';
 import * as THREE from 'three';
 
 export interface FullOutfitDef {
@@ -12,6 +14,46 @@ export interface FullOutfitDef {
 }
 
 export const FULL_OUTFITS: Record<string, FullOutfitDef> = {
+  saree: {
+    id: 'saree',
+    label: 'Silk Saree',
+    sub: 'Gold edged drape',
+    top: 'saree',
+    bottom: 'long_skirt',
+    defaultTopColor: '#bb365c',
+    defaultBottomColor: '#bb365c',
+    defaultShoe: 'heels',
+  },
+  tennis: {
+    id: 'tennis',
+    label: 'Court Club',
+    sub: 'Pleated sport set',
+    top: 'crop',
+    bottom: 'pleated',
+    defaultTopColor: '#fcfaf0',
+    defaultBottomColor: '#075e52',
+    defaultShoe: 'sneakers',
+  },
+  city: {
+    id: 'city',
+    label: 'City Linen',
+    sub: 'Relaxed tailoring',
+    top: 'blazer',
+    bottom: 'palazzo',
+    defaultTopColor: '#ce997e',
+    defaultBottomColor: '#f9e5ca',
+    defaultShoe: 'sandals',
+  },
+  daydress: {
+    id: 'daydress',
+    label: 'Day Dress',
+    sub: 'Soft tiered skirt',
+    top: 'fitted',
+    bottom: 'tiered',
+    defaultTopColor: '#4175af',
+    defaultBottomColor: '#4175af',
+    defaultShoe: 'flats',
+  },
   floral_sundress: {
     id: 'floral_sundress',
     label: 'Floral Sundress',
@@ -139,74 +181,103 @@ export function resolveEffectiveGarments(cfg: {
   };
 }
 
-/** Attach necklace, hair bow, earrings, watch, bracelet, or handbag cleanly to skeletal joints. */
-export function attachExtraAccessory(
-  topGroup: THREE.Group,
-  extra: string | undefined,
-  toneColor: string
-) {
-  const existing = topGroup.getObjectByName('extraAccessory');
-  if (existing) topGroup.remove(existing);
-  if (!extra || extra === 'none') return;
+type Fit = ReturnType<typeof getBodyProfile>;
+const point = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
+// Cast only while fitting a new outfit. Resolve the stitched panels and
+// collar in torso space, even if the avatar is turned or scaled.
+function garmentSurface(top: THREE.Group) {
+  top.updateWorldMatrix(true, true);
+  const surfaces = top.children.filter((child) => child instanceof THREE.Mesh);
+  const ray = new THREE.Raycaster();
+  const direction = point(0, 0, -1).transformDirection(top.matrixWorld);
+  return (x: number, y: number, lift = 0.014) => {
+    ray.set(point(x, y, 1).applyMatrix4(top.matrixWorld), direction);
+    const hit = ray.intersectObjects(surfaces, false)[0];
+    const z = hit ? top.worldToLocal(hit.point).z : 0.08;
+    return point(x, y, z + lift);
+  };
+}
+
+export function attachExtraAccessory(top: THREE.Group, extra: string, toneColor: string, fit: Fit) {
+  if (!extra || extra === 'none') return;
   const group = new THREE.Group();
   group.name = 'extraAccessory';
-  const metal = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.2, metalness: 0.88 });
-  const gem = new THREE.MeshStandardMaterial({
-    color: toneColor,
-    emissive: toneColor,
-    emissiveIntensity: 0.65,
-    roughness: 0.14,
-    metalness: 0.25,
-  });
-
-  if (extra === 'necklace' || extra === 'pendant') {
-    const chain = new THREE.Mesh(new THREE.TorusGeometry(0.285, 0.016, 10, 36), metal);
-    chain.rotation.x = Math.PI / 2 + 0.34;
-    chain.position.set(0, 0.90, 0.055);
-    group.add(chain);
-    const pendant = new THREE.Mesh(new THREE.OctahedronGeometry(0.058), gem);
-    pendant.scale.set(0.85, 1.25, 0.45);
-    pendant.position.set(0, 0.77, 0.33);
-    group.add(pendant);
-  } else if (extra === 'choker') {
-    const band = new THREE.Mesh(new THREE.TorusGeometry(0.228, 0.022, 10, 32), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 }));
-    band.rotation.x = Math.PI / 2;
-    band.position.set(0, 1.07, -0.02);
-    group.add(band);
-    const charm = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), gem);
-    charm.position.set(0, 1.06, 0.22);
-    group.add(charm);
-  } else if (extra === 'pearl_necklace') {
-    const count = 16;
-    const pearlMat = new THREE.MeshStandardMaterial({ color: 0xfefce8, roughness: 0.18, metalness: 0.15 });
-    for (let i = 0; i < count; i++) {
-      const a = (i / count) * Math.PI * 2;
-      const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.025, 10, 8), pearlMat);
-      pearl.position.set(Math.sin(a) * 0.275, 0.91 - Math.cos(a) * 0.08, Math.cos(a) * 0.245 + 0.055);
-      group.add(pearl);
-    }
+  const metal = new THREE.MeshStandardMaterial({ color: 0xe9b96f, roughness: 0.24, metalness: 0.6 });
+  const gem = new THREE.MeshStandardMaterial({ color: toneColor, roughness: 0.21, metalness: 0.17 });
+  const surface = garmentSurface(top);
+  const h = fit.torso;
+  if (extra === 'choker') {
+    const band = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.143, 0.155, 0.042, 40),
+      new THREE.MeshStandardMaterial({ color: 0x272235, roughness: 0.67 }),
+    );
+    band.scale.set(fit.neckRadius, 1, fit.neckRadius);
+    band.position.set(0, h * 1.156, -0.025);
+    const clasp = new THREE.Mesh(new THREE.OctahedronGeometry(0.026), metal);
+    clasp.position.set(0, band.position.y, 0.158 * fit.neckRadius - 0.025);
+    group.add(band, clasp);
   } else if (extra === 'scarf') {
-    const scarfMat = new THREE.MeshStandardMaterial({ color: toneColor, roughness: 0.85 });
-    const wrap = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.085, 12, 36), scarfMat);
-    wrap.rotation.x = Math.PI / 2;
-    wrap.position.set(0, 0.98, 0.0);
-    group.add(wrap);
-    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.52, 0.04), scarfMat);
-    tail.position.set(0.14, 0.66, 0.36);
-    tail.rotation.z = -0.14;
-    tail.rotation.x = -0.16;
+    const knit = new THREE.MeshStandardMaterial({ color: toneColor, roughness: 0.88 });
+    for (const side of [-1, 1]) {
+      const fold = new THREE.Mesh(new THREE.TorusGeometry(0.203, 0.065, 12, 40), knit);
+      fold.rotation.set(Math.PI / 2 + 0.19, side * 0.12, 0);
+      fold.position.set(0, h * 1.018 + side * 0.026, 0.004);
+      group.add(fold);
+    }
+    const path = Array.from({ length: 13 }, (_, i) =>
+      surface(0.106 + 0.037 * Math.sin(i * 0.26), h * (0.945 - 0.042 * i), 0.036),
+    );
+    const tail = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path), 28, 0.048, 10),
+      knit,
+    );
     group.add(tail);
+  } else {
+    const pearl = extra === 'pearl_necklace';
+    const width = 0.155 * fit.neckRadius;
+    const path = Array.from({ length: 21 }, (_, i) => {
+      const u = i / 10 - 1;
+      return surface(width * u, h * (0.695 + 0.324 * (pearl ? u * u : Math.abs(u))), 0.021);
+    });
+    const chain = [
+      point(-width, 0.99 * h, -0.04),
+      ...path,
+      point(width, 0.99 * h, -0.04),
+      point(0, h, -0.175),
+      point(-width, 0.99 * h, -0.04),
+    ];
+    const curve = new THREE.CatmullRomCurve3(chain);
+    group.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 76, 0.007, 8), metal));
+    if (pearl) {
+      const beads = new THREE.InstancedMesh(
+        new THREE.SphereGeometry(0.019, 12, 10),
+        new THREE.MeshStandardMaterial({ color: 0xfff0de, roughness: 0.23 }),
+        36,
+      );
+      for (let i = 0; i < beads.count; i++)
+        beads.setMatrixAt(i, new THREE.Matrix4().setPosition(curve.getPointAt(i / beads.count)));
+      group.add(beads);
+    } else {
+      const center = path[10];
+      const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.008, 8, 24), metal);
+      bezel.position.copy(center).y -= 0.038;
+      const stone = new THREE.Mesh(new THREE.OctahedronGeometry(0.038), gem);
+      stone.position.copy(bezel.position);
+      stone.scale.z = 0.56;
+      group.add(bezel, stone);
+    }
   }
-
-  topGroup.add(group);
+  top.add(group);
 }
 
 export function attachWristAccessory(
   leftForearm: THREE.Group,
   rightForearm: THREE.Group,
   handAccessory: string | undefined,
-  toneColor: string
+  toneColor: string,
+  lower: number,
+  radius: number,
 ) {
   for (const fa of [leftForearm, rightForearm]) {
     const prev = fa.getObjectByName('wristAcc');
@@ -214,22 +285,29 @@ export function attachWristAccessory(
   }
   if (!handAccessory || handAccessory === 'none') return;
 
-  const gold = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.2, metalness: 0.88 });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.2, metalness: 0.62 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3, metalness: 0.65 });
-  const glow = new THREE.MeshStandardMaterial({ color: toneColor, emissive: toneColor, emissiveIntensity: 0.55 });
+  const glow = new THREE.MeshStandardMaterial({
+    color: toneColor,
+    emissive: toneColor,
+    emissiveIntensity: 0.55,
+  });
 
   if (handAccessory === 'watch') {
     const g = new THREE.Group();
     g.name = 'wristAcc';
+    g.position.y = 0.37 - lower;
+    g.scale.set(radius, 1, radius);
     const strap = new THREE.Mesh(new THREE.TorusGeometry(0.092, 0.018, 8, 24), dark);
     strap.rotation.x = Math.PI / 2;
     strap.position.y = -0.295;
     g.add(strap);
-    const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.046, 0.025, 18), gold);
+    const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.025, 18), gold);
+    g.rotation.y = 0.93;
     dial.rotation.z = Math.PI / 2;
     dial.position.set(-0.098, -0.295, 0.01);
     g.add(dial);
-    const face = new THREE.Mesh(new THREE.CircleGeometry(0.036, 16), glow);
+    const face = new THREE.Mesh(new THREE.CircleGeometry(0.044, 24), glow);
     face.rotation.y = -Math.PI / 2;
     face.position.set(-0.112, -0.295, 0.01);
     g.add(face);
@@ -238,11 +316,10 @@ export function attachWristAccessory(
     const count = handAccessory === 'bangles' ? 3 : 1;
     const g = new THREE.Group();
     g.name = 'wristAcc';
+    g.position.y = 0.37 - lower;
+    g.scale.set(radius, 1, radius);
     for (let i = 0; i < count; i++) {
-      const bangle = new THREE.Mesh(
-        new THREE.TorusGeometry(0.094, 0.015, 8, 24),
-        i % 2 === 0 ? gold : glow
-      );
+      const bangle = new THREE.Mesh(new THREE.TorusGeometry(0.094, 0.015, 8, 24), i % 2 === 0 ? gold : glow);
       bangle.rotation.x = Math.PI / 2;
       bangle.position.y = -0.275 - i * 0.026;
       g.add(bangle);
@@ -251,50 +328,59 @@ export function attachWristAccessory(
   }
 }
 
-export function attachBagAccessory(
-  hipGroup: THREE.Group,
-  bag: string | undefined,
-  toneColor: string
-) {
-  const prev = hipGroup.getObjectByName('bagAcc');
-  if (prev) hipGroup.remove(prev);
+export function attachBagAccessory(top: THREE.Group, bag: string, toneColor: string, fit: Fit) {
   if (!bag || bag === 'none') return;
-
   const g = new THREE.Group();
-  g.name = 'bagAcc';
-  const leather = new THREE.MeshStandardMaterial({ color: 0x3b1f14, roughness: 0.45, metalness: 0.12 });
-  const accent = new THREE.MeshStandardMaterial({ color: toneColor, roughness: 0.42, metalness: 0.18 });
-  const gold = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.22, metalness: 0.88 });
-
-  if (bag === 'handbag') {
-    g.position.set(0.64, 0.04, 0.24);
-    g.rotation.y = 0.2;
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.28, 0.34), accent);
-    g.add(body);
-    const flap = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.10, 0.35), leather);
-    flap.position.y = 0.10;
-    g.add(flap);
-    const clasp = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.05, 0.07), gold);
-    clasp.position.set(0.09, 0.04, 0);
-    g.add(clasp);
-    const strap = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.014, 8, 24, Math.PI), leather);
-    strap.rotation.y = Math.PI / 2;
-    strap.position.y = 0.14;
-    g.add(strap);
-  } else if (bag === 'crossbody') {
-    g.position.set(-0.50, 0.06, 0.10);
-    const pouch = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, 0.28), leather);
-    g.add(pouch);
-    const clasp = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 8), gold);
-    clasp.position.set(-0.08, 0.02, 0);
-    g.add(clasp);
-    const strap = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0.0, 0.10, 0.10),
-      new THREE.Vector3(0.14, 0.56, 0.32),
-      new THREE.Vector3(0.52, 0.96, 0.16),
-    ]);
-    g.add(new THREE.Mesh(new THREE.TubeGeometry(strap, 16, 0.018, 8, false), accent));
+  const leather = new THREE.MeshStandardMaterial({ color: 0x492e29, roughness: 0.54 });
+  const accent = new THREE.MeshStandardMaterial({ color: toneColor, roughness: 0.48 });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xeac47f, roughness: 0.25, metalness: 0.65 });
+  const held = bag === 'handbag';
+  const w = held ? 0.276 : 0.232;
+  const pouch = new THREE.Mesh(new RoundedBoxGeometry(w, 0.204, 0.125, 4, 0.038), held ? accent : leather);
+  const flap = new THREE.Mesh(
+    new RoundedBoxGeometry(w + 0.006, 0.105, 0.14, 4, 0.028),
+    held ? leather : accent,
+  );
+  const clasp = new THREE.Mesh(new RoundedBoxGeometry(0.053, 0.04, 0.02, 3, 0.008), gold);
+  flap.position.y = 0.054;
+  clasp.position.set(0, 0.008, 0.074);
+  g.add(pouch, flap, clasp);
+  if (held) {
+    // The handle origin follows the fingers, with the bag hanging below it.
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.086, 0.012, 10, 24, Math.PI), leather);
+    handle.position.y = 0.099;
+    g.add(handle);
+    g.position.y = -0.185;
+    g.rotation.y = -1.06;
+    const grip = new THREE.Group();
+    grip.name = 'handbag';
+    grip.add(g);
+    top.add(grip);
+    return;
   }
-
-  hipGroup.add(g);
+  const surface = garmentSurface(top);
+  const x = -0.255 * fit.hipWidth;
+  const y = -0.073;
+  const z = 0.214 * fit.hipDepth;
+  g.position.set(x, y, z);
+  g.rotation.y = -0.43;
+  const strap = [point(x - 0.048, y + 0.075, z), point(x, 0.12, 0.24 * fit.hipDepth)];
+  for (let i = 0; i <= 22; i++) {
+    const t = i / 22;
+    strap.push(
+      surface(THREE.MathUtils.lerp(x, 0.214 * fit.shoulderWidth, t), fit.torso * (0.21 + 0.762 * t), 0.038),
+    );
+  }
+  strap.push(
+    point(0.225 * fit.shoulderWidth, fit.torso * 1.024, 0),
+    point(0.21, fit.torso * 0.88, -0.21),
+    point(-0.12, fit.torso * 0.35, -0.266),
+    point(x - 0.127, 0.051, -0.142),
+    point(x - 0.13, y + 0.039, 0.087),
+    point(x - 0.093, y + 0.06, z),
+  );
+  top.add(
+    g,
+    new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(strap), 84, 0.018, 8), leather),
+  );
 }

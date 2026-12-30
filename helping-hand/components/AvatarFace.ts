@@ -1,3 +1,4 @@
+import { dial } from '../lib/avatarConfig';
 import * as THREE from 'three';
 import type { AvatarConfig } from './Avatar';
 
@@ -8,7 +9,7 @@ export const bell = (x: number, width: number) => Math.exp(-((x / width) ** 2));
 /* ─────────────────────────── SCULPTED NOSE ─────────────────────────── */
 // Integrated smoothly into the facial surface (zero intersecting second mesh in profile).
 export function noseHeight(x: number, y: number, style: string) {
-  if (style === 'none' || Math.abs(x) > 0.30 || y < -0.34 || y > 0.44) return 0;
+  if (style === 'none' || Math.abs(x) > 0.3 || y < -0.34 || y > 0.44) return 0;
   const pointed = style === 'pointed';
   const sculpted = style === 'sculpted';
   const cute = style === 'cute';
@@ -18,14 +19,15 @@ export function noseHeight(x: number, y: number, style: string) {
   const depth = pointed ? 0.145 : sculpted ? 0.132 : cute ? 0.086 : broad ? 0.106 : 0.104;
 
   // Natural gentle nasal bridge descending from between the eyes to the tip
-  const bridge = bell(x, width * 0.62) * bell(y + 0.025, sculpted || pointed ? 0.175 : cute ? 0.105 : 0.138);
-  const tipY = cute ? -0.105 : -0.125;
-  const tip = bell(x, width * 0.90) * bell(y - tipY, pointed ? 0.056 : 0.068);
+  const bridge =
+    bell(x, width * 0.62) * bell(y + 0.025, sculpted || pointed ? 0.175 : cute ? 0.105 : 0.138);
+  const tipY = cute ? -0.127 : -0.155;
+  const tip = bell(x, width * 0.9) * bell(y - tipY, pointed ? 0.069 : 0.081);
   // Subtle rounded alae / nostril wings
   const wingX = width * (broad ? 0.98 : 0.88);
   const wing = bell(Math.abs(x) - wingX, broad ? 0.044 : 0.036) * bell(y - (tipY - 0.022), 0.038);
 
-  return depth * (0.40 * bridge + 0.92 * tip + 0.28 * wing);
+  return depth * (0.4 * bridge + 0.92 * tip + 0.28 * wing);
 }
 
 /* ─────────────────────────── COMPLEXION & SHADING ─────────────────────────── */
@@ -36,7 +38,7 @@ export function complexion(
   hair: THREE.Color,
   c: THREE.Color,
   noseStyle?: string,
-  blushEnabled = true
+  blushEnabled = true,
 ) {
   const x = Math.abs(p.x);
   const y = p.y;
@@ -51,30 +53,23 @@ export function complexion(
     noseStyle === 'none'
       ? 0
       : front *
-        bell(y + 0.175, 0.028) *
-        (0.08 * bell(x, 0.115) + 0.28 * bell(x - (noseStyle === 'broad' ? 0.072 : 0.052), 0.022));
+        bell(y + 0.204, 0.028) *
+        (0.045 * bell(x, 0.115) + 0.17 * bell(x - (noseStyle === 'broad' ? 0.072 : 0.052), 0.022));
   const chinHollow = front * bell(x, 0.18) * bell(y + 0.51, 0.065);
 
   const shade =
-    0.20 * underJaw +
-    0.13 * temple +
-    0.24 * socket +
-    0.09 * underEyeCrease +
-    0.16 * chinHollow +
-    underNose;
+    0.2 * underJaw + 0.13 * temple + 0.24 * socket + 0.09 * underEyeCrease + 0.16 * chinHollow + underNose;
 
   // Soft warm rosy cheek blush & gentle nose-tip warmth
   const cheek = blushEnabled ? bell(x - 0.46, 0.195) * bell(y + 0.185, 0.125) * front : 0;
   const noseTip =
-    noseStyle === 'none'
-      ? 0
-      : front * bell(x, 0.082) * bell(y + 0.115, 0.062) * (blushEnabled ? 1 : 0.45);
+    noseStyle === 'none' ? 0 : front * bell(x, 0.082) * bell(y + 0.115, 0.062) * (blushEnabled ? 1 : 0.45);
   const foreheadWarm = front * bell(x, 0.48) * bell(y - 0.46, 0.24);
 
   c.setRGB(
     1 - 0.48 * shade + 0.06 * noseTip + 0.02 * foreheadWarm,
     1 - 0.72 * shade - cheek * 0.24 - 0.06 * noseTip,
-    1 - 0.86 * shade - cheek * 0.20 - 0.07 * noseTip
+    1 - 0.86 * shade - cheek * 0.2 - 0.07 * noseTip,
   );
 
   // Subtle facial hair shadow / sculpted beard baked directly onto jaw & chin
@@ -84,7 +79,7 @@ export function complexion(
     const jawMask = (1 - edge) * THREE.MathUtils.smoothstep(p.z, -0.05, 0.26);
     // Keep lip area slightly softer
     const mouthCut = bell(x, 0.21) * bell(y + 0.35, 0.085);
-    const density = detail === 'beard' ? 0.90 : 0.40;
+    const density = detail === 'beard' ? 0.9 : 0.4;
     c.lerp(hair, jawMask * (1 - mouthCut * 0.45) * density);
   }
 }
@@ -95,7 +90,7 @@ function patch(
   mat: THREE.Material,
   cols: number,
   rows: number,
-  point: (u: number, t: number) => THREE.Vector3
+  point: (u: number, t: number) => THREE.Vector3,
 ) {
   const geo = new THREE.PlaneGeometry(1, 1, cols, rows);
   const p = geo.getAttribute('position');
@@ -112,120 +107,91 @@ function patch(
 /* ─────────────────────────── SCULPTED LIPS & MOUTH ─────────────────────────── */
 // Soft, natural closed-mouth smile integrated flush into the curved face surface.
 // Avoids thick harsh black lines, floating geometry, and unnatural protrusions.
-export function lips(group: THREE.Group, expression: string, surface: Surface, cfg?: AvatarConfig) {
-  const happy = expression === 'happy';
-  const open = expression === 'excited';
-  const confident = expression === 'confident';
-  const chill = expression === 'chill';
-  const neutral = expression === 'neutral';
-  const determined = expression === 'determined' || expression === 'focused';
 
-  const width = open ? 0.265 : happy ? 0.242 : confident ? 0.222 : chill ? 0.205 : neutral ? 0.195 : 0.210;
-  const curve = open ? 0.044 : happy ? 0.048 : confident ? 0.026 : chill ? 0.024 : neutral ? 0.008 : determined ? -0.012 : 0.032;
-  const mouthY = -0.358;
+type Features = [span: number, smile: number, opening: number, brow: number, slope: number, skew: number];
+const expressions: Record<string, Features> = {
+  neutral: [0.2, 0.004, 0, 0, 0, 0],
+  gentle: [0.22, 0.038, 0, 0.008, 0, 0],
+  happy: [0.235, 0.055, 0.001, 0.012, -0.012, 0],
+  laughing: [0.27, 0.088, 0.157, 0.034, -0.016, 0],
+  excited: [0.253, 0.059, 0.114, 0.054, 0, 0],
+  surprised: [0.127, 0.006, 0.155, 0.076, 0, 0],
+  sad: [0.185, -0.055, 0, 0.015, -0.066, 0],
+  confident: [0.225, 0.03, 0, 0, 0, 0.032],
+  thinking: [0.169, -0.009, 0, -0.004, 0.026, -0.021],
+  chill: [0.2, 0.021, 0, 0, -0.01, 0],
+  determined: [0.213, -0.012, 0, -0.026, 0.048, 0],
+  focused: [0.195, 0, 0, -0.02, 0.036, 0],
+};
+function features(name: string) {
+  return Object.hasOwn(expressions, name) ? expressions[name] : expressions.neutral;
+}
 
-  const skin = new THREE.Color(cfg?.skin || '#f0c4a0');
-  const hasCustomLip = cfg?.lipColor && cfg.lipColor !== 'auto' && /^#[0-9a-f]{6}$/i.test(cfg.lipColor);
-  const customLip = hasCustomLip ? new THREE.Color(cfg!.lipColor!) : null;
+// The lip edges, teeth, oral cavity and brows sample the same moving curves.
+// Only refresh these small patches while an expression is changing.
+export function animateExpression(group: THREE.Group, expression: string, blend: number) {
+  const current: Features = group.userData.features;
+  const target = features(expression);
+  if (!current || current.every((x, i) => Math.abs(x - target[i]) < 0.00001)) return;
+  current.forEach((x, i) => (current[i] = THREE.MathUtils.lerp(x, target[i], blend)));
+  for (const child of group.children) child.userData.reshape?.();
+}
 
-  // Natural understated rose-terracotta lip tint harmonizing with skin tone
-  const naturalLip = skin.clone().lerp(new THREE.Color(0xb86666), 0.34);
-  const lipBase = customLip ? skin.clone().lerp(customLip, 0.72) : naturalLip;
-  const seamColor = customLip
-    ? customLip.clone().multiplyScalar(0.32)
-    : skin.clone().multiplyScalar(0.28).lerp(new THREE.Color(0x5e2c2e), 0.56);
-
-  const line = (u: number) => mouthY + curve * u * u + (confident ? u * 0.028 : 0);
-  const opening = (u: number) =>
-    open ? 0.125 * Math.max(0, 1 - u * u) ** 0.72 : 0.0105 * Math.max(0, 1 - u * u) ** 0.45;
-
-  // 1. Inner lip seam (softly tinted, NOT a harsh pure-black line)
-  const seamMat = new THREE.MeshBasicMaterial({
-    color: open ? 0x3b181c : seamColor,
-    transparent: !open,
-    opacity: open ? 1 : 0.86,
-  });
-  patch(group, seamMat, 36, open ? 6 : 2, (u, t) => {
-    const x = width * u;
-    const y = line(u) - opening(u) * (1 - t);
-    return v(x, y, surface(x, y) + 0.0045);
-  }).name = 'mouthSeam';
-
-  // 2. Subtle sculpted upper lip with gentle cupid's bow
-  const upperLipMat = new THREE.MeshStandardMaterial({
-    color: lipBase.clone().multiplyScalar(0.92),
-    roughness: 0.62,
-    metalness: 0.02,
-    transparent: true,
-    opacity: hasCustomLip ? 0.88 : 0.58,
-    vertexColors: true,
-  });
-  const upper = patch(group, upperLipMat, 36, 5, (u, t) => {
-    const x = width * u;
-    const env = Math.max(0, 1 - u * u);
-    const cupid = 0.010 * Math.cos(u * Math.PI * 2.2) * env;
-    const height = (0.026 + cupid) * env;
-    const y = line(u) + height * t;
-    const relief = 0.009 * Math.sin(Math.PI * t) * env;
-    return v(x, y, surface(x, y) + 0.003 + relief);
-  });
-  {
-    const uv = upper.geometry.getAttribute('uv');
-    const tint = new Float32Array(uv.count * 3);
+function morph(group: THREE.Group, mat: THREE.Material, point: (u: number, t: number) => THREE.Vector3) {
+  const mesh = patch(group, mat, 32, 5, point);
+  const { position, uv } = mesh.geometry.attributes;
+  mesh.userData.reshape = () => {
     for (let i = 0; i < uv.count; i++) {
-      const f = Math.sin(uv.getY(i) * Math.PI) * (1 - (2 * uv.getX(i) - 1) ** 2);
-      tint[i * 3] = 0.92 + 0.08 * f;
-      tint[i * 3 + 1] = 0.90 + 0.06 * f;
-      tint[i * 3 + 2] = 0.92 + 0.06 * f;
+      const q = point(uv.getX(i) * 2 - 1, uv.getY(i));
+      position.setXYZ(i, q.x, q.y, q.z);
     }
-    upper.geometry.setAttribute('color', new THREE.BufferAttribute(tint, 3));
-  }
-
-  // 3. Soft rounded lower lip pillow with subtle center highlight
-  const lowerLipMat = new THREE.MeshStandardMaterial({
-    color: lipBase,
-    roughness: hasCustomLip ? 0.44 : 0.54,
-    metalness: 0.03,
-    transparent: true,
-    opacity: hasCustomLip ? 0.92 : 0.68,
-    vertexColors: true,
+    position.needsUpdate = true;
+    mesh.geometry.computeVertexNormals();
+  };
+  mesh.frustumCulled = false;
+  return mesh;
+}
+export function lips(group: THREE.Group, expression: string, surface: Surface, cfg: AvatarConfig) {
+  const f: Features = [...features(expression)];
+  group.userData.features = f;
+  const skin = new THREE.Color(cfg.skin);
+  const natural = skin.clone().multiplyScalar(0.81).lerp(new THREE.Color('#d95759'), 0.56);
+  const lip =
+    cfg.lipColor && /^#[0-9a-f]{6}$/i.test(cfg.lipColor) ? new THREE.Color(cfg.lipColor) : natural;
+  const fullness = 1.22 + 0.4 * dial(cfg.sculpt, 'lips');
+  const seam = (u: number) => -0.39 + f[1] * u * u + f[5] * u;
+  const gap = (u: number) => (0.014 + f[2]) * Math.max(0, 1 - u * u) ** 0.7;
+  morph(group, new THREE.MeshBasicMaterial({ color: 0x4c212a }), (u, t) => {
+    const x = f[0] * u,
+      y = seam(u) - (1 - t) * gap(u);
+    return v(x, y, surface(x, y) + 0.005);
+  }).name = 'mouth';
+  morph(group, new THREE.MeshStandardMaterial({ color: 0xfff3de }), (u, t) => {
+    const a = 0.9 * u,
+      x = f[0] * a;
+    const y =
+      seam(a) -
+      (1 - t) *
+        gap(a) *
+        0.37 *
+        THREE.MathUtils.smoothstep(f[2], 0.015, 0.06) *
+        THREE.MathUtils.smoothstep(f[1], 0.01, 0.04);
+    return v(x, y, surface(x, y) + 0.008);
   });
-  const lower = patch(group, lowerLipMat, 36, 5, (u, t) => {
-    const x = width * u;
-    const env = Math.max(0, 1 - u * u);
-    const y = line(u) - opening(u) - 0.044 * (1 - t) * env;
-    const relief = 0.012 * Math.sin(Math.PI * t) * env;
-    return v(x, y, surface(x, y) + relief + 0.0035 * t - 0.001);
-  });
-  {
-    const uv = lower.geometry.getAttribute('uv');
-    const tint = new Float32Array(uv.count * 3);
-    for (let i = 0; i < uv.count; i++) {
-      const mid = 1 - (2 * uv.getX(i) - 1) ** 2;
-      const plump = Math.sin(uv.getY(i) * Math.PI) * mid;
-      tint[i * 3] = 0.94 + 0.14 * plump;
-      tint[i * 3 + 1] = 0.88 + 0.12 * plump;
-      tint[i * 3 + 2] = 0.90 + 0.14 * plump;
-    }
-    lower.geometry.setAttribute('color', new THREE.BufferAttribute(tint, 3));
+  for (const upper of [true, false]) {
+    const mat = new THREE.MeshStandardMaterial({
+      color: lip.clone().multiplyScalar(upper ? 0.78 : 1.08),
+      roughness: 0.62,
+    });
+    morph(group, mat, (u, t) => {
+      const env = Math.max(0, 1 - u * u) ** 0.73;
+      const height = upper ? 0.029 + 0.012 * bell(Math.abs(u) - 0.29, 0.17) : 0.044;
+      const x = u * f[0];
+      const y = seam(u) + (upper ? 0 : -gap(u)) + height * fullness * env * (upper ? t : t - 1);
+      const relief = (0.009 + 0.017 * Math.sin(t * Math.PI) * fullness) * env;
+      return v(x, y, surface(x, y) + 0.004 + relief);
+    });
   }
-
-  // 4. Clean subtle upper teeth strip on excited open smile
-  if (open) {
-    patch(
-      group,
-      new THREE.MeshStandardMaterial({ color: 0xfffaf4, roughness: 0.35 }),
-      28,
-      2,
-      (u, t) => {
-        const x = width * 0.9 * u;
-        const y = line(u) - opening(u) * 0.34 * (1 - t);
-        return v(x, y, surface(x, y) + 0.0075);
-      }
-    );
-  }
-
-  // 5. Sculpted moustache / full beard mustache
   if (cfg?.faceDetail === 'moustache' || cfg?.faceDetail === 'beard') {
     const hair = new THREE.MeshStandardMaterial({ color: cfg.hairColor, roughness: 0.82 });
     patch(group, hair, 32, 5, (u, t) => {
@@ -240,12 +206,8 @@ export function lips(group: THREE.Group, expression: string, surface: Surface, c
     const positions: number[] = [];
     const indices: number[] = [];
     for (let i = 0; i < 42; i++) {
-      const x = i < 8
-        ? (i - 3.5) * 0.032
-        : (i % 2 ? -1 : 1) * (0.31 + 0.24 * Math.abs(Math.cos(i * 2.39)));
-      const y = i < 8
-        ? -0.095 + 0.025 * Math.sin(i * 3.1)
-        : -0.145 + 0.055 * Math.sin(4.8 * i);
+      const x = i < 8 ? (i - 3.5) * 0.032 : (i % 2 ? -1 : 1) * (0.31 + 0.24 * Math.abs(Math.cos(i * 2.39)));
+      const y = i < 8 ? -0.095 + 0.025 * Math.sin(i * 3.1) : -0.145 + 0.055 * Math.sin(4.8 * i);
       const radius = 0.0075 + 0.0038 * Math.abs(Math.sin(i * 7.5));
       const start = positions.length / 3;
       for (let j = 0; j < 8; j++) {
@@ -266,7 +228,7 @@ export function lips(group: THREE.Group, expression: string, surface: Surface, c
         opacity: 0.44,
         transparent: true,
         depthWrite: false,
-      })
+      }),
     );
     group.add(dots);
   }
@@ -279,6 +241,7 @@ export function eyeMaterial(color: THREE.Color) {
   return new THREE.ShaderMaterial({
     uniforms: {
       iris: { value: color },
+      size: { value: 0.107 },
       gaze: { value: new THREE.Vector2() },
       closure: { value: 0 },
       liner: { value: 0 },
@@ -298,7 +261,7 @@ export function eyeMaterial(color: THREE.Color) {
         gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
       }`,
     fragmentShader: `
-      uniform vec3 iris;
+      uniform vec3 iris; uniform float size;
       uniform vec2 gaze;
       uniform float liner;
       varying vec2 offset;
@@ -309,7 +272,7 @@ export function eyeMaterial(color: THREE.Color) {
         return 1. - smoothstep(size - aa, size + aa, r);
       }
       void main() {
-        vec2 p = (offset - gaze) / 0.112;
+        vec2 p = (offset - gaze) / size;
         float r = length(p);
         float angle = atan(p.y, p.x);
 
@@ -322,16 +285,16 @@ export function eyeMaterial(color: THREE.Color) {
         ring = mix(ring, vec3(0.012, 0.010, 0.016), disk(r, 0.50));
 
         // Clean warm sclera with soft upper-eyelid ambient occlusion
-        vec3 white = vec3(0.985, 0.972, 0.955) * (0.68 + 0.32 * smoothstep(0., 0.18, lid));
+        vec3 white = vec3(0.84, 0.83, 0.81) * (0.68 + 0.32 * smoothstep(0., 0.18, lid));
         vec3 color = mix(white, ring, disk(r, 1.));
-        color *= 1. - 0.38 * smoothstep(0.60, 0.90, lid);
+        color *= 1. - 0.32 * smoothstep(0.60, 0.90, lid);
 
         // Crisp primary & secondary catchlights
         color = mix(color, vec3(1.55), disk(length(p - vec2(-0.30, 0.35)), 0.205));
         color = mix(color, vec3(0.88), disk(length(p - vec2(0.32, -0.30)), 0.095));
 
         // Smooth lashline / optional eyeliner intensity
-        float lashStart = mix(0.895, 0.855, liner);
+        float lashStart = mix(0.876, 0.82, liner);
         vec3 lashCol = mix(vec3(0.055, 0.032, 0.032), vec3(0.018, 0.012, 0.018), liner);
         gl_FragColor = vec4(mix(color, lashCol, smoothstep(lashStart, 0.92, lid)), 1.);
         #include <tonemapping_fragment>
@@ -346,7 +309,8 @@ export function buildEyes(
   style: AvatarConfig['eyeStyle'],
   eyeY: number,
   surface: Surface,
-  eyeliner = false
+  eyeliner = false,
+  cfg?: AvatarConfig,
 ) {
   for (const mesh of group.children) {
     (mesh as THREE.Mesh).geometry?.dispose();
@@ -359,12 +323,14 @@ export function buildEyes(
   const lash = style === 'lash';
   const sharp = style === 'sharp';
 
-  const width = sharp ? 0.188 : almond || lash ? 0.178 : 0.162;
-  const height = sharp ? 0.106 : style === 'soft_almond' ? 0.118 : almond ? 0.112 : lash ? 0.124 : 0.138;
-  const exponent = sharp ? 1.5 : almond ? 1.32 : 1.05;
+  const scale = 1 + 0.14 * dial(cfg?.sculpt, 'eyeSize');
+  mat.uniforms.size.value = 0.101 * scale;
+  const width = sharp ? 0.188 : almond || lash ? 0.199 : 0.174;
+  const height = sharp ? 0.106 : style === 'soft_almond' ? 0.118 : almond ? 0.106 : lash ? 0.106 : 0.124;
+  const exponent = sharp ? 1.5 : almond || lash ? 1.32 : 1.05;
 
   for (const side of [-1, 1]) {
-    const cx = side * 0.328;
+    const cx = side * (0.313 + 0.038 * dial(cfg?.sculpt, 'spacing'));
     const closed: number[] = [];
     const centers: number[] = [];
     const eye = patch(group, mat, 32, 12, (u, t) => {
@@ -374,16 +340,16 @@ export function buildEyes(
       const lid = Math.max(0, t * 12 - 11);
       const showWing = lash || eyeliner;
       const wing = showWing ? Math.max(0, dx * side) ** 2.6 * lid : 0;
-      const x = cx + width * dx + side * wing * (eyeliner ? 0.036 : 0.028);
+      const x = cx + width * scale * dx + side * wing * (eyeliner ? 0.052 : 0.032);
       const tilt = sharp ? 0.022 : almond || lash ? 0.015 : 0.005;
       const mid = eyeY + tilt * dx * side;
-      const edge = lid * f * (showWing ? 0.030 : 0.018) + wing * (eyeliner ? 0.030 : 0.022);
-      const y = mid + height * (2 * h - 0.96) * f + edge;
+      const edge = lid * f * (showWing ? 0.03 : 0.018) + wing * (eyeliner ? 0.03 : 0.022);
+      const y = mid + scale * height * (2 * h - 0.96) * f + edge;
       const shut = mid - 0.022 * f + edge;
-      const base = 0.004 + 0.005 * f * h;
+      const base = 0.006 + 0.013 * f * (1 - 4 * h * (1 - h));
       closed.push(x, shut, surface(x, shut) + 0.004 + 0.005 * f);
-      centers.push(cx - side * 0.010, eyeY + 0.012);
-      return v(x, y, surface(x, y) + base + 0.034 * f * f * 4 * h * (1 - h));
+      centers.push(cx - side * 0.01, eyeY + 0.012);
+      return v(x, y, surface(x, y) + base + 0.046 * f * f * 4 * h * (1 - h));
     });
     eye.geometry.setAttribute('closed', new THREE.Float32BufferAttribute(closed, 3));
     eye.geometry.setAttribute('center', new THREE.Float32BufferAttribute(centers, 2));
@@ -400,26 +366,14 @@ export function buildEyebrowPair(group: THREE.Group, surface: Surface, cfg: Avat
   const length = style === 'soft' ? 0.158 : 0.174;
 
   for (const side of [-1, 1]) {
-    const focused = cfg.expression === 'focused' || cfg.expression === 'determined';
-    const raised = cfg.expression === 'confident' && side > 0;
-    const excited = cfg.expression === 'excited';
-    const neutral = cfg.expression === 'neutral';
-    const height = raised ? 0.295 : excited ? 0.312 : focused ? 0.236 : neutral ? 0.258 : 0.256;
-    const tilt = focused ? 0.044 : raised ? -0.028 : neutral ? -0.006 : -0.014;
-    const lifted: number[] = [];
-
-    const brow = patch(group, mat, 24, 4, (u, t) => {
-      const x = side * 0.328 + length * u;
+    const f: Features = group.userData.features;
+    morph(group, mat, (u, t) => {
       const s = u * side;
-      const taper = (1 - s * s) ** 0.45 * (1 - 0.46 * s);
+      const x = side * (0.313 + 0.038 * dial(cfg.sculpt, 'spacing')) + length * u;
+      const taper = Math.max(0, 1 - s * s) ** 0.46 * (1 - 0.43 * s);
       const bend = style === 'sharp' ? 1 - Math.abs(s - 0.16) : (1 - s * s) * (1 + 0.32 * s);
-      const y = height + arch * bend + tilt * s + (2 * t - 1) * thickness * taper;
-      const relief = 0.004 + 0.013 * Math.sin(t * Math.PI) * taper;
-      lifted.push(x, y + 0.056, surface(x, y + 0.056) + relief);
-      return v(x, y, surface(x, y) + relief);
-    });
-    brow.geometry.morphAttributes.position = [new THREE.Float32BufferAttribute(lifted, 3)];
-    brow.updateMorphTargets();
-    brow.name = 'brow';
+      const y = 0.218 + f[3] + f[4] * s + side * f[5] + arch * bend + (2 * t - 1) * thickness * taper;
+      return v(x, y, surface(x, y) + 0.006 + 0.012 * Math.sin(t * Math.PI) * taper);
+    }).name = 'brow';
   }
 }
