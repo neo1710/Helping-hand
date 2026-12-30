@@ -3,13 +3,19 @@ import { useState, useEffect, useRef, useReducer } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@auth0/nextjs-auth0/client';
 import { useRealtime } from '@/components/RealtimeProvider';
-import { migrateAvatar } from '@/lib/avatarConfig';
+import { controls, dial, migrateAvatar, type Dial } from '@/lib/avatarConfig';
 import type { AvatarConfig } from '@/components/Avatar';
 import { INITIAL_AVATAR, PRESETS, HAIR_STYLES, SKIN_TONES, OUTFIT_COLORS } from './catalog';
 
 const looksKey = 'hh_custom_avatar_looks_v3';
 const draftKey = 'hh_avatar_login_draft';
-export const normalize = (cfg: Partial<AvatarConfig>) => migrateAvatar({ ...INITIAL_AVATAR, ...cfg });
+export const normalize = (cfg: Partial<AvatarConfig>) =>
+  migrateAvatar({
+    ...INITIAL_AVATAR,
+    ...cfg,
+    // Earlier saved looks used a shoe ID for the natural lip color.
+    lipColor: cfg.lipColor === 'sneakers' ? 'auto' : cfg.lipColor ?? INITIAL_AVATAR.lipColor,
+  });
 const base = normalize({});
 type State = {
   past: AvatarConfig[];
@@ -22,8 +28,11 @@ type Action =
   | { type: 'undo' | 'redo' }
   | { type: 'load' | 'save'; value: AvatarConfig; submitted?: AvatarConfig }
   | { type: 'edit'; patch: Partial<AvatarConfig>; field?: string };
+const selections = Object.keys(INITIAL_AVATAR) as (keyof AvatarConfig)[];
+const adjustments = Object.keys(controls) as Dial[];
 const equal = (a: AvatarConfig, b: AvatarConfig) =>
-  JSON.stringify(normalize(a)) === JSON.stringify(normalize(b));
+  selections.every((key) => a[key] === b[key]) &&
+  adjustments.every((key) => dial(a.sculpt, key) === dial(b.sculpt, key));
 
 function changes(s: State, a: Action): State {
   switch (a.type) {
@@ -180,9 +189,10 @@ export function useStudio() {
       });
       if (!res.ok) throw Error();
       const data = await res.json();
-      const value = normalize(data.customAvatar || payload);
-      setCurrentUserAvatar(value);
-      dispatch({ type: 'save', value, submitted: s.now });
+      // Check the reply before applying any defaults that could hide missing fields.
+      if (!data.customAvatar || !equal(payload, data.customAvatar)) throw Error();
+      setCurrentUserAvatar(payload);
+      dispatch({ type: 'save', value: payload, submitted: s.now });
       notify('Avatar saved');
       if (goal) router.push('/goals/new');
     } catch {

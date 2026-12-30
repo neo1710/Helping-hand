@@ -380,6 +380,31 @@ export function sculptHair(
       }
     }
   }
+
+  const braids = style === 'braids';
+  // Gather the hair behind each ear, inside the fitted cap. Keep the roots
+  // on the skull while the plaits swing from the same point.
+  const braidRoot = (side: number) => surface(93, side * (phones ? 122 : 110), 0.012);
+  if (braids) {
+    for (const side of [-1, 1]) {
+      const root = braidRoot(side);
+      for (let i = 0; i < 5; i++) {
+        const az = side * (84 + i * 21);
+        hair.lock(
+          [
+            surface(hat ? 71 : 27, az, hat ? -0.05 : 0.01),
+            surface(hat ? 78 : 59, az, hat ? 0 : 0.069),
+            surface(83, side * (100 + i * 11), hat ? 0.04 : 0.085),
+            root.clone().add(v(side * 0.08, -0.045, 0)),
+            root.clone().add(v(side * 0.105, -0.21, 0.03)),
+          ],
+          0.178,
+          0.09,
+          shade(i + side),
+        );
+      }
+    }
+  }
   hair.addTo(group, material);
 
   if (!hat && (style === 'bun' || style === 'twinbuns' || style === 'messy_bun')) {
@@ -425,38 +450,46 @@ export function sculptHair(
   }
 
   // Separate pivots let the tied hair trail the head during turns and steps.
-  const braids = style === 'braids';
   const twinTails = style === 'twin_ponytails';
   if (braids || twinTails || style === 'ponytail') {
     for (const side of braids || twinTails ? [-1, 1] : [0]) {
       const pivot = new THREE.Group();
       pivot.name = 'hairSwing';
       pivot.position.copy(
-        surface(
-          braids ? 103 : twinTails ? 58 : hat ? 89 : 48,
-          side ? side * (twinTails ? 94 : 79) : 180,
-          0.065,
-        ),
+        braids
+          ? braidRoot(side)
+          : surface(
+              hat ? 89 : twinTails ? 58 : 48,
+              twinTails ? side * (hat ? 115 : 94) : 180,
+              hat ? 0.01 : 0.04,
+            ),
       );
       group.add(pivot);
       const tail = new HairMesh();
       if (braids) {
+        // Curve forward over the shoulders and seat the tie on the same path.
+        const center = (t: number) => {
+          const sweep = THREE.MathUtils.smoothstep(t, 0.1, 0.85);
+          const x = 0.125 * THREE.MathUtils.smoothstep(t, 0, 0.17) - 0.13 * sweep;
+          return v(side * x, -1.68 * t, (0.47 - pivot.position.z) * sweep);
+        };
         for (let i = 0; i < 3; i++) {
-          const points = Array.from({ length: 19 }, (_, j) => {
+          const points = Array.from({ length: 23 }, (_, j) => {
+            const t = j / 22;
             const a = (i * tau) / 3 + j * 0.84;
-            const radius = (1 - j / 21) * 0.105;
-            return v(side * j * 0.004 + radius * Math.cos(a), -j * 0.082, j * 0.008 + radius * Math.sin(a));
+            const radius = 0.105 * (1 - 0.86 * t) * THREE.MathUtils.smoothstep(t, 0, 0.14);
+            return center(t).add(v(radius * Math.cos(a), 0, radius * Math.sin(a)));
           });
           tail.lock(points, 0.094, 0.094, shade(i), tips, true);
         }
-        band(v(side * 0.061, -1.22, 0.12), v(0, 1, 0), 0.09, pivot);
+        band(center(0.84), center(0.86).sub(center(0.82)), 0.09, pivot);
       } else if (twinTails) {
         for (let i = -1; i <= 1; i++) {
           const z = i * 0.075;
           tail.lock(
             [
-              v(0, 0, z * 0.4),
-              v(side * 0.28, 0.18, z - 0.08),
+              v(0, 0, 0),
+              v(side * 0.28, hat ? 0.05 : 0.18, z - 0.08),
               v(side * 0.46, -0.32, z - 0.12),
               v(side * 0.5, -0.92, z - 0.06),
               v(side * 0.44, -1.32 + Math.abs(i) * 0.1, z - 0.16),
@@ -467,7 +500,7 @@ export function sculptHair(
             tips,
           );
         }
-        band(pivot.position.clone().add(v(side * 0.12, 0.08, -0.02)), v(side, 0.25, -0.1), 0.17);
+        band(v(side * 0.12, hat ? 0.03 : 0.08, -0.02), v(side, hat ? 0.2 : 0.65, -0.25), 0.14, pivot);
       } else {
         for (let i = -2; i <= 2; i++) {
           const x = i * 0.106;
@@ -485,7 +518,7 @@ export function sculptHair(
             tips,
           );
         }
-        band(pivot.position.clone().add(v(0, 0.105, -0.15)), v(0, 0.5, -1), 0.23);
+        band(v(0, 0.115, -0.16), v(0, 0.65, -1), 0.19, pivot);
       }
       tail.addTo(pivot, material);
     }

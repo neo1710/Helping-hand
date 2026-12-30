@@ -110,7 +110,7 @@ function syncLook(p: AvatarParts, before: AvatarConfig, cfg: AvatarConfig) {
       ),
     );
   }
-  if (body) applyBodyHeight(p, cfg.bodyStyle, cfg.sculpt);
+  if (body || changed('backGear')) applyBodyHeight(p, cfg.bodyStyle, cfg.sculpt, cfg.backGear);
   if (
     changed('headShape', 'chinStyle', 'noseStyle', 'faceDetail', 'blushEnabled', 'eyeStyle', 'eyeliner') ||
     sculpted(faceControls) ||

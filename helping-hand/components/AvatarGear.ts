@@ -43,26 +43,32 @@ function cutout(shape: THREE.Shape, depth: number, bevel: number) {
   });
 }
 
-// The gear group is offset 0.18 in front of the torso origin. Seat the
-// harness inside the back panel and clamp the weapons to its outer face.
+// Gear-local shirt surface. Recess each mount into the shirt to allow for torso taper.
+export const BACK_PANEL_Z = -0.58;
+const harnessY = -0.56;
+
 export function backMount(group: THREE.Group, gear: string, shell: Mat, trim: Mat) {
   const rig = assembly(group);
   if (gear === 'butterfly' || gear === 'wings') {
     const butterfly = gear === 'butterfly';
     const y = butterfly ? -0.59 : -0.46;
-    const z = butterfly ? -0.82 : -0.58;
-    rig.box(shell, 0, y, -0.577, 0.41, 0.29, 0.205, 0.05);
+    const z = butterfly ? -0.82 : BACK_PANEL_Z;
+    rig.box(shell, 0, y, -0.54, 0.41, 0.29, 0.28, 0.05);
     for (const side of [-1, 1]) {
       rig.wire(shell, [v(side * 0.106, y, -0.61), v(side * 0.228, y, z), v(side * 0.35, y, z)], 0.062);
       rig.disc(trim, side * 0.31, y, z, 0.088, 0.1);
     }
   } else {
     const shield = gear === 'shield';
-    const depth = shield ? 0.34 : 0.21;
-    rig.box(shell, 0, -0.755, -0.47 - depth / 2, 0.44, 0.535, depth, 0.052);
+    const depth = shield ? 0.43 : 0.3;
+    rig.box(shell, 0, harnessY, -0.38 - depth / 2, 0.44, 0.535, depth, 0.052);
     for (const side of [-1, 1]) {
-      rig.wire(shell, [v(side * 0.32, -1.096, -0.42), v(side * 0.189, -0.797, -0.61),
-        v(side * 0.199, -0.597, -0.615), v(side * 0.35, -0.405, -0.465)], 0.047);
+      rig.wire(shell, [
+        v(side * 0.27, harnessY - 0.36, -0.32),
+        v(side * 0.189, harnessY - 0.14, -0.61),
+        v(side * 0.199, harnessY + 0.12, -0.615),
+        v(side * 0.34, harnessY + 0.32, -0.34),
+      ], 0.047);
     }
   }
   rig.finish();
@@ -75,7 +81,7 @@ export function mountedSwords(group: THREE.Group, twin: boolean, shell: Mat, tri
   for (const side of twin ? [-1, 1] : [1]) {
     const sword = new THREE.Group();
     sword.name = twin ? 'blade' : 'katana';
-    sword.position.set(0, -0.755, twin ? -0.757 - side * 0.04 : -0.734);
+    sword.position.set(0, harnessY, twin ? -0.757 - side * 0.04 : -0.734);
     sword.rotation.z = side * (twin ? 0.795 : 0.824);
     group.add(sword);
     const rig = assembly(sword);
@@ -176,8 +182,8 @@ export function electricGuitar(group: THREE.Group, tone: string) {
   bake();
 
   const mount = assembly(group);
-  mount.box(ebony, 0, -0.79, -0.715, 0.31, 0.52, 0.288, 0.065, -0.73);
-  mount.wire(ebony, [v(0.64, -1.5, -0.9), v(0.53, -0.71, -0.74), v(0.38, -0.36, -0.51)], 0.052);
+  mount.box(ebony, 0, -0.79, -0.63, 0.31, 0.52, 0.46, 0.065, -0.73);
+  mount.wire(ebony, [v(0.64, -1.5, -0.9), v(0.53, -0.71, -0.74), v(0.32, -0.36, -0.34)], 0.052);
   mount.finish();
 }
 
@@ -192,6 +198,7 @@ export function trailPack(group: THREE.Group, tone: string) {
   const webbing = finish(0x141823, 0.83);
   const buckle = finish(0xe2c39c, 0.24, 0.68);
   const flap = finish(tone, 0.69);
+  box(webbing, 0, 0.08, -0.29, 0.56, 0.68, 0.27, 0.075);
   box(canvas, 0, 0, 0, 0.9, 1.01, 0.51, 0.155);
   box(leather, 0, -0.397, 0, 0.907, 0.237, 0.52, 0.094);
   box(flap, 0, 0.27, 0.229, 0.88, 0.352, 0.17, 0.079);
@@ -224,6 +231,7 @@ export function powerPack(group: THREE.Group, wide: boolean, tone: string, glow:
   const shell = finish(0x263548, 0.31, 0.65);
   const steel = finish(0xb3c0ce, 0.28, 0.82);
   const trim = finish(tone, 0.34, 0.28);
+  rig.box(shell, 0, -0.69, -0.53, 0.51, 0.61, 0.26, 0.06);
   rig.box(shell, 0, -0.77, -0.8, 0.74, 0.86, 0.39, 0.11);
   for (let i = 0; i < 5; i++) rig.box(steel, 0, -0.59 - i * 0.09, -1.01, 0.23, 0.033, 0.042, 0.009);
   for (const s of [-1, 1]) {

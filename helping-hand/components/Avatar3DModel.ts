@@ -4,7 +4,7 @@ import type { Sculpt } from '../lib/avatarConfig';
 import * as THREE from 'three';
 import type { AvatarConfig } from './Avatar';
 import { garment, sleevelessTop, tailor, footwear, cord, applyGarmentMaterial } from './AvatarWardrobe';
-import { electricGuitar, trailPack, powerPack, mountedSwords, backMount } from './AvatarGear';
+import { electricGuitar, trailPack, powerPack, mountedSwords, backMount, BACK_PANEL_Z } from './AvatarGear';
 import { lips, eyeMaterial, buildEyes, buildEyebrowPair } from './AvatarFace';
 import { dressLeg, buildSkirt } from './AvatarLegwear';
 import { sculptHair } from './AvatarHair';
@@ -1788,7 +1788,7 @@ export function buildBackGear(group: THREE.Group, gear: string, toneColor: strin
       // Holographic sleek energy wings (each in a pivot group for gentle flapping)
       [-1, 1].forEach((side) => {
         const wingPivot = new THREE.Group();
-        wingPivot.position.set(side * 0.36, -0.46, -0.58);
+        wingPivot.position.set(side * 0.36, -0.46, BACK_PANEL_Z);
         wingPivot.name = side === -1 ? 'wingLeft' : 'wingRight';
 
         // 3 layered sleek feathers per wing
@@ -2177,15 +2177,20 @@ export function updateAvatarHeadShape(parts: AvatarParts, cfg: AvatarConfig) {
 }
 
 /** Smoothly apply body height scale with exact pedestal ground contact. */
-export function applyBodyHeight(parts: AvatarParts, bodyStyle?: string, sculpt?: Sculpt) {
+export function applyBodyHeight(parts: AvatarParts, bodyStyle?: string, sculpt?: Sculpt, gear?: string) {
   const profile = getBodyProfile(bodyStyle, sculpt);
   parts.bodyGroup.userData.headY =
     HEAD_LOCAL_Y + (profile.torso - 0.73) + BASE_HEAD_SCALE * (profile.headScale - 1);
   parts.headGroup.position.y = parts.bodyGroup.userData.headY;
   const size = BASE_HEAD_SCALE * profile.headScale;
   parts.headGroup.scale.set(size * 0.945, size, size * 0.96);
-  parts.backGear.position.set(0, 0.95 * profile.torso, 0.04);
-  parts.backGear.scale.set(0.605 * profile.shoulderWidth, profile.torso * 0.84, 0.61 * profile.chestDepth);
+  // Align the mount with the back of the rib cage. The orbiting effects
+  // and cape have their own clearance and don't use the harness.
+  const mounted = gear && !['none', 'star', 'hoverdrone', 'haloRing', 'cape'].includes(gear);
+  const depth = (mounted ? 0.52 : 0.61) * profile.chestDepth;
+  const back = 0.24 * torsoScaleAt(0.6, profile).szBack;
+  parts.backGear.position.set(0, 0.95 * profile.torso, mounted ? -back - BACK_PANEL_Z * depth : 0.04);
+  parts.backGear.scale.set(0.605 * profile.shoulderWidth, profile.torso * 0.84, depth);
 }
 
 /** Shared articulated full-body skeletal animation used in Studio, Profile & 3D Journey Roadmap. */
@@ -2360,7 +2365,6 @@ export function buildAvatar(
 
   /* ── Back Gear (parented to bodyGroup so it moves, twists & leans seamlessly with torso!) ── */
   const backGear = new THREE.Group();
-  backGear.position.set(0, 1.24, 0.16);
   bodyGroup.add(backGear);
   buildBackGear(backGear, cfg.backGear || 'none', cfg.tone);
 
@@ -2457,6 +2461,6 @@ export function buildAvatar(
     floorGlowMat,
     glowHover,
   };
-  applyBodyHeight(parts, cfg.bodyStyle, cfg.sculpt);
+  applyBodyHeight(parts, cfg.bodyStyle, cfg.sculpt, cfg.backGear);
   return parts;
 }

@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { poses, migrateAvatar } from '@/lib/avatarConfig';
 import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
@@ -57,7 +58,7 @@ export async function GET() {
     const currentUser = await getOrCreateCurrentUser();
 
     return NextResponse.json({
-      customAvatar: migrateAvatar({ ...DEFAULT_AVATAR, ...currentUser.toObject().customAvatar, version: 4 }),
+      customAvatar: migrateAvatar({ ...DEFAULT_AVATAR, ...currentUser.toObject().customAvatar }),
       hasCustomAvatar: Boolean(currentUser.customAvatar?.name),
     });
   } catch (err: unknown) {
@@ -107,8 +108,8 @@ export async function POST(req: NextRequest) {
       defaultPose = 'Idle',
     } = body;
 
-    currentUser.customAvatar = {
-      ...migrateAvatar({sculpt:body.sculpt}),
+    const avatar = {
+      ...migrateAvatar({ sculpt: body.sculpt }),
       name: String(name).slice(0, 40).trim() || 'Hero Companion',
       tone: safeHexOrNone(tone, '#06b6d4'),
       skin: safeHexOrNone(skin, '#f0c4a0'),
@@ -142,11 +143,18 @@ export async function POST(req: NextRequest) {
       defaultPose: VALID_POSES.includes(defaultPose) ? defaultPose : 'Idle',
     };
 
+    currentUser.customAvatar = avatar;
+    // Check the plain, schema-cast data before replacing the saved look.
+    // Mongoose can omit an empty sculpt object when all dials are neutral.
+    const stored = currentUser.toObject().customAvatar;
+    if (!stored || !isDeepStrictEqual(migrateAvatar(stored), avatar)) {
+      throw new Error('Could not preserve all avatar settings.');
+    }
     await currentUser.save();
 
     return NextResponse.json({
       message: 'Custom avatar saved successfully!',
-      customAvatar: currentUser.customAvatar,
+      customAvatar: avatar,
     });
   } catch (err: unknown) {
     console.error('POST /api/user/avatar error:', err);

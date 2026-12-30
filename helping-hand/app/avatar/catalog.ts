@@ -652,7 +652,7 @@ export const INITIAL_AVATAR: AvatarConfig = {
   eyeStyle: 'lash',
   eyeliner: true,
   blushEnabled: true,
-  lipColor: 'sneakers',
+  lipColor: 'auto',
   faceDetail: 'none',
   headShape: 'oval',
   chinStyle: 'soft',

@@ -149,6 +149,18 @@ const UserSchema = new Schema<IUser>(
   { timestamps: true }
 );
 
+// Next.js can retain a compiled model across hot reloads. A stale strict
+// schema silently drops newly added avatar fields when assigning the look.
+const cachedUser = mongoose.models.User;
+if (
+  cachedUser &&
+  Object.keys(UserSchema.paths).some(
+    (path) => path.startsWith('customAvatar.') && !cachedUser.schema.path(path),
+  )
+) {
+  mongoose.deleteModel('User');
+}
+
 const User: Model<IUser> = mongoose.models.User ?? mongoose.model<IUser>('User', UserSchema);
 export default User;
 
