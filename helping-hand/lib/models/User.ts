@@ -6,11 +6,14 @@ export interface ICustomAvatar {
   skin: string;
   hairStyle: string;
   hairColor: string;
-  bodyStyle?: 'classic' | 'male' | 'female';
-  eyeStyle?: 'round' | 'almond' | 'lash';
-  faceDetail?: 'none' | 'freckles' | 'stubble' | 'beard' | 'moustache';
+  bodyStyle?: string;
+  eyeStyle?: string;
+  faceDetail?: string;
+  lipColor?: string;
+  eyeliner?: boolean;
+  blushEnabled?: boolean;
   hairHighlight?: string;
-  shoeStyle?: 'auto' | 'high' | 'boots' | 'runner';
+  shoeStyle?: string;
   eyesColor?: string;
   headShape?: string;
   chinStyle?: string;
@@ -20,10 +23,15 @@ export interface ICustomAvatar {
   outfitColor?: string;
   pantsStyle?: string;
   pantsColor?: string;
+  fullOutfit?: string;
   accessory?: string;
+  extraAccessory?: string;
+  handAccessory?: string;
+  bagAccessory?: string;
   backGear?: string;
   auraEffect?: string;
   expression?: string;
+  defaultPose?: string;
 }
 
 export interface IRoadmapConfig {
@@ -98,11 +106,14 @@ const UserSchema = new Schema<IUser>(
       bodyStyle: { type: String, default: 'classic' },
       eyeStyle: { type: String, default: 'round' },
       faceDetail: { type: String, default: 'none' },
+      lipColor: { type: String, default: 'auto' },
+      eyeliner: { type: Boolean, default: false },
+      blushEnabled: { type: Boolean, default: true },
       hairHighlight: { type: String, default: 'none' },
       shoeStyle: { type: String, default: 'auto' },
       hairColor: { type: String, default: '#2b2118' },
       eyesColor: { type: String, default: '#1a1a2e' },
-      headShape: { type: String, default: 'round' },
+      headShape: { type: String, default: 'oval' },
       chinStyle: { type: String, default: 'soft' },
       noseStyle: { type: String, default: 'button' },
       eyebrowStyle: { type: String, default: 'arched' },
@@ -110,10 +121,15 @@ const UserSchema = new Schema<IUser>(
       outfitColor: { type: String, default: '#1e293b' },
       pantsStyle: { type: String, default: 'joggers' },
       pantsColor: { type: String, default: '#0f172a' },
+      fullOutfit: { type: String, default: 'none' },
       accessory: { type: String, default: 'none' },
+      extraAccessory: { type: String, default: 'none' },
+      handAccessory: { type: String, default: 'none' },
+      bagAccessory: { type: String, default: 'none' },
       backGear: { type: String, default: 'none' },
       auraEffect: { type: String, default: 'ring' },
       expression: { type: String, default: 'happy' },
+      defaultPose: { type: String, default: 'Idle' },
     },
     roadmapTheme: {
       theme: { type: String, default: 'ocean' },

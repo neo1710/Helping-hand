@@ -2297,6 +2297,10 @@ input[type="date"] {
 .hh-avatar-studio-option-btn {
   padding: clamp(6px, 1.5vw, 10px) clamp(4px, 1.2vw, 8px);
   border-radius: clamp(9px, 2vw, 12px);
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-weight: 600;
   cursor: pointer;
   text-align: center;
   min-height: clamp(32px, 8vw, 40px);
@@ -2304,6 +2308,13 @@ input[type="date"] {
   line-height: 1.2;
   transition: all 0.15s ease;
   word-break: break-word;
+}
+
+.hh-avatar-studio-option-btn:focus-visible,
+.hh-avatar-studio-card-btn:focus-visible,
+.hh-avatar-studio-preset-btn:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
 }
 
 .hh-avatar-studio-card-btn {

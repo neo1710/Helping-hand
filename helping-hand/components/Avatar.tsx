@@ -1,6 +1,19 @@
 'use client';
 
 // Configuration interface for customizable companions
+export type BodyStyleId =
+  | 'classic'
+  | 'male'
+  | 'female'
+  | 'slim'
+  | 'athletic'
+  | 'broad'
+  | 'tapered'
+  | 'curvy'
+  | 'petite'
+  | 'fuller'
+  | string;
+
 export interface AvatarConfig {
   name: string;
   tone: string;           // Accent / aura glow color
@@ -11,101 +24,62 @@ export interface AvatarConfig {
     | 'waves'
     | 'short'
     | 'long'
+    | 'shoulder'
     | 'bun'
+    | 'messy_bun'
     | 'curly'
+    | 'short_curly'
     | 'spiky'
     | 'afro'
     | 'ponytail'
+    | 'twin_ponytails'
     | 'mohawk'
     | 'dreads'
     | 'bob'
     | 'twinbuns'
     | 'undercut'
+    | 'quiff'
     | 'bald'
     | string;
   hairColor: string;
-  bodyStyle?: 'classic' | 'male' | 'female';
-  eyeStyle?: 'round' | 'almond' | 'lash';
-  faceDetail?: 'none' | 'freckles' | 'stubble' | 'beard' | 'moustache';
+  bodyStyle?: BodyStyleId;
+  eyeStyle?: 'round' | 'almond' | 'lash' | 'soft_almond' | 'sharp' | string;
+  faceDetail?: 'none' | 'freckles' | 'stubble' | 'beard' | 'moustache' | string;
+  lipColor?: string;
+  eyeliner?: boolean;
+  blushEnabled?: boolean;
   hairHighlight?: string;
-  shoeStyle?: 'auto' | 'high' | 'boots' | 'runner';
+  shoeStyle?:
+    | 'auto'
+    | 'sneakers'
+    | 'high'
+    | 'boots'
+    | 'runner'
+    | 'ankle_boots'
+    | 'combat_boots'
+    | 'flats'
+    | 'platforms'
+    | 'formal'
+    | 'fantasy_boots'
+    | string;
   eyesColor?: string;
   headShape?: 'round' | 'oval' | 'square' | 'heart' | 'diamond' | 'chiseled' | string;
   chinStyle?: 'soft' | 'pointed' | 'square' | 'cleft' | 'strong' | string;
   noseStyle?: 'button' | 'cute' | 'pointed' | 'sculpted' | 'broad' | 'none' | string;
   eyebrowStyle?: 'arched' | 'soft' | 'bold' | 'sharp' | 'none' | string;
-  clothingStyle?:
-    | 'sailor'
-    | 'denim'
-    | 'windbreaker'
-    | 'hoodie'
-    | 'armor'
-    | 'jacket'
-    | 'robe'
-    | 'jersey'
-    | 'tux'
-    | 'tshirt'
-    | 'trench'
-    | 'bomber'
-    | 'vest'
-    | 'sweater'
-    | 'kimono'
-    | string;
+  clothingStyle?: string;
   outfitColor?: string;   // Primary top fabric/armor color
-  pantsStyle?:
-    | 'flares'
-    | 'cropped'
-    | 'joggers'
-    | 'jeans'
-    | 'cargo'
-    | 'shorts'
-    | 'greaves'
-    | 'slacks'
-    | 'pleated'
-    | 'baggy'
-    | 'leggings'
-    | string;
+  pantsStyle?: string;
   pantsColor?: string;    // Primary pants/bottoms color
-  accessory?:
-    | 'none'
-    | 'starclips'
-    | 'earrings'
-    | 'glasses'
-    | 'sunglasses'
-    | 'visor'
-    | 'headband'
-    | 'cap'
-    | 'beanie'
-    | 'headphones'
-    | 'crown'
-    | 'halo'
-    | 'horns'
-    | 'catears'
-    | 'cybermask'
-    | 'antennas'
-    | 'monocle'
-    | 'goggles'
-    | 'tiara'
-    | 'samurai'
-    | string;
-  backGear?:
-    | 'none'
-    | 'butterfly'
-    | 'star'
-    | 'cape'
-    | 'wings'
-    | 'jetpack'
-    | 'backpack'
-    | 'blades'
-    | 'shield'
-    | 'haloRing'
-    | 'katana'
-    | 'hoverdrone'
-    | 'guitar'
-    | 'thrusters'
-    | string;
+  fullOutfit?: string;    // 'none' or full outfit override id
+  accessory?: string;     // Primary headgear/eyewear
+  extraAccessory?: string; // Necklace / earrings / hair bow / hair clip
+  handAccessory?: string; // Watch / bracelet
+  bagAccessory?: string;  // Handbag / satchel
+  backGear?: string;
   auraEffect?: 'none' | 'ring' | 'orbs' | 'sparkles' | 'flames' | string;
-  expression?: 'happy' | 'determined' | 'chill' | 'confident' | 'excited' | 'focused' | string;
+  expression?: 'happy' | 'neutral' | 'determined' | 'chill' | 'confident' | 'excited' | 'focused' | string;
+  defaultPose?: string;
 }
 
 export interface AvatarProps {
@@ -288,12 +262,28 @@ export default function Avatar({
       {/* Subtle pants band hint at bottom of 2D pin */}
       <rect x="17" y="42.2" width="6" height="4.2" rx="1.8" fill={activePants === 'shorts' ? activeSkin : activePantsColor} opacity="0.95" />
       <rect x="25" y="42.2" width="6" height="4.2" rx="1.8" fill={activePants === 'shorts' ? activeSkin : activePantsColor} opacity="0.95" />
-      {activePants === 'pleated' && (
+      {(activePants === 'pleated' || activePants === 'tiered') && (
         <path d="M16 41.2 L32 41.2 L33.4 45.2 L14.6 45.2 Z" fill={activePantsColor} opacity="0.95" />
       )}
 
+      {activePants === 'tiered' && <path d="M15.4 43.4 Q24 45 32.6 43.4" fill="none" stroke={activeTone} strokeWidth="1" />}
+
       {/* Body / outfit */}
       <ellipse cx="24" cy="38" rx={config?.bodyStyle === 'male' ? 11.9 : config?.bodyStyle === 'female' ? 9.5 : 10.5} ry="5.8" fill={activeOutfit} opacity="0.95" />
+      {(activeClothing === 'tank' || activeClothing === 'halter') && (
+        <>
+          <path d="M17.7 33.4 Q13 35 13.8 39 L16.3 40 Z M30.3 33.4 Q35 35 34.2 39 L31.7 40 Z" fill={activeSkin} />
+          <path d={activeClothing === 'tank' ? 'M20 33 Q24 41 28 33' : 'M17 38 L21 33 H27 L31 38'}
+            fill={activeClothing === 'tank' ? activeSkin : 'none'} stroke={activeTone} strokeWidth="1.3" />
+        </>
+      )}
+      {activeClothing === 'wrap' && <path d="M18 34 L29 41 H17 M30 34 L24 38" stroke={activeTone} strokeWidth="1.6" fill="none" />}
+      {activeClothing === 'blouse' && (
+        <>
+          <path d="M18 34 Q20 39 24 36 Q28 39 30 34" fill="white" />
+          <path d="M20 35 L28 39 V35 L20 39 Z" fill={activeTone} />
+        </>
+      )}
       {activeClothing === 'denim' && <path d="M17 38 H21 M24 35 V43 M27 38 H31" stroke={activeTone} strokeWidth="2" />}
       {(activeClothing === 'sailor' || activeClothing === 'windbreaker') && (
         <path d="M16 35 L24 40 L32 35" fill="none" stroke={activeTone} strokeWidth="2.5" />

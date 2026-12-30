@@ -43,6 +43,64 @@ function cutout(shape: THREE.Shape, depth: number, bevel: number) {
   });
 }
 
+// The gear group is offset 0.18 in front of the torso origin. Seat the
+// harness inside the back panel and clamp the weapons to its outer face.
+export function backMount(group: THREE.Group, gear: string, shell: Mat, trim: Mat) {
+  const rig = assembly(group);
+  if (gear === 'butterfly' || gear === 'wings') {
+    const butterfly = gear === 'butterfly';
+    const y = butterfly ? -0.59 : -0.46;
+    const z = butterfly ? -0.82 : -0.58;
+    rig.box(shell, 0, y, -0.577, 0.41, 0.29, 0.205, 0.05);
+    for (const side of [-1, 1]) {
+      rig.wire(shell, [v(side * 0.106, y, -0.61), v(side * 0.228, y, z), v(side * 0.35, y, z)], 0.062);
+      rig.disc(trim, side * 0.31, y, z, 0.088, 0.1);
+    }
+  } else {
+    const shield = gear === 'shield';
+    const depth = shield ? 0.34 : 0.21;
+    rig.box(shell, 0, -0.755, -0.47 - depth / 2, 0.44, 0.535, depth, 0.052);
+    for (const side of [-1, 1]) {
+      rig.wire(shell, [v(side * 0.32, -1.096, -0.42), v(side * 0.189, -0.797, -0.61),
+        v(side * 0.199, -0.597, -0.615), v(side * 0.35, -0.405, -0.465)], 0.047);
+    }
+  }
+  rig.finish();
+}
+
+export function mountedSwords(group: THREE.Group, twin: boolean, shell: Mat, trim: Mat, glow: Mat) {
+  const gold = finish(0xfbbf24, 0.25, 0.77);
+  const grip = finish(0x111827, 0.78);
+  backMount(group, twin ? 'blades' : 'katana', shell, trim);
+  for (const side of twin ? [-1, 1] : [1]) {
+    const sword = new THREE.Group();
+    sword.name = twin ? 'blade' : 'katana';
+    sword.position.set(0, -0.755, twin ? -0.757 - side * 0.04 : -0.734);
+    sword.rotation.z = side * (twin ? 0.795 : 0.824);
+    group.add(sword);
+    const rig = assembly(sword);
+    const guard = twin ? 1.008 : 1.044;
+    const metal = twin ? trim : gold;
+    rig.box(shell, 0, 0, 0, 0.113, guard * 2, 0.061, 0.016);
+    rig.box(glow, twin ? 0 : -0.039, 0, -0.032, twin ? 0.064 : 0.025, 2 * guard - 0.04, 0.016);
+    rig.box(metal, 0, -guard + 0.022, 0, 0.122, 0.057, 0.074, 0.012);
+    // Two sleeves run from the harness through to the outer binding.
+    for (const y of [-0.208, 0.208]) {
+      const d = -sword.position.z - 0.637;
+      rig.box(grip, 0, y, d / 2 - 0.034, 0.17, 0.119, d + 0.066, 0.017);
+      rig.box(metal, 0, y, -0.067, 0.168, 0.034, 0.015);
+    }
+    if (twin) rig.box(shell, 0, guard, 0, 0.298, 0.079, 0.123, 0.025);
+    else rig.add(new THREE.CylinderGeometry(0.142, 0.142, 0.059, 16), gold, 0, guard, 0);
+    rig.add(new THREE.CylinderGeometry(0.057, 0.057, 0.498, 12), grip, 0, guard + 0.262, 0);
+    for (let i = 0; i < 7; i++) {
+      rig.add(new THREE.TorusGeometry(0.056, 0.012, 5, 12).rotateX(1.36), trim, 0, guard + 0.065 + i * 0.067, 0);
+    }
+    rig.add(new THREE.CylinderGeometry(0.067, 0.068, 0.06, 12), metal, 0, guard + 0.51, 0);
+    rig.finish();
+  }
+}
+
 export function electricGuitar(group: THREE.Group, tone: string) {
   const body = new THREE.Group();
   body.position.set(0.44, -1.13, -0.91);
