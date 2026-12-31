@@ -268,8 +268,9 @@ export function animateAvatarParts(
     arm.position.y = arm.userData.restY + 0.024 * elevation + breath * 0.005;
     arm.position.z = 0.035 * Math.max(0, -Math.sin(arm.rotation.x));
     const lift = Math.max(0, cos(parts.stridePhase) * side) * moving;
-    const thigh = -sit * 1.51 - bend - step * side * 0.63 - lift * 0.49;
-    const flex = 1.51 * sit + 2 * bend + lift * 1.09;
+    const kick = side > 0 ? opts.kick ?? 0 : 0;
+    const thigh = -sit * 1.51 - bend - step * side * 0.63 - lift * 0.49 - kick * 1.04;
+    const flex = 1.51 * sit + 2 * bend + lift * 1.09 + Math.max(0, -kick) * 0.94;
     leg.quaternion.slerp(rotation(thigh, 0, side * (0.023 + 0.095 * sit)), blend);
     knee.quaternion.slerp(rotation(flex), blend);
     for (const child of leg.children) child.userData.bend?.(knee.rotation.x);

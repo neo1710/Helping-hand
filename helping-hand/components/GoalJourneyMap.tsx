@@ -8,6 +8,7 @@ import { useUser } from '@auth0/nextjs-auth0/client';
 import { Canvas3DSkeleton } from './Skeleton';
 import {
   DEFAULT_ROADMAP_CONFIG,
+  isSportTheme,
   ROADMAP_THEMES,
   ROADMAP_THEME_LIST,
   ROADMAP_ROAD_STYLES,
@@ -211,6 +212,7 @@ export default function GoalJourneyMap({
 
   const activePalette = ROADMAP_THEMES[roadmapConfig.theme] || ROADMAP_THEMES.ocean;
   const activeAccent = resolveRoadmapAccent(roadmapConfig, av.tone);
+  const sportsView = viewMode === '3d' && isSportTheme(roadmapConfig.theme);
   const shimmerSpeed = roadmapConfig.ambientSpeed === 'hyper' ? 1.15 : roadmapConfig.ambientSpeed === 'calm' ? 3.4 : 2.1;
 
   const pathRef = useRef<SVGPathElement>(null);
@@ -431,9 +433,9 @@ export default function GoalJourneyMap({
               {/* World Biome Themes */}
               <div>
                 <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 7 }}>
-                  World Theme
+                  {viewMode === '3d' ? 'World Theme' : 'Map palette'}
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 104px), 1fr))', gap: 8 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 152px), 1fr))', gap: 8 }}>
                   {ROADMAP_THEME_LIST.map((t) => {
                     const selected = roadmapConfig.theme === t.id;
                     return (
@@ -476,7 +478,7 @@ export default function GoalJourneyMap({
               {/* Second Row: Highway Style + Atmosphere + Speed */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: 12 }}>
                 {/* Road Style */}
-                <div>
+                {!sportsView && <div>
                   <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>
                     Highway Deck
                   </div>
@@ -505,7 +507,7 @@ export default function GoalJourneyMap({
                       );
                     })}
                   </div>
-                </div>
+                </div>}
 
                 {/* Atmosphere */}
                 <div>
@@ -656,6 +658,7 @@ export default function GoalJourneyMap({
                       { key: 'showGrid', label: 'Grid' },
                     ] as const
                   ).map(({ key, label }) => {
+                    if (sportsView && key === 'showGrid') return null;
                     const on = roadmapConfig[key];
                     return (
                       <button
@@ -674,7 +677,7 @@ export default function GoalJourneyMap({
                         }}
                       >
                         {on ? '● ' : '○ '}
-                        {label}
+                        {sportsView && key === 'showPylons' ? 'Floodlights' : label}
                       </button>
                     );
                   })}
@@ -697,6 +700,7 @@ export default function GoalJourneyMap({
             goalName={goalName}
             rewards={rewards}
             roadmapConfig={roadmapConfig}
+            onChangeRoadmapConfig={updateRoadmap}
             onSelectCheckpoint={(info) => setActiveModalReward(info)}
           />
         ) : (
@@ -844,7 +848,7 @@ export default function GoalJourneyMap({
               {/* Checkpoint markers */}
               {cpFractions.map((f, i) => {
                 const p = posAt(f);
-                const reached = fraction >= f;
+                const reached = fraction >= (i + 1) / numCheckpoints;
                 const milestoneVal = Math.round((target * ((i + 1) / numCheckpoints)) * 10) / 10;
                 const label = `${milestoneVal}${unit}`;
                 const rewardText = rewards[i]?.reward || `Milestone ${i + 1} Reward`;
@@ -1158,8 +1162,8 @@ export default function GoalJourneyMap({
       >
         {[
           { color: activeAccent, label: 'Traveled Route' },
-          { color: '#334763', label: 'Path Ahead' },
-          { color: '#ffd166', label: 'Unlocked Milestones' },
+          { color: sportsView ? '#fff7db' : '#334763', label: 'Path Ahead' },
+          { color: sportsView ? activeAccent : '#ffd166', label: 'Unlocked Milestones' },
           { color: '#f59e0b', label: 'Upcoming Rewards (Tap pins)' },
         ].map(({ color, label }) => (
           <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>

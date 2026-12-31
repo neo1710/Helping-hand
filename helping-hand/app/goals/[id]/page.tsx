@@ -548,7 +548,8 @@ function GoalJourneyContent() {
     ? (userProgress >= goal.target)
     : (goal.progress >= goal.target);
 
-  const pct = goal.target > 0 ? Math.min(100, Math.round((displayProgress / goal.target) * 100)) : 0;
+  const journeyPercent = goal.target > 0 ? Math.min(100, (displayProgress / goal.target) * 100) : 0;
+  const pct = Math.round(journeyPercent);
   const daysTotal = daysBetween(goal.startDate, goal.endDate);
   const nowStr = now.toISOString();
   const daysRemaining = Math.max(0, daysBetween(nowStr, goal.endDate));
@@ -1164,7 +1165,7 @@ function GoalJourneyContent() {
                 Roadmap & Milestones
               </h2>
               <p style={{ color: 'var(--ink-muted)', fontSize: 13, margin: '2px 0 0' }}>
-                Follow your journey along the road. Tap on any checkpoint pin to inspect its designated reward!
+                Choose a world and tap a milestone to see its reward.
               </p>
             </div>
             <span
@@ -1183,7 +1184,7 @@ function GoalJourneyContent() {
 
           <GoalJourneyMap
             target={goal.target}
-            progress={pct}
+            progress={journeyPercent}
             unit={goal.unit}
             checkpoints={numCheckpoints}
             avatarIndex={goal.avatarIndex}

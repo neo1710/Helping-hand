@@ -2146,6 +2146,7 @@ export interface AvatarAnimateOptions {
   blinkOpen?: boolean;
   blinkAmount?: number; // 0 = fully open, 1 = fully closed (smooth curved blink)
   travelSpeed?: number; // 0 = idle, 0..1 = walk/run cycle intensity
+  kick?: number; // -1 = backswing, 1 = follow-through
   lookX?: number; // -1..1 subtle pointer gaze tracking
   lookY?: number; // -1..1 subtle pointer gaze tracking
 }
