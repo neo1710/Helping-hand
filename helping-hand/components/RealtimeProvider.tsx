@@ -9,23 +9,12 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import Link from 'next/link';
+import { useFeedback } from './Feedback';
 import { useUser } from '@auth0/nextjs-auth0/client';
-import { motion, AnimatePresence } from 'framer-motion';
-import { FiMessageCircle, FiUserPlus, FiUserCheck, FiX } from 'react-icons/fi';
-import Avatar, { type AvatarConfig } from './Avatar';
+import type { AvatarConfig } from './Avatar';
 import type { RealtimeEvent } from '@/lib/realtime';
 
 type EventHandler = (event: RealtimeEvent) => void;
-
-interface ToastItem {
-  id: string;
-  kind: 'friend_request' | 'friend_accepted' | 'message';
-  title: string;
-  body: string;
-  href: string;
-  avatar?: Partial<AvatarConfig> | null;
-}
 
 interface RealtimeContextValue {
   isConnected: boolean;
@@ -53,7 +42,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   const [pendingGoalNotificationsCount, setPendingGoalNotificationsCount] = useState(0);
   const [pendingFriendRequestsCount, setPendingFriendRequestsCount] = useState(0);
   const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
-  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const { pushToast } = useFeedback();
 
   const handlersRef = useRef<Set<EventHandler>>(new Set());
   const activeChatFriendIdRef = useRef<string | null>(null);
@@ -62,21 +51,6 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     currentDbUserIdRef.current = currentDbUserId;
   }, [currentDbUserId]);
-
-  const dismissToast = useCallback((id: string) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
-  }, []);
-
-  const pushToast = useCallback(
-    (toast: Omit<ToastItem, 'id'>) => {
-      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-      setToasts((prev) => [{ ...toast, id }, ...prev].slice(0, 3));
-      setTimeout(() => {
-        setToasts((prev) => prev.filter((t) => t.id !== id));
-      }, 5000);
-    },
-    []
-  );
 
   const refreshCounts = useCallback(async () => {
     try {
@@ -314,120 +288,6 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       }}
     >
       {children}
-
-      {/* Floating live notification toasts */}
-      <div
-        aria-live="polite"
-        className="hh-toast-stack"
-      >
-        <AnimatePresence>
-          {toasts.map((toast) => (
-            <motion.div
-              key={toast.id}
-              initial={{ opacity: 0, y: 20, scale: 0.95 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, x: 40, scale: 0.95 }}
-              transition={{ duration: 0.2 }}
-              style={{
-                pointerEvents: 'auto',
-                background: 'var(--surface-glass)',
-                backdropFilter: 'blur(18px)',
-                WebkitBackdropFilter: 'blur(18px)',
-                border: '1px solid var(--brand-border)',
-                borderRadius: 16,
-                padding: '12px 14px',
-                boxShadow: '0 14px 36px rgba(2, 10, 14, 0.5)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 12,
-              }}
-            >
-              <Link
-                href={toast.href}
-                onClick={() => dismissToast(toast.id)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 12,
-                  textDecoration: 'none',
-                  color: 'inherit',
-                  flex: 1,
-                  minWidth: 0,
-                }}
-              >
-                <div style={{ position: 'relative', flexShrink: 0 }}>
-                  {toast.avatar ? (
-                    <Avatar config={toast.avatar} size={40} glow />
-                  ) : (
-                    <div
-                      style={{
-                        width: 40,
-                        height: 40,
-                        borderRadius: '50%',
-                        background: 'var(--brand-soft)',
-                        color: 'var(--brand)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      {toast.kind === 'message' ? (
-                        <FiMessageCircle />
-                      ) : toast.kind === 'friend_accepted' ? (
-                        <FiUserCheck />
-                      ) : (
-                        <FiUserPlus />
-                      )}
-                    </div>
-                  )}
-                </div>
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <div
-                    style={{
-                      fontSize: 13.5,
-                      fontWeight: 800,
-                      color: 'var(--ink)',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {toast.title}
-                  </div>
-                  <div
-                    style={{
-                      fontSize: 12.5,
-                      color: 'var(--ink-muted)',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                      marginTop: 2,
-                    }}
-                  >
-                    {toast.body}
-                  </div>
-                </div>
-              </Link>
-              <button
-                type="button"
-                onClick={() => dismissToast(toast.id)}
-                aria-label="Dismiss notification"
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color: 'var(--ink-muted)',
-                  cursor: 'pointer',
-                  padding: 4,
-                  display: 'flex',
-                  flexShrink: 0,
-                }}
-              >
-                <FiX style={{ fontSize: 15 }} />
-              </button>
-            </motion.div>
-          ))}
-        </AnimatePresence>
-      </div>
     </RealtimeContext.Provider>
   );
 }

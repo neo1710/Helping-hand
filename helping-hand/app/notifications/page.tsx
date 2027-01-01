@@ -1,7 +1,7 @@
 'use client';
+import { useFeedback } from '@/components/Feedback';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
   FiArrowLeft,
   FiMail,
@@ -74,6 +74,7 @@ interface IncomingFriendRequest {
 }
 
 export default function NotificationsPage() {
+  const { showToast, confirmAction } = useFeedback();
   const { user, isLoading: authLoading } = useUser();
   const { subscribe, refreshCounts } = useRealtime();
   const [activeTab, setActiveTab] = useState<'invites' | 'incoming' | 'sent' | 'friends'>('invites');
@@ -83,7 +84,6 @@ export default function NotificationsPage() {
   const [friendRequests, setFriendRequests] = useState<IncomingFriendRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [actionSuccess, setActionSuccess] = useState('');
 
   const fetchNotifications = async () => {
     try {
@@ -134,16 +134,15 @@ export default function NotificationsPage() {
       const data = await res.json();
       if (res.ok) {
         setFriendRequests((prev) => prev.filter((r) => r.friendshipId !== friendshipId));
-        setActionSuccess(
+        showToast(
           action === 'accept' ? data.message || 'Friend request accepted!' : 'Friend request declined.'
         );
         refreshCounts();
-        setTimeout(() => setActionSuccess(''), 3000);
       } else {
-        alert(data.error || 'Failed to respond to friend request');
+        showToast(data.error || 'Failed to respond to friend request', 'error');
       }
     } catch {
-      alert('Error updating friend request');
+      showToast('Error updating friend request', 'error');
     }
   };
 
@@ -157,13 +156,12 @@ export default function NotificationsPage() {
       const data = await res.json();
       if (res.ok) {
         setInvitations(prev => prev.filter(inv => inv._id !== goalId));
-        setActionSuccess(action === 'accept' ? 'You have joined the goal!' : 'Invitation declined.');
-        setTimeout(() => setActionSuccess(''), 3000);
+        showToast(action === 'accept' ? 'You have joined the goal!' : 'Invitation declined.');
       } else {
-        alert(data.error || 'Failed to respond to invite');
+        showToast(data.error || 'Failed to respond to invite', 'error');
       }
     } catch {
-      alert('Error updating invite');
+      showToast('Error updating invite', 'error');
     }
   };
 
@@ -177,18 +175,17 @@ export default function NotificationsPage() {
       const data = await res.json();
       if (res.ok) {
         setReceivedRequests(prev => prev.filter(r => r.memberId !== memberId));
-        setActionSuccess(action === 'accept' ? 'Request approved!' : 'Request declined.');
-        setTimeout(() => setActionSuccess(''), 3000);
+        showToast(action === 'accept' ? 'Request approved!' : 'Request declined.');
       } else {
-        alert(data.error || 'Failed to update request');
+        showToast(data.error || 'Failed to update request', 'error');
       }
     } catch {
-      alert('Error updating request');
+      showToast('Error updating request', 'error');
     }
   };
 
   const handleCancelSentRequest = async (goalId: string) => {
-    if (!confirm('Cancel your request to join this goal?')) return;
+    if (!(await confirmAction('Withdraw request', 'This will cancel your request to join this goal.'))) return;
     try {
       const res = await fetch(`/api/goals/${goalId}/members`, {
         method: 'POST',
@@ -197,11 +194,12 @@ export default function NotificationsPage() {
       });
       if (res.ok) {
         setSentRequests(prev => prev.filter(r => r._id !== goalId));
-        setActionSuccess('Request cancelled.');
-        setTimeout(() => setActionSuccess(''), 3000);
+        showToast('Request cancelled.');
+      } else {
+        showToast('Failed to cancel request.', 'error');
       }
     } catch {
-      alert('Error cancelling request');
+      showToast('Error cancelling request', 'error');
     }
   };
 
@@ -261,29 +259,6 @@ export default function NotificationsPage() {
             Manage incoming invitations, review join requests for your goals, and track your sent requests.
           </p>
         </div>
-
-        {/* Action Success Toast */}
-        <AnimatePresence>
-          {actionSuccess && (
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              style={{
-                background: 'rgba(63, 207, 142, 0.15)',
-                border: '1.5px solid #3fcf8e',
-                color: '#3fcf8e',
-                padding: '12px 18px',
-                borderRadius: 12,
-                fontWeight: 700,
-                fontSize: 'var(--text-body)',
-                marginBottom: 20,
-              }}
-            >
-              {actionSuccess}
-            </motion.div>
-          )}
-        </AnimatePresence>
 
         {/* Navigation Tabs */}
         <div className="tabs-scroll" style={{ marginBottom: 24 }}>

@@ -1,3 +1,4 @@
+import type { Interaction } from './avatarInteractions';
 import type { SafeUserSummary } from './friendships';
 
 export interface RealtimeMessagePayload {
@@ -6,6 +7,7 @@ export interface RealtimeMessagePayload {
   senderId: string;
   recipientId: string;
   content: string;
+  interaction?: Interaction;
   readAt: string | null;
   createdAt: string;
 }

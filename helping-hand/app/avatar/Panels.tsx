@@ -1,4 +1,6 @@
 'use client';
+import { useFeedback } from '@/components/Feedback';
+import Dropdown from '@/components/Dropdown';
 import { useState } from 'react';
 import { FiCheck, FiSearch, FiTrash2, FiRotateCcw, FiBookmark } from 'react-icons/fi';
 import Avatar, { type AvatarConfig } from '@/components/Avatar';
@@ -68,6 +70,7 @@ export function Panels({
   play: (id: string) => void;
 }) {
   const { avatar: a, edit } = s;
+  const { confirmAction } = useFeedback();
   const [section, setSection] = useState(0);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('All');
@@ -92,8 +95,8 @@ export function Panels({
       </div>
     );
   }
-  function reset() {
-    if (s.dirty && !confirm('Reset ' + tab.toLowerCase() + ' to your last saved settings?')) return;
+  async function reset() {
+    if (s.dirty && !(await confirmAction('Reset ' + tab.toLowerCase(), 'Restore your last saved settings for this section?'))) return;
     if (tab === 'Presets') {
       setPreset(-1);
       edit(s.saved);
@@ -135,7 +138,7 @@ export function Panels({
   }
   function options(key: Field, items: readonly Option[], title?: string) {
     const hasPreview = previews.includes(key);
-    const filters = Array.from(new Set(items.map((item) => item.group).filter(Boolean)));
+    const filters = Array.from(new Set(items.map((item) => item.group).filter(group => group !== undefined)));
     const list = items.filter(
       (item) =>
         (filter === 'All' || !filters.length || item.group === filter) &&
@@ -155,16 +158,7 @@ export function Panels({
               onChange={(e) => setQuery(e.target.value)}
             />
             {!!filters.length && (
-              <select
-                aria-label="Filter collection"
-                value={filter}
-                onChange={(e) => setFilter(e.target.value)}
-              >
-                <option>All</option>
-                {filters.map((x) => (
-                  <option key={x}>{x}</option>
-                ))}
-              </select>
+              <Dropdown label="Filter collection" value={filter} options={['All', ...filters]} onChange={setFilter} />
             )}
           </div>
         )}
@@ -300,8 +294,8 @@ export function Panels({
                     </button>
                     <button
                       aria-label="Delete look"
-                      onClick={() => {
-                        if (confirm('Remove this saved look?')) s.remove(i);
+                      onClick={async () => {
+                        if (await confirmAction('Remove look', 'This saved look will be removed from your device.')) s.remove(i);
                       }}
                     >
                       <FiTrash2 />

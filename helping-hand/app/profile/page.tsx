@@ -1,9 +1,11 @@
 'use client';
+import { useFeedback } from '@/components/Feedback';
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { motion } from 'framer-motion';
-import { FiTarget, FiAward, FiMail, FiArrowLeft, FiCheck, FiSmile, FiUsers } from 'react-icons/fi';
+import { FiTarget, FiAward, FiMail, FiArrowLeft, FiSmile, FiUsers } from 'react-icons/fi';
 import { useUser } from '@auth0/nextjs-auth0/client';
 import Avatar, { type AvatarConfig } from '@/components/Avatar';
 import { resolveAvatarConfig } from '@/components/Avatar3DModal';
@@ -43,6 +45,8 @@ interface Invitation {
 }
 
 export default function ProfilePage() {
+  const router = useRouter();
+  const { showToast } = useFeedback();
   const { user, isLoading: authLoading } = useUser();
   const { currentUserAvatar } = useRealtime();
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -60,7 +64,6 @@ export default function ProfilePage() {
   const [usernameAvailable, setUsernameAvailable] = useState<boolean | null>(null);
   const [usernameMessage, setUsernameMessage] = useState('');
   const [saving, setSaving] = useState(false);
-  const [saveSuccess, setSaveSuccess] = useState(false);
   const [error, setError] = useState('');
 
   const fetchProfile = async () => {
@@ -125,7 +128,6 @@ export default function ProfilePage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    setSaveSuccess(false);
 
     if (usernameAvailable === false) {
       setError('Please choose a valid and available username.');
@@ -147,8 +149,7 @@ export default function ProfilePage() {
       const data = await res.json();
       if (res.ok && data.user) {
         setProfile(data.user);
-        setSaveSuccess(true);
-        setTimeout(() => setSaveSuccess(false), 3000);
+        showToast('Profile updated successfully!');
       } else {
         setError(data.error || 'Failed to save changes.');
       }
@@ -168,12 +169,15 @@ export default function ProfilePage() {
       });
       if (res.ok) {
         setInvitations(prev => prev.filter(inv => inv._id !== goalId));
+        showToast(action === 'accept' ? 'You joined the goal!' : 'Invitation declined.');
         if (action === 'accept') {
-          window.location.href = `/goals/${goalId}`;
+          router.push(`/goals/${goalId}`);
         }
+      } else {
+        showToast('Failed to respond to invitation.', 'error');
       }
     } catch {
-      alert('Failed to respond to invitation.');
+      showToast('Failed to respond to invitation.', 'error');
     }
   };
 
@@ -762,27 +766,6 @@ export default function ProfilePage() {
                   }}
                 >
                   {error}
-                </div>
-              )}
-
-              {/* Success banner */}
-              {saveSuccess && (
-                <div
-                  style={{
-                    padding: '12px 14px',
-                    borderRadius: 10,
-                    background: 'rgba(63, 207, 142, 0.12)',
-                    border: '1px solid rgba(63, 207, 142, 0.3)',
-                    color: '#3fcf8e',
-                    fontSize: 13.5,
-                    fontWeight: 600,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 6,
-                  }}
-                >
-                  <FiCheck style={{ fontSize: 16 }} />
-                  <span>Profile updated successfully!</span>
                 </div>
               )}
 

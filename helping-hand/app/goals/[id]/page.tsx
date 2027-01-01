@@ -1,4 +1,5 @@
 'use client';
+import { useFeedback } from '@/components/Feedback';
 import { useState, useEffect, Suspense } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -137,6 +138,7 @@ export default function GoalJourneyPage() {
 }
 
 function GoalJourneyContent() {
+  const { showToast, confirmAction } = useFeedback();
   const params = useParams();
   const router = useRouter();
   const id = (params?.id as string) || '';
@@ -280,10 +282,10 @@ function GoalJourneyContent() {
           }
         }
       } else {
-        alert(data.error || 'Failed to log progress');
+        showToast(data.error || 'Failed to log progress', 'error');
       }
     } catch {
-      alert('Error updating goal');
+      showToast('Error updating goal', 'error');
     } finally {
       setLogging(false);
     }
@@ -294,17 +296,17 @@ function GoalJourneyContent() {
     try {
       const res = await fetch(`/api/goals/${id}/join`, { method: 'POST' });
       const data = await res.json();
-      alert(data.message || data.error);
+      showToast(data.message || data.error || (res.ok ? 'Request sent.' : 'Could not join goal.'), res.ok ? 'success' : 'error');
       fetchGoalDetails();
     } catch {
-      alert('Failed to send join request.');
+      showToast('Failed to send join request.', 'error');
     } finally {
       setJoining(false);
     }
   };
 
   const handleLeaveGoal = async () => {
-    if (!confirm('Are you sure you want to leave this goal? You will no longer be a participant.')) return;
+    if (!(await confirmAction('Leave goal', 'You will no longer be a participant.'))) return;
     setLeaving(true);
     try {
       const res = await fetch(`/api/goals/${id}/members`, {
@@ -314,13 +316,13 @@ function GoalJourneyContent() {
       });
       const data = await res.json();
       if (res.ok) {
-        alert(data.message || 'You have left the goal.');
+        showToast(data.message || 'You have left the goal.');
         router.push('/goals');
       } else {
-        alert(data.error || 'Failed to leave goal');
+        showToast(data.error || 'Failed to leave goal', 'error');
       }
     } catch {
-      alert('Error leaving goal');
+      showToast('Error leaving goal', 'error');
     } finally {
       setLeaving(false);
     }
@@ -331,7 +333,7 @@ function GoalJourneyContent() {
     if (!editingLog || !editingLog._id) return;
     const amt = Number(editingLog.amount);
     if (!amt || amt <= 0) {
-      alert('Please enter a valid amount greater than 0.');
+      showToast('Please enter a valid amount greater than 0.', 'error');
       return;
     }
     setSavingLog(true);
@@ -346,10 +348,10 @@ function GoalJourneyContent() {
         setEditingLog(null);
         fetchGoalDetails();
       } else {
-        alert(data.error || 'Failed to update log');
+        showToast(data.error || 'Failed to update log', 'error');
       }
     } catch {
-      alert('Error updating log');
+      showToast('Error updating log', 'error');
     } finally {
       setSavingLog(false);
     }
@@ -357,7 +359,7 @@ function GoalJourneyContent() {
 
   const handleDeleteLog = async (logId?: string) => {
     if (!logId) return;
-    if (!confirm('Are you sure you want to delete this log entry? This will adjust your progress accordingly.')) return;
+    if (!(await confirmAction('Delete log entry', 'Your progress will be adjusted accordingly.'))) return;
     setDeletingLogId(logId);
     try {
       const res = await fetch(`/api/goals/${id}/logs/${logId}`, {
@@ -367,10 +369,10 @@ function GoalJourneyContent() {
       if (res.ok) {
         fetchGoalDetails();
       } else {
-        alert(data.error || 'Failed to delete log');
+        showToast(data.error || 'Failed to delete log', 'error');
       }
     } catch {
-      alert('Error deleting log');
+      showToast('Error deleting log', 'error');
     } finally {
       setDeletingLogId(null);
     }
@@ -414,10 +416,10 @@ function GoalJourneyContent() {
       if (res.ok) {
         fetchGoalDetails();
       } else {
-        alert(data.error || 'Failed to update member');
+        showToast(data.error || 'Failed to update member', 'error');
       }
     } catch {
-      alert('Network error updating member.');
+      showToast('Network error updating member.', 'error');
     }
   };
 
@@ -470,17 +472,17 @@ function GoalJourneyContent() {
   };
 
   const handleDelete = async () => {
-    if (!confirm('Are you sure you want to delete this goal? This action cannot be undone.')) return;
+    if (!(await confirmAction('Delete goal', 'This action cannot be undone.'))) return;
     setDeleting(true);
     try {
       const res = await fetch(`/api/goals/${id}`, { method: 'DELETE' });
       if (res.ok) {
         router.push('/goals');
       } else {
-        alert('Failed to delete goal');
+        showToast('Failed to delete goal', 'error');
       }
     } catch {
-      alert('Error deleting goal');
+      showToast('Error deleting goal', 'error');
     } finally {
       setDeleting(false);
     }

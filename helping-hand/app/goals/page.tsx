@@ -1,8 +1,9 @@
 'use client';
-import { useEffect, useState, useTransition } from 'react';
+import { useFeedback } from '@/components/Feedback';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   FiTarget,
   FiAward,
@@ -114,6 +115,7 @@ function getGoalTypeIcon(type: string) {
 }
 
 export default function GoalsPage() {
+  const { showToast } = useFeedback();
   const router = useRouter();
   const { user, isLoading: authLoading } = useUser();
   const { currentUserAvatar, pendingFriendRequestsCount, unreadMessagesCount } = useRealtime();
@@ -125,7 +127,6 @@ export default function GoalsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [joiningId, setJoiningId] = useState<string | null>(null);
-  const [joinSuccessToast, setJoinSuccessToast] = useState('');
 
   const fetchGoals = (parent: 'my' | 'public', subtype: string) => {
     setLoading(true);
@@ -175,21 +176,17 @@ export default function GoalsPage() {
       const data = await res.json();
       if (res.ok) {
         if (goal.goalType === 'open') {
-          setJoinSuccessToast(`You joined "${goal.name}"! Moved to My Goals.`);
-          setTimeout(() => {
-            setJoinSuccessToast('');
-            router.push(`/goals/${goal._id}`);
-          }, 1500);
+          showToast(`You joined "${goal.name}"! Moved to My Goals.`);
+          router.push(`/goals/${goal._id}`);
         } else {
-          setJoinSuccessToast(data.message || 'Request sent to creator!');
-          setTimeout(() => setJoinSuccessToast(''), 3000);
+          showToast(data.message || 'Request sent to creator!');
           fetchGoals(parentTab, subTab);
         }
       } else {
-        alert(data.error || 'Failed to join goal');
+        showToast(data.error || 'Failed to join goal', 'error');
       }
     } catch {
-      alert('Error joining goal');
+      showToast('Error joining goal', 'error');
     } finally {
       setJoiningId(null);
     }
@@ -260,33 +257,6 @@ export default function GoalsPage() {
             </Link>
           </motion.div>
         </div>
-
-        {/* Join Success Toast */}
-        <AnimatePresence>
-          {joinSuccessToast && (
-            <motion.div
-              initial={{ opacity: 0, y: -12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              style={{
-                background: 'rgba(63, 207, 142, 0.15)',
-                border: '1.5px solid #3fcf8e',
-                color: '#3fcf8e',
-                padding: '12px 18px',
-                borderRadius: 12,
-                fontWeight: 700,
-                fontSize: 'var(--text-body)',
-                marginBottom: 20,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-              }}
-            >
-              <FiCheckCircle style={{ fontSize: 18, flexShrink: 0 }} />
-              <span>{joinSuccessToast}</span>
-            </motion.div>
-          )}
-        </AnimatePresence>
 
         {/* Compact Welcome Strip (replaces bulky 3D avatar card) */}
         {user && parentTab === 'my' && (

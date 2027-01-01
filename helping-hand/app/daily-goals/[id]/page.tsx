@@ -1,9 +1,9 @@
 'use client';
 
+import { useFeedback } from '@/components/Feedback';
 import { useState, useEffect, useCallback, Suspense } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
   FiArrowLeft,
   FiCheck,
@@ -53,6 +53,7 @@ export default function DailyGoalDetailPage() {
 }
 
 function DailyGoalDetailContent() {
+  const { showToast } = useFeedback();
   const params = useParams<{ id: string }>();
   const id = typeof params?.id === 'string' ? params.id : '';
   const router = useRouter();
@@ -67,19 +68,11 @@ function DailyGoalDetailContent() {
   const [customNote, setCustomNote] = useState('');
   const [selectedDay, setSelectedDay] = useState<DailyGoalDayStatusDTO | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
   // Edit modal
   const [modalOpen, setModalOpen] = useState(false);
   const [modalKey, setModalKey] = useState(0);
   const [submitting, setSubmitting] = useState(false);
-
-  const showToast = useCallback((message: string, type: 'success' | 'error' = 'success') => {
-    setToast({ message, type });
-    setTimeout(() => {
-      setToast((prev) => (prev?.message === message ? null : prev));
-    }, 3200);
-  }, []);
 
   useEffect(() => {
     if (authLoading || !user) return;
@@ -263,36 +256,6 @@ function DailyGoalDetailContent() {
         className="hh-page-main"
         style={{ maxWidth: 1080 }}
       >
-        {/* Toast */}
-        <AnimatePresence>
-          {toast && (
-            <motion.div
-              className="hh-page-toast"
-              initial={{ opacity: 0, y: -16 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -16 }}
-              style={{
-                padding: '11px 16px',
-                borderRadius: 12,
-                background:
-                  toast.type === 'error'
-                    ? 'rgba(220, 38, 38, 0.94)'
-                    : 'rgba(16, 185, 129, 0.94)',
-                color: '#fff',
-                fontSize: 13.5,
-                fontWeight: 700,
-                boxShadow: '0 10px 28px rgba(0, 0, 0, 0.3)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-              }}
-            >
-              {toast.type === 'error' ? <FiAlertCircle /> : <FiCheckCircle />}
-              <span>{toast.message}</span>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
         {/* Back Link */}
         <div style={{ marginBottom: 18 }}>
           <Link

@@ -1,5 +1,6 @@
 'use client';
 
+import Dropdown from '@/components/Dropdown';
 import React, { memo, useEffect, useRef, useState } from 'react';
 import {
   FiMaximize,
@@ -15,7 +16,6 @@ import {
   FiSliders,
   FiX,
   FiCamera,
-  FiChevronDown,
 } from 'react-icons/fi';
 import { poses } from '../lib/avatarConfig';
 import Avatar, { type AvatarConfig } from './Avatar';
@@ -44,6 +44,8 @@ const views: [CameraFocusMode, string][] = [
   ['quarter', '¾ view'],
   ['side', 'Side'],
   ['back', 'Rear'],
+  ['chest', 'Torso'],
+  ['hand', 'Hand'],
   ['legs', 'Shoes'],
 ];
 function Avatar3DCanvas({
@@ -181,14 +183,8 @@ function Avatar3DCanvas({
         {compact && badgeLabel && !full ? (
           <small>{badgeLabel}</small>
         ) : (
-          <button
-            onClick={() => setMenu(menu === 'camera' ? '' : 'camera')}
-            aria-expanded={menu === 'camera'}
-          >
-            <FiCamera />
-            {views.find(([id]) => id === view)?.[1] || 'Details'}
-            <FiChevronDown />
-          </button>
+          <Dropdown label="Camera" icon={<FiCamera />} value={view} options={views.map(([id, label]) => ({ id, label }))}
+            onChange={id => choose(id as CameraFocusMode)} />
         )}
         <div className="av-dock">
           <button
@@ -224,14 +220,11 @@ function Avatar3DCanvas({
                   {label}
                 </button>
               ))}
-              <label>
-                Quality{' '}
-                <select value={quality} onChange={(e) => setQuality(e.target.value as QualityTier)}>
-                  {['auto', 'low', 'medium', 'high'].map((q) => (
-                    <option key={q}>{q}</option>
-                  ))}
-                </select>
-              </label>
+              <div className="av-quality">
+                Quality
+                <Dropdown label="Quality" value={quality} options={['auto', 'low', 'medium', 'high']}
+                  onChange={value => setQuality(value as QualityTier)} />
+              </div>
               <button onClick={() => setLoop(!loop)} aria-pressed={loop}>
                 <FiRepeat /> Loop emotes
               </button>
@@ -257,11 +250,7 @@ function Avatar3DCanvas({
             {playing ? <FiPause /> : <FiPlay />}
           </button>
           {compact ? (
-            <select aria-label="Animation" value={pose} onChange={(e) => play(e.target.value)}>
-              {poses.map((id) => (
-                <option key={id}>{id}</option>
-              ))}
-            </select>
+            <Dropdown label="Animation" value={pose} options={poses} onChange={play} />
           ) : (
             <button
               title="Face close-up"

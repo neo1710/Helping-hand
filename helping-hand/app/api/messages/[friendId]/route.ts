@@ -1,3 +1,4 @@
+import { interactions, isInteraction } from '@/lib/avatarInteractions';
 import { NextRequest, NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 import connectDB from '@/lib/mongodb';
@@ -64,6 +65,7 @@ export async function GET(req: NextRequest, context: RouteContext) {
       senderId: String(m.sender),
       recipientId: String(m.recipient),
       content: m.content,
+      interaction: m.interaction,
       readAt: m.readAt ? m.readAt.toISOString() : null,
       createdAt: m.createdAt.toISOString(),
     }));
@@ -105,7 +107,11 @@ export async function POST(req: NextRequest, context: RouteContext) {
     }
 
     const body = await req.json();
-    const content = String(body.content || '').trim();
+    const interaction: unknown = body.interaction;
+    if (interaction !== undefined && !isInteraction(interaction)) {
+      return NextResponse.json({ error: 'Unknown avatar interaction.' }, { status: 400 });
+    }
+    const content = interaction ? interactions[interaction].content : String(body.content || '').trim();
     if (!content) {
       return NextResponse.json({ error: 'Message cannot be empty.' }, { status: 400 });
     }
@@ -119,6 +125,7 @@ export async function POST(req: NextRequest, context: RouteContext) {
       sender: currentUser._id,
       recipient: new mongoose.Types.ObjectId(friendId),
       content,
+      interaction,
     });
 
     const payload = {
@@ -127,6 +134,7 @@ export async function POST(req: NextRequest, context: RouteContext) {
       senderId: meId,
       recipientId: friendId,
       content: created.content,
+      interaction: created.interaction,
       readAt: null,
       createdAt: created.createdAt.toISOString(),
     };

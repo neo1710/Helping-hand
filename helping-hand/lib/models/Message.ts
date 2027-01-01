@@ -1,3 +1,4 @@
+import { interactions, type Interaction } from '../avatarInteractions';
 import mongoose, { Schema, Document, Model } from 'mongoose';
 
 export interface IMessage extends Document {
@@ -5,6 +6,7 @@ export interface IMessage extends Document {
   sender: mongoose.Types.ObjectId;
   recipient: mongoose.Types.ObjectId;
   content: string;
+  interaction?: Interaction;
   readAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -35,6 +37,7 @@ const MessageSchema = new Schema<IMessage>(
       trim: true,
       maxlength: 2000,
     },
+    interaction: { type: String, enum: Object.keys(interactions) },
     readAt: {
       type: Date,
       default: null,

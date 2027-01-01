@@ -1,0 +1,63 @@
+.duo {
+  width: min(470px, calc(100% - 24px));
+  margin: auto;
+  max-height: 94dvh;
+  border: 1px solid var(--line-strong);
+  border-radius: 26px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 16px;
+  box-shadow: var(--card-shadow);
+  overscroll-behavior: contain;
+}
+.duo::backdrop { background: #020c18b5; backdrop-filter: blur(7px); }
+.duo header, .duo footer, .duo-actions { display: flex; align-items: center; gap: 8px; }
+.duo header { justify-content: space-between; margin-bottom: 12px; }
+.duo h2 { font-size: 18px; font-weight: 800; margin-left: 4px; }
+.duo button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  min-height: 44px;
+  flex: 1;
+}
+.duo header button { min-height: 36px; flex: 0 0 36px; font-size: 18px; }
+.duo button:hover, .duo button[aria-pressed="true"] {
+  border-color: var(--brand-border);
+  background: var(--brand-soft);
+  color: var(--brand-hover);
+}
+.duo .duo-send, .duo .duo-send:hover { background: var(--brand-gradient); color: white; flex: 1.45; }
+.duo .duo-send:hover { filter: brightness(1.1); }
+.duo .duo-send:disabled { opacity: .55; cursor: wait; }
+.duo-stage {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 25% 50%, #247b8b99, transparent 55%),
+    radial-gradient(ellipse at 80% 48%, #56549599, transparent 55%),
+    linear-gradient(165deg, #0a203a, #153750 77%, #0a182d);
+}
+.duo-stage canvas, .duo-fallback { width: 100%; height: clamp(200px, min(78vw, 48dvh), 344px); }
+.duo-names { display: flex; justify-content: space-evenly; padding: 0 0 14px; margin-top: -4px; }
+.duo-names span {
+  width: 40%;
+  text-align: center;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ebf7fa;
+}
+.duo-fallback { display: flex; align-items: center; justify-content: space-evenly; color: white; font-size: 28px; }
+.duo-fallback small { position: absolute; bottom: 26%; font-size: 12px; }
+.duo footer, .duo-actions { margin-top: 12px; }

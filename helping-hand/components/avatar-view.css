@@ -80,7 +80,6 @@
   box-shadow: 0 6px 14px #06171f24;
 }
 .av-view button,
-.av-view select,
 .av-fallback button {
   cursor: pointer;
   color: inherit;
@@ -142,11 +141,9 @@
   padding-top: 8px;
   color: #a4bed2;
 }
-.av-view select {
-  max-width: 95px;
-  background: #102639;
-  padding: 0 5px;
-}
+.av-dock .hh-choice { max-width: 108px; padding: 0 5px; gap: 2px; border: none; }
+.av-quality { display: flex; align-items: center; gap: 6px; }
+.av-view .hh-choice { background-color: #0c2033ed; }
 .av-stats {
   position: absolute;
   top: 65px;
@@ -173,8 +170,7 @@
     gap: 4px;
   }
   .av-viewbar button,
-  .av-controls button,
-  .av-controls select {
+  .av-controls button {
     min-width: 40px;
     height: 40px;
     font-size: 11px;
@@ -192,7 +188,7 @@
   .av-controls button {
     min-width: 36px;
   }
-  .av-controls select {
+  .av-controls .hh-choice {
     max-width: 65px;
     font-size: 10px;
   }
@@ -215,7 +211,7 @@
   .av-controls button {
     height: 32px;
   }
-  .av-controls select {
+  .av-controls .hh-choice {
     display: none;
   }
 }

@@ -1,5 +1,7 @@
 'use client';
 
+import { interactions, type Interaction } from '@/lib/avatarInteractions';
+import { useFeedback } from '@/components/Feedback';
 import {
   Suspense,
   useCallback,
@@ -11,13 +13,14 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useUser } from '@auth0/nextjs-auth0/client';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   FiMessageCircle,
   FiUsers,
   FiUserPlus,
   FiSearch,
   FiSend,
+  FiPlayCircle,
   FiCheck,
   FiCheckCircle,
   FiX,
@@ -46,6 +49,8 @@ import { SignInPrompt } from '@/components/AuthGate';
 import { useRealtime } from '@/components/RealtimeProvider';
 import type { SafeUserSummary, RelationshipStatus } from '@/lib/friendships';
 import type { RealtimeMessagePayload } from '@/lib/realtime';
+
+const AvatarDuo = dynamic(() => import('@/components/AvatarDuo'), { ssr: false });
 
 const Avatar3DCanvas = dynamic(() => import('@/components/Avatar3DCanvas'), {
   ssr: false,
@@ -130,6 +135,7 @@ function mergeServerMessages(
       (m, i) =>
         m._id === next[i]._id &&
         m.readAt === next[i].readAt &&
+        m.interaction === next[i].interaction &&
         m.content === next[i].content
     );
 
@@ -151,6 +157,7 @@ function formatMessageTime(iso: string) {
 }
 
 function FriendsContent() {
+  const { showToast, confirmAction } = useFeedback();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, isLoading: authLoading } = useUser();
@@ -192,6 +199,10 @@ function FriendsContent() {
   const [hoveredMessageId, setHoveredMessageId] = useState<string | null>(null);
   const [typingByFriend, setTypingByFriend] = useState<Record<string, boolean>>({});
   const [show3DCompanion, setShow3DCompanion] = useState(true);
+  const [duo, setDuo] = useState<{
+    friendId: string;
+    replay?: { interaction: Interaction; incoming: boolean };
+  } | null>(null);
   const [friendWaveSignal, setFriendWaveSignal] = useState(0);
   const [isWide, setIsWide] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
@@ -212,7 +223,6 @@ function FriendsContent() {
   const [hasSearched, setHasSearched] = useState(false);
   const [searchHint, setSearchHint] = useState('');
   const [busyIds, setBusyIds] = useState<Record<string, boolean>>({});
-  const [feedback, setFeedback] = useState<{ text: string; tone: 'success' | 'error' } | null>(null);
 
   // 3D avatar inspect modal
   const [previewTarget, setPreviewTarget] = useState<Avatar3DModalTarget | null>(null);
@@ -275,13 +285,6 @@ function FriendsContent() {
       mqWide.removeEventListener('change', sync);
       mqMobile.removeEventListener('change', sync);
     };
-  }, []);
-
-  const showToast = useCallback((text: string, tone: 'success' | 'error' = 'success') => {
-    setFeedback({ text, tone });
-    setTimeout(() => {
-      setFeedback((prev) => (prev?.text === text ? null : prev));
-    }, 3200);
   }, []);
 
   // Load friends + requests (always no-store to avoid stale caches)
@@ -860,7 +863,7 @@ function FriendsContent() {
     action: 'accept' | 'decline' | 'cancel' | 'remove',
     targetUserId?: string
   ) => {
-    if (action === 'remove' && !confirm('Remove this friend? Your chat history will remain stored if you reconnect later.')) {
+    if (action === 'remove' && !(await confirmAction('Remove friend', 'Your chat history will be available if you reconnect later.'))) {
       return;
     }
     setBusy(friendshipId, true);
@@ -928,7 +931,7 @@ function FriendsContent() {
     }, 2200);
   };
 
-  const handleSendMessage = async (textOverride?: string) => {
+  const handleSendMessage = async (textOverride?: string, interaction?: Interaction) => {
     const content = (textOverride ?? draft).trim();
     const friendId = selectedFriendId;
     if (!content || !friendId || sending) return;
@@ -940,13 +943,15 @@ function FriendsContent() {
     const tempId = `temp-${tempSeqRef.current}`;
     const nowIso = new Date().toISOString();
     const senderId = effectiveMyUserId;
-    const convKey = friendsRef.current.find((f) => f.user._id === friendId)?.conversationKey || '';
+    const conversation = friendsRef.current.find(f => f.user._id === friendId);
+    const previousLast = conversation?.lastMessage ?? null;
     const optimisticMsg: RealtimeMessagePayload = {
       _id: tempId,
-      conversationKey: convKey,
+      conversationKey: conversation?.conversationKey || '',
       senderId,
       recipientId: friendId,
       content,
+      interaction,
       readAt: null,
       createdAt: nowIso,
     };
@@ -983,17 +988,11 @@ function FriendsContent() {
       const res = await fetch(`/api/messages/${encodeURIComponent(friendId)}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content }),
+        body: JSON.stringify({ content, interaction }),
       });
       const data = await res.json();
       if (!res.ok) {
-        showToast(data.error || 'Failed to send message.', 'error');
-        setMessagesByFriend((prev) => ({
-          ...prev,
-          [friendId]: (prev[friendId] ?? []).filter((m) => m._id !== tempId),
-        }));
-        if (!textOverride) setDraft(content);
-        return;
+        throw new Error(data.error || 'Failed to send message.');
       }
       const saved: RealtimeMessagePayload = data.message;
       setMessagesByFriend((prev) => {
@@ -1022,8 +1021,11 @@ function FriendsContent() {
           )
         )
       );
-    } catch {
-      showToast('Network error sending message.', 'error');
+    } catch (error) {
+      showToast(error instanceof TypeError || !(error instanceof Error) ? 'Network error sending message.' : error.message, 'error');
+      setFriends(prev => sortFriendsByRecent(prev.map(f =>
+        f.lastMessage?._id === tempId ? { ...f, lastMessage: previousLast } : f
+      )));
       setMessagesByFriend((prev) => ({
         ...prev,
         [friendId]: (prev[friendId] ?? []).filter((m) => m._id !== tempId),
@@ -1037,7 +1039,7 @@ function FriendsContent() {
   const handleDeleteMessage = async (messageId: string) => {
     const friendId = selectedFriendId;
     if (!friendId || deletingMessageId || messageId.startsWith('temp-')) return;
-    if (!confirm('Permanently delete this message for both of you?')) return;
+    if (!(await confirmAction('Delete message', 'This permanently removes the message for both of you.'))) return;
 
     pollAbortRef.current?.abort();
     setDeletingMessageId(messageId);
@@ -1086,13 +1088,9 @@ function FriendsContent() {
 
   const handleClearConversation = async () => {
     if (!selectedFriend || clearingChat) return;
-    if (
-      !confirm(
-        `Permanently clear all messages with ${selectedFriend.user.name}? This removes them from the database for both of you and cannot be undone.`
-      )
-    ) {
-      return;
-    }
+    if (!(await confirmAction('Clear chat',
+      'All messages with ' + selectedFriend.user.name + ' will be permanently deleted for both of you.'
+    ))) return;
 
     const friendId = selectedFriend.user._id;
     pollAbortRef.current?.abort();
@@ -1198,7 +1196,7 @@ function FriendsContent() {
               Friends & Live Chat
             </h1>
             <p className="hh-page-subtitle" style={{ marginTop: 4 }}>
-              Add friends, message in real time, and wave at their 3D companions.
+              Add friends, chat in real time, and let your avatars wave, cheer, or dance together.
             </p>
           </div>
 
@@ -1221,36 +1219,6 @@ function FriendsContent() {
           </div>
         </div>
         )}
-
-        {/* Inline Toast Feedback */}
-        <AnimatePresence>
-          {feedback && (
-            <motion.div
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              style={{
-                marginBottom: 16,
-                padding: '11px 16px',
-                borderRadius: 12,
-                background:
-                  feedback.tone === 'success'
-                    ? 'rgba(16, 185, 129, 0.14)'
-                    : 'rgba(239, 68, 68, 0.14)',
-                border: `1px solid ${
-                  feedback.tone === 'success'
-                    ? 'rgba(16, 185, 129, 0.4)'
-                    : 'rgba(239, 68, 68, 0.4)'
-                }`,
-                color: feedback.tone === 'success' ? '#10b981' : '#f87171',
-                fontWeight: 700,
-                fontSize: 13.5,
-              }}
-            >
-              {feedback.text}
-            </motion.div>
-          )}
-        </AnimatePresence>
 
         {/* Navigation Tabs (hidden during full-screen mobile 1:1 chat) */}
         {!(isMobile && activeTab === 'messages' && Boolean(selectedFriend)) && (
@@ -2004,7 +1972,20 @@ function FriendsContent() {
                                     : '0 2px 8px rgba(0, 0, 0, 0.1)',
                                 }}
                               >
-                                <div>{m.content}</div>
+                                {m.interaction ? (
+                                  <button
+                                    type="button"
+                                    className="duo-replay"
+                                    disabled={isPending}
+                                    onClick={() => m.interaction && setDuo({
+                                      friendId: selectedFriendId,
+                                      replay: { interaction: m.interaction, incoming: !isMine },
+                                    })}
+                                  >
+                                    <FiPlayCircle /> {m.content}
+                                    <small>Replay</small>
+                                  </button>
+                                ) : <div>{m.content}</div>}
                                 <div
                                   style={{
                                     display: 'flex',
@@ -2059,6 +2040,10 @@ function FriendsContent() {
                     {/* Composer */}
                     <div className="friends-composer">
                       <div className="chip-row" style={{ gap: 6, flexWrap: isMobile ? 'nowrap' : 'wrap', paddingBottom: 2 }}>
+                        <button type="button" className="duo-open"
+                          onClick={() => setDuo({ friendId: selectedFriendId })}>
+                          <FiUsers /> Avatars
+                        </button>
                         {QUICK_CHEERS.map((emoji) => (
                           <button
                             key={emoji}
@@ -2210,7 +2195,7 @@ function FriendsContent() {
                     type="button"
                     onClick={() => {
                       setFriendWaveSignal((n) => n + 1);
-                      handleSendMessage('👋');
+                      handleSendMessage(interactions.wave.content, 'wave');
                     }}
                     style={{
                       flex: 1,
@@ -2940,6 +2925,20 @@ function FriendsContent() {
         )}
       </main>
 
+      {duo && activeTab === 'messages' && selectedFriend && duo.friendId === selectedFriendId && (
+        <AvatarDuo
+          me={myAvatarCfg}
+          friend={resolveAvatarConfig(selectedFriend.user.customAvatar, selectedFriend.user.name)}
+          name={selectedFriend.user.name}
+          replay={duo.replay}
+          onClose={() => setDuo(null)}
+          sending={sending}
+          onSend={interaction => {
+            setDuo(null);
+            void handleSendMessage(interactions[interaction].content, interaction);
+          }}
+        />
+      )}
       <Avatar3DModal target={previewTarget} onClose={() => setPreviewTarget(null)} />
     </div>
   );

@@ -1,5 +1,6 @@
 'use client';
 
+import Dropdown from '@/components/Dropdown';
 import { useState, useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
@@ -171,24 +172,11 @@ export default function AvatarStudio() {
         {process.env.NODE_ENV === 'development' && debug && (
           <details className="av-validation">
             <summary>Rig inspector</summary>
-            <select
-              aria-label="Body preset"
-              value={avatar.bodyStyle}
-              onChange={(e) => s.edit({ bodyStyle: e.target.value })}
-            >
-              {BODY_STYLE_LIST.map((b) => (
-                <option value={b.id} key={b.id}>
-                  {b.label}
-                </option>
-              ))}
-            </select>
-            <select aria-label="Test pose" onChange={(e) => setDebug({ ...debug, pose: e.target.value })}>
-              {['', 'Neutral', 'A-pose', 'Left palm', 'Right palm', 'Palms'].map((x) => (
-                <option value={x} key={x}>
-                  {x || 'Current motion'}
-                </option>
-              ))}
-            </select>
+            <Dropdown label="Body preset" value={avatar.bodyStyle ?? 'classic'} options={BODY_STYLE_LIST}
+              onChange={bodyStyle => s.edit({ bodyStyle })} />
+            <Dropdown label="Test pose" value={debug.pose ?? ''}
+              options={[{ id: '', label: 'Current motion' }, 'Neutral', 'A-pose', 'Left palm', 'Right palm', 'Palms']}
+              onChange={pose => setDebug({ ...debug, pose })} />
             {(['axes', 'skeleton', 'plane', 'hands', 'wire', 'pivots'] as const).map((k) => (
               <label key={k}>
                 <input type="checkbox" onChange={(e) => setDebug({ ...debug, [k]: e.target.checked })} />{' '}
@@ -322,11 +310,6 @@ export default function AvatarStudio() {
           </button>
         )}
       </dialog>
-      {s.message && (
-        <div role="status" className="av-toast">
-          {s.message}
-        </div>
-      )}
     </main>
   );
 }

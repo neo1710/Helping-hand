@@ -1,4 +1,5 @@
 'use client';
+import { useFeedback } from '@/components/Feedback';
 import { useState, useEffect, useRef, useReducer } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@auth0/nextjs-auth0/client';
@@ -78,16 +79,10 @@ export function useStudio() {
   const [s, dispatch] = useReducer(changes, { past: [], now: base, future: [], saved: base });
   const [looks, setLooks] = useState<AvatarConfig[]>([]);
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState('');
-  const timer = useRef<number>(0);
-  const intentionalLogin = useRef(false);
+  const { showToast: notify, confirmAction } = useFeedback();
+  const allowNavigation = useRef(false);
   const dirty = !equal(s.now, s.saved);
   const edit = (patch: Partial<AvatarConfig>, field?: string) => dispatch({ type: 'edit', patch, field });
-  function notify(text: string) {
-    clearTimeout(timer.current);
-    setMessage(text);
-    timer.current = window.setTimeout(() => setMessage(''), 3400);
-  }
   useEffect(() => {
     queueMicrotask(() => {
       try {
@@ -95,11 +90,10 @@ export function useStudio() {
         if (Array.isArray(items))
           setLooks(items.filter((item) => item && typeof item.name === 'string').map(normalize));
       } catch {
-        notify('Saved looks could not be read.');
+        notify('Saved looks could not be read.', 'error');
       }
     });
-    return () => clearTimeout(timer.current);
-  }, []);
+  }, [notify]);
   const userId = user?.sub;
   useEffect(() => {
     if (!userId) return;
@@ -120,10 +114,10 @@ export function useStudio() {
         } catch {}
       })
       .catch(() => {
-        if (!abort.signal.aborted) notify('Could not load your avatar. Check your connection.');
+        if (!abort.signal.aborted) notify('Could not load your avatar. Check your connection.', 'error');
       });
     return () => abort.abort();
-  }, [userId]);
+  }, [userId, notify]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if ((e.target as HTMLElement)?.matches('input,select,textarea')) return;
@@ -134,17 +128,22 @@ export function useStudio() {
       }
     }
     function leave(e: BeforeUnloadEvent) {
-      if (dirty && !intentionalLogin.current) {
+      if (dirty && !allowNavigation.current) {
         e.preventDefault();
         e.returnValue = '';
       }
     }
-    function link(e: MouseEvent) {
-      if (!dirty || e.ctrlKey || e.metaKey || e.button !== 0) return;
-      const a = (e.target as Element)?.closest('a[href]');
-      if (a && a.getAttribute('href') !== '/avatar' && !confirm('Leave without saving your avatar?')) {
-        e.preventDefault();
-        e.stopPropagation();
+    async function link(e: MouseEvent) {
+      if (!dirty || allowNavigation.current || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+      const a = (e.target as Element)?.closest<HTMLAnchorElement>('a[href]');
+      if (!a || a.target === '_blank' || a.getAttribute('href') === '/avatar') return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (await confirmAction('Discard changes', 'Your unsaved avatar edits will be lost.')) {
+        allowNavigation.current = true;
+        a.click();
+        // Let the link keep its own navigation behavior, including Auth0 redirects.
+        window.setTimeout(() => { allowNavigation.current = false; }, 0);
       }
     }
     document.addEventListener('click', link, true);
@@ -155,14 +154,14 @@ export function useStudio() {
       window.removeEventListener('beforeunload', leave);
       window.removeEventListener('keydown', key);
     };
-  }, [dirty]);
+  }, [dirty, confirmAction]);
   function store(next: AvatarConfig[]) {
     try {
       localStorage.setItem(looksKey, JSON.stringify(next));
       setLooks(next);
       notify(next.length < looks.length ? 'Look removed' : 'Look saved on this device');
     } catch {
-      notify('Device storage is unavailable.');
+      notify('Device storage is unavailable.', 'error');
     }
   }
   async function save(goal = false) {
@@ -172,10 +171,10 @@ export function useStudio() {
       try {
         sessionStorage.setItem(draftKey, JSON.stringify(payload));
       } catch {
-        notify('Save a local look before signing in.');
+        notify('Save a local look before signing in.', 'error');
         return;
       }
-      intentionalLogin.current = true;
+      allowNavigation.current = true;
       // Auth0's login endpoint requires a full document navigation.
       window.location.assign(new URL('/auth/login?returnTo=%2Favatar', window.location.origin));
       return;
@@ -196,7 +195,7 @@ export function useStudio() {
       notify('Avatar saved');
       if (goal) router.push('/goals/new');
     } catch {
-      notify('Save failed. Your edits are still here.');
+      notify('Save failed. Your edits are still here.', 'error');
     } finally {
       setSaving(false);
     }
@@ -229,7 +228,6 @@ export function useStudio() {
     saving,
     isLoading,
     user,
-    message,
   };
 }
 export type Studio = ReturnType<typeof useStudio>;
